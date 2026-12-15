@@ -144,6 +144,18 @@ test("one error lists every missing secret in order, and only the missing ones",
   expect(message).not.toMatch(/SONIOX_API_KEY|APP_TOKEN|VOICE_CLEAR_ID|SECRET/);
 });
 
+test("M8: with STT_VENDOR=elevenlabs STT_KEEPALIVE_MS must be below 15000; with soniox the old rule stands", () => {
+  expect(loadConfig({ ...SECRETS, STT_KEEPALIVE_MS: "14999" }).sttKeepaliveMs).toBe(14999);
+  for (const bad of ["15000", "60000"]) {
+    expect(() => loadConfig({ ...SECRETS, STT_KEEPALIVE_MS: bad }), bad).toThrow("STT_KEEPALIVE_MS must be below 15000 with STT_VENDOR=elevenlabs");
+    expect(() => loadConfig({ ...SECRETS, STT_VENDOR: "elevenlabs", STT_KEEPALIVE_MS: bad }), bad).toThrow(/^STT_KEEPALIVE_MS must be below 15000/);
+  }
+  for (const ok of ["14999", "15000", "60000"]) {
+    expect(loadConfig({ ...SECRETS, STT_VENDOR: "soniox", STT_KEEPALIVE_MS: ok }).sttKeepaliveMs, ok).toBe(Number(ok));
+  }
+  expect(() => loadConfig({ ...SECRETS, STT_VENDOR: "soniox", STT_KEEPALIVE_MS: "0" })).toThrow(/^STT_KEEPALIVE_MS must be at least 1/);
+});
+
 test("R95: APP_TOKEN shorter than 24 characters fails at start, naming the rule and never the value", () => {
   const short = "abcdefghijklmnopqrstuvw"; // 23
   expect(short).toHaveLength(23);

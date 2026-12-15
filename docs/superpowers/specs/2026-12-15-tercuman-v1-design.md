@@ -48,7 +48,8 @@ Three codebases in one repository:
 ```
 
 The engine runs the whole pipeline: streaming speech-to-text with language identification →
-segmentation into utterances → Claude translation (streamed) → ElevenLabs speech. API keys exist only
+segmentation into utterances → translation (streamed; Gemini by default, Claude selectable with
+`TRANSLATION_VENDOR`, R80) → ElevenLabs speech. API keys exist only
 on the engine. Each app opens one WebSocket to the engine, sends microphone audio, receives events and
 audio. Both apps implement the same reducer over the same events, and both must reproduce the same
 snapshots from `protocol/fixtures`.

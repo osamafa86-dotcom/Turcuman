@@ -85,6 +85,8 @@ const VENDOR_MODELS: Record<TranslationVendor, string> = { gemini: "gemini-3.5-f
 const THINKING_LEVELS: readonly GeminiThinkingLevel[] = ["minimal", "low", "medium", "high"];
 const EFFORTS: readonly TranslationEffort[] = ["low", "medium", "high", "xhigh", "max"];
 const FALLBACKS: readonly TranslationFallbacks[] = ["default", "none"];
+/** ElevenLabs closes a speech-to-text link that receives nothing for about this long (ms). */
+const ELEVENLABS_IDLE_CLOSE_MS = 15_000;
 /** R95 (R60): the shortest APP_TOKEN the engine starts with. */
 const MIN_APP_TOKEN = 24;
 
@@ -192,6 +194,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     trustedProxyHops: int("TRUSTED_PROXY_HOPS", 0, 0, 5),
     maxSendBuffer: int("MAX_SEND_BUFFER", 1048576, 65536, 16777216),
   };
+  // ElevenLabs closes a link that receives nothing for about 15 s; a keepalive at or past that comes too late.
+  if (sttVendor === "elevenlabs" && cfg.sttKeepaliveMs >= ELEVENLABS_IDLE_CLOSE_MS) {
+    throw new Error(`STT_KEEPALIVE_MS must be below ${ELEVENLABS_IDLE_CLOSE_MS} with STT_VENDOR=elevenlabs`);
+  }
   // R68: a frame the inbound bucket can never pay for would be dropped silently on every send.
   if (cfg.maxAudioFrame > inboundAudioCapacity(cfg.maxAudioRate, cfg.audioBurstMs)) {
     throw new Error("MAX_AUDIO_FRAME must not exceed the inbound audio burst that MAX_AUDIO_RATE and AUDIO_BURST_MS allow");
