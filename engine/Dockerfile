@@ -26,6 +26,8 @@ RUN pnpm --filter engine build \
  && pnpm --filter engine deploy --prod --legacy --offline /out
 
 FROM node:22-slim
+# The server prunes dangling images by this label after a rebuild, so only this project's go.
+LABEL org.opencontainers.image.title="tercuman-engine"
 ENV NODE_ENV=production
 WORKDIR /app
 # The work directory belongs to the user the engine runs as. The files below stay owned by root,

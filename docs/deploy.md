@@ -68,6 +68,8 @@ that holds a single quote or a newline.
 
 Push to the branch the server follows, then run the infrastructure repository's deployment again.
 It rebuilds the image and recreates the container. Open sessions end when the old container stops.
+Then it removes this project's old images by their label, so the server's disk does not fill up
+(the command is in `deploy/vps/README.md`).
 
 ## How to roll back
 

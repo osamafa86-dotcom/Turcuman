@@ -69,6 +69,11 @@ jobs:
         run: docker build -f engine/Dockerfile -t tercuman-engine .
       - name: Image size
         run: docker image ls tercuman-engine --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+      - name: The image carries the title label the server prunes by
+        run: |
+          title=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.title" }}' tercuman-engine)
+          echo "title: $title"
+          [ "$title" = tercuman-engine ]
       - name: Start with made-up settings
         run: docker run -d --name engine -p 8080:8080 $SETTINGS tercuman-engine
       - name: Start read-only, with no capabilities
