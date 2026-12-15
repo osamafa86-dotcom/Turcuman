@@ -1,0 +1,87 @@
+# Deploying the Tercüman engine
+
+## Where it runs
+
+The engine runs on the owner's own VPS, as one Docker container. Cloudflare sits in front of it,
+then the server's shared Caddy, which serves many other sites too.
+
+- Public address: `https://tercuman.emdatra.org`
+- Sessions: `wss://tercuman.emdatra.org/v1/session`
+- Health: `https://tercuman.emdatra.org/healthz` answers `{"ok":true}`.
+- Dev page (only while `DEV_PAGE=1`): `https://tercuman.emdatra.org/dev?token=<APP_TOKEN>`
+
+The DNS record is proxied by Cloudflare. Caddy uses its internal certificate (`tls internal`)
+towards Cloudflare. The container publishes no port; Caddy reaches it as `tercuman-engine:8080`
+on the shared Docker network `deploy_default`.
+
+## What is in `deploy/vps/`
+
+- `docker-compose.yml`: the one service, `tercuman-engine`, built from `engine/Dockerfile`.
+  It has a read-only root, no capabilities, a 384 MB memory limit and capped logs.
+- `engine.env`: the settings that are not secret.
+- `tercuman.caddy.tmpl`: the site's Caddy block, with two placeholders.
+- `check-template.py`: checks the template the way the renderer does.
+- `README.md`: the same files in more detail, and the rollback steps.
+
+## How a deployment happens
+
+The owner's infrastructure repository does every step. No step is done by hand.
+
+1. It clones this repository on the server.
+2. It writes the secrets file `/opt/sites/tercuman/.env` (mode 600) from its GitHub Actions secrets.
+3. It builds and starts the container:
+   `docker compose -p tercuman --env-file /opt/sites/tercuman/.env -f deploy/vps/docker-compose.yml up -d --build`
+4. It creates the DNS record in Cloudflare.
+5. It renders `tercuman.caddy.tmpl` into the server's Caddy folder, validates it and reloads Caddy.
+   It rolls back if the reload fails.
+
+## Settings and secrets
+
+`deploy/vps/engine.env` holds the settings that are not secret:
+
+- `PORT=8080`
+- `TRUSTED_PROXY_HOPS=1`: Caddy is the one proxy in front of the engine.
+- `DEV_PAGE=1`: on for private testing only. It becomes `0` before any public release.
+- `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: placeholder voices until the owner chooses them.
+
+Every other setting keeps the default of `engine/src/config.ts`.
+
+The secrets live only on the server, in `/opt/sites/tercuman/.env`. They are the variables that
+`engine/.env.example` lists under "Secrets", without the two voice ids. Today that is
+`SONIOX_API_KEY`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and `APP_TOKEN`. The vendors change in a
+following task, and the list changes with them. A value that contains `$` must be in single quotes.
+
+## Limits that matter in production
+
+- **One instance only.** The daily usage limits and the connection counts live in the engine's
+  memory. A second instance would keep its own counts.
+- **Caller addresses.** The engine counts connections per caller. It reads the last
+  `X-Forwarded-For` entry, which Caddy writes. For a request from Cloudflare, Caddy copies
+  `CF-Connecting-IP`. For any other request, it writes the socket address. Each entry must be a bare
+  address, with no port.
+- **Caddy reloads.** Other sites reload Caddy often. The site keeps open WebSockets for 35 minutes
+  after a reload, longer than the longest session (30 minutes), so a reload never cuts a call.
+
+## How to update
+
+Push to the branch the server follows, then run the infrastructure repository's deployment again.
+It rebuilds the image and recreates the container. Open sessions end when the old container stops.
+
+## How to roll back
+
+- To an earlier version: deploy the earlier commit the same way.
+- To remove the site: follow the three steps in `deploy/vps/README.md` (compose down, delete the
+  Caddy file and reload, delete the DNS record).
+
+## How to check it
+
+```
+curl -s https://tercuman.emdatra.org/healthz
+```
+
+The answer must be exactly `{"ok":true}`. While `DEV_PAGE=1`, open the dev page on a phone and
+speak: text should appear on both sides, and the translation should play.
+
+## Deployment record
+
+Not deployed yet.
