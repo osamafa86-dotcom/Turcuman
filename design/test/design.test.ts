@@ -17,11 +17,41 @@ test("scale and type", () => {
 });
 test("strings", () => {
   for (const k of ["status.listening", "status.translating", "status.reading", "status.paused",
-    "status.offline", "idle.title", "idle.body", "ptt.hold", "ptt.release"])
+    "status.offline", "status.ended", "status.limit", "a11y.replay", "idle.title", "idle.body", "ptt.hold", "ptt.release"])
     for (const l of ["ar", "tr", "en"]) expect(strings[k][l], `${k}.${l}`).toBeTruthy();
   expect(strings["welcome.title"].ar).toBe("حديث واحد بلغتين");
   expect(strings["fix.correct"].ar).toBe("الكلمة صحيحة");
   expect(strings["idle.body"].ar).toContain("{guestLanguage}");
+});
+test("client copy added for the apps", () => {
+  const all: Record<string, Record<string, string>> = strings;
+  const added: Record<string, Record<string, string>> = {
+    "status.ended": { ar: "انقطع الاتصال. المس للمحاولة من جديد.", tr: "Bağlantı kesildi. Yeniden denemek için dokunun.", en: "Disconnected. Tap to try again." },
+    "status.limit": { ar: "انتهى وقت الترجمة المتاح لهذا اليوم.", tr: "Bugünkü çeviri süresi doldu.", en: "Today's translation time is used up." },
+    "settings.voice.clear": { ar: "واضح" },
+    "settings.rate.slow": { ar: "بطيئة" },
+    "settings.rate.fast": { ar: "سريعة" },
+    "settings.deleteAll.title": { ar: "حذف كل المحادثات؟" },
+    "settings.deleteAll.body": { ar: "تُحذف كل المحادثات المحفوظة على هذا الهاتف، ولا يمكن استرجاعها." },
+    "settings.deleteAll.confirm": { ar: "حذف" },
+    "settings.deleteAll.cancel": { ar: "إلغاء" },
+    "mic.openSettings": { ar: "فتح الإعدادات" },
+    "a11y.pause": { ar: "إيقاف مؤقت" },
+    "a11y.resume": { ar: "متابعة الاستماع" },
+    "a11y.layout.toHandheld": { ar: "التبديل إلى وضع الهاتف في اليد" },
+    "a11y.layout.toFacing": { ar: "التبديل إلى وضع المواجهة" },
+    "a11y.replay": { ar: "إعادة نطق الترجمة", tr: "Çeviriyi yeniden dinle", en: "Play the translation again" },
+    "a11y.delete": { ar: "حذف المحادثة" },
+    "a11y.back": { ar: "رجوع" },
+    "a11y.close": { ar: "إغلاق" },
+    "a11y.speaker.me": { ar: "أنا" },
+    "a11y.speaker.guest": { ar: "الضيف" },
+    "a11y.fix": { ar: "تصحيح كلمة غير مؤكَّدة" },
+  };
+  expect(Object.keys(all)).toHaveLength(72);
+  for (const [k, v] of Object.entries(added)) expect(all[k], k).toEqual(v);
+  for (const [k, v] of Object.entries(all))
+    for (const t of Object.values(v)) expect(t.includes("†"), k).toBe(false);
 });
 test("B10: the guest heading on the mine-language screen is languages.mine.guestHeading", () => {
   const all: Record<string, Record<string, string>> = strings;
