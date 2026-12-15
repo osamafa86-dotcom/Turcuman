@@ -3,6 +3,9 @@ import { ClaudeAlternatives, ClaudeTranslator } from "../src/translate/claude.js
 import { GeminiAlternatives, GeminiTranslator } from "../src/translate/gemini.js";
 import { makeTranslation } from "../src/translate/index.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 // Each SDK's client class is wrapped so the test sees which clients were built, and with what.
 const built = vi.hoisted(() => ({ gemini: [] as unknown[], anthropic: [] as unknown[] }));
 
@@ -28,7 +31,7 @@ vi.mock("@anthropic-ai/sdk", async importOriginal => {
   return { ...sdk, default: Anthropic, Anthropic };
 });
 
-const ENV = { SONIOX_API_KEY: "a", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
+const ENV = { SONIOX_API_KEY: "a", ELEVENLABS_API_KEY: "c", APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
 
 beforeEach(() => {
   built.gemini.length = 0;

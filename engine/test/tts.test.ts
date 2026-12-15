@@ -5,9 +5,12 @@ import { ElevenLabsTts } from "../src/tts/elevenlabs.js";
 import { ScriptedTts, SilentTts } from "../src/tts/fake.js";
 import { TtsError, type TtsRequest } from "../src/tts/types.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const SECRETS = {
   SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "key-c",
-  APP_TOKEN: "d", VOICE_CALM_ID: "calm-voice", VOICE_CLEAR_ID: "clear-voice",
+  APP_TOKEN, VOICE_CALM_ID: "calm-voice", VOICE_CLEAR_ID: "clear-voice",
 };
 
 interface Seen { method?: string; url?: string; headers: http.IncomingHttpHeaders; body: any; closed: boolean }

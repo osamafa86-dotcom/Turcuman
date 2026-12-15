@@ -1,17 +1,20 @@
 import { loadConfig } from "../src/config.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const SECRETS = {
   SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c",
-  APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
+  APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 };
 /** The required set when the vendor is claude: the Anthropic key in place of the Gemini key. */
 const CLAUDE = {
   TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
-  APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
+  APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 };
 
 test("loadConfig applies defaults and names missing secrets", () => {
-  const c = loadConfig({ SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" });
+  const c = loadConfig({ SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" });
   expect(c).toMatchObject({ flagConfidence: 0.3, maxUtteranceMs: 12000, echoThreshold: 0.72, ttsMinChunk: 12,
     contextExchanges: 6, sessionMaxS: 1800, translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low", ttsModel: "eleven_flash_v2_5" });
@@ -29,7 +32,7 @@ test("every default from the global constraints", () => {
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbacks: "default", ttsModel: "eleven_flash_v2_5",
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
-    sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: "d", voiceCalmId: "e", voiceClearId: "f",
+    sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: APP_TOKEN, voiceCalmId: "e", voiceClearId: "f",
     port: 8080, devPage: false,
     maxAudioRate: 1.5, audioBurstMs: 2000, maxPendingReplays: 3, maxSessions: 50,
     ipConnectLimit: 30, ipConnectWindowS: 60, trustedProxyHops: 0, maxSendBuffer: 1048576,
@@ -139,6 +142,23 @@ test("one error lists every missing secret in order, and only the missing ones",
   }
   expect(message).toMatch(/GEMINI_API_KEY, ELEVENLABS_API_KEY, VOICE_CALM_ID$/);
   expect(message).not.toMatch(/SONIOX_API_KEY|APP_TOKEN|VOICE_CLEAR_ID|SECRET/);
+});
+
+test("R95: APP_TOKEN shorter than 24 characters fails at start, naming the rule and never the value", () => {
+  const short = "abcdefghijklmnopqrstuvw"; // 23
+  expect(short).toHaveLength(23);
+  let message = "";
+  try {
+    loadConfig({ ...SECRETS, APP_TOKEN: short });
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  expect(message).toBe("APP_TOKEN must be at least 24 characters");
+  expect(message).not.toContain(short);
+  const enough = `${short}x`; // 24
+  expect(loadConfig({ ...SECRETS, APP_TOKEN: enough }).appToken).toBe(enough);
+  // A missing or blank token keeps the missing-variables error, which comes first.
+  expect(() => loadConfig({ ...SECRETS, APP_TOKEN: "  " })).toThrow("missing required environment variables: APP_TOKEN");
 });
 
 test("R76: the Gemini key is required only for gemini, the Anthropic key only for claude", () => {

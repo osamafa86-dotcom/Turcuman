@@ -8,9 +8,12 @@ import { GeminiAlternatives, GeminiTranslator, type GeminiClient } from "../src/
 import { buildMessages, buildSystemPrompt } from "../src/translate/prompt.js";
 import { TranslationError, type AlternativesRequest, type Exchange, type TranslateRequest } from "../src/translate/types.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const ENV = {
   SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c",
-  APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
+  APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 };
 const cfg = loadConfig(ENV);
 /** No marker in the source: the marker guard is on. */

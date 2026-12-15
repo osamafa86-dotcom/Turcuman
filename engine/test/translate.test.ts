@@ -6,9 +6,12 @@ import { buildMessages, buildSystemPrompt } from "../src/translate/prompt.js";
 import { ClaudeTranslator, type TranslationStream, type TranslatorClient } from "../src/translate/claude.js";
 import { ScriptedTranslator } from "../src/translate/fake.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const SECRETS = {
   TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
-  APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
+  APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 };
 const cfg = loadConfig(SECRETS);
 const req: TranslateRequest = { from: "ar", to: "tr", source: "اليوم بعد ⟦العصر⟧", context: [] };

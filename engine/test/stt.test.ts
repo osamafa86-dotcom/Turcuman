@@ -7,8 +7,11 @@ import { sonioxFactory } from "../src/stt/soniox.js";
 import { ScriptedStt, scriptedFactory } from "../src/stt/fake.js";
 import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const KEY = "key-soniox-secret";
-const ENV = { SONIOX_API_KEY: KEY, GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
+const ENV = { SONIOX_API_KEY: KEY, GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
 
 let http_: http.Server;
 let wss: WebSocketServer;

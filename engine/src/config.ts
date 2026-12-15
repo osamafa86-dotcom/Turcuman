@@ -85,6 +85,8 @@ const VENDOR_MODELS: Record<TranslationVendor, string> = { gemini: "gemini-3.5-f
 const THINKING_LEVELS: readonly GeminiThinkingLevel[] = ["minimal", "low", "medium", "high"];
 const EFFORTS: readonly TranslationEffort[] = ["low", "medium", "high", "xhigh", "max"];
 const FALLBACKS: readonly TranslationFallbacks[] = ["default", "none"];
+/** R95 (R60): the shortest APP_TOKEN the engine starts with. */
+const MIN_APP_TOKEN = 24;
 
 /**
  * Reads the engine's settings from the environment. A blank variable counts as unset.
@@ -138,6 +140,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const missing = required.filter(name => get(name) === undefined);
   if (missing.length > 0) throw new Error(`missing required environment variables: ${missing.join(", ")}`);
   const secret = (name: string): string => get(name) ?? "";
+  // R95: the token is the only gate to vendor spending; a short one falls to guessing.
+  if (secret("APP_TOKEN").length < MIN_APP_TOKEN) throw new Error(`APP_TOKEN must be at least ${MIN_APP_TOKEN} characters`);
 
   const cfg: Config = {
     flagConfidence: ratio("FLAG_CONFIDENCE", STT_FLAG_CONFIDENCE[sttVendor]),

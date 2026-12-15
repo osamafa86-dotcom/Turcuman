@@ -64,7 +64,7 @@ jobs:
       # so the engine must start without either.
       SETTINGS: >-
         -e GEMINI_API_KEY=ci-dummy -e ELEVENLABS_API_KEY=ci-dummy
-        -e APP_TOKEN=ci-dummy -e VOICE_CALM_ID=ci-dummy -e VOICE_CLEAR_ID=ci-dummy
+        -e APP_TOKEN=ci-dummy-token-0123456789abcdef -e VOICE_CALM_ID=ci-dummy -e VOICE_CLEAR_ID=ci-dummy
     steps:
       - uses: actions/checkout@v7
       - name: Build (no push)
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Compose file is valid with a stub secrets file
         run: |
-          printf 'APP_TOKEN=ci-dummy\n' > "$RUNNER_TEMP/secrets.env"
+          printf 'APP_TOKEN=ci-dummy-token-0123456789abcdef\n' > "$RUNNER_TEMP/secrets.env"
           TERCUMAN_ENV_FILE="$RUNNER_TEMP/secrets.env" docker compose -p tercuman -f deploy/vps/docker-compose.yml config --quiet
       - name: Compose refuses to run without the secrets file, naming it
         run: |

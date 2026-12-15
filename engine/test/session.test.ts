@@ -20,7 +20,7 @@ const HELLO: Hello = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto
 // now follows the speech-to-text vendor).
 const config = loadConfig({
   SONIOX_API_KEY: "test", GEMINI_API_KEY: "test", ELEVENLABS_API_KEY: "test",
-  APP_TOKEN: "test", VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear", FLAG_CONFIDENCE: "0.6",
+  APP_TOKEN: "test-app-token-0123456789abcdef", VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear", FLAG_CONFIDENCE: "0.6",
 });
 
 interface HarnessOpts {

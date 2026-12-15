@@ -16,7 +16,9 @@ import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fix
 // ---------------------------------------------------------------------------------------------
 // Rig: a real server on an ephemeral port, sessions built from the fakes, real `ws` clients.
 
-const TOKEN = "app-token-for-tests";
+/** R95: at least 24 characters; WRONG has the same length, so a refusal is not about length. */
+const TOKEN = "app-token-for-tests-0123456789";
+const WRONG = "app-token-for-tests-9876543210";
 const INSTALL = "0b7c8a3e-5d2f-4c1a-9e6b-2f4d8c1a7e30";
 const OTHER = "6f1e2d3c-4b5a-4987-a6b5-c4d3e2f1a0b9";
 const THIRD = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -207,7 +209,7 @@ describe("server", () => {
   test("R41: without the app token the upgrade is accepted, then error unauthorized and close 4401; no session is made", async () => {
     const rig = await start();
     expect(await turnedAway(rig, "/v1/session", { "X-Install-Id": INSTALL })).toEqual(UNAUTHORIZED);
-    expect(await turnedAway(rig, "/v1/session", auth(INSTALL, "wrong-token"))).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(rig, "/v1/session", auth(INSTALL, WRONG))).toEqual(UNAUTHORIZED);
     expect(await turnedAway(rig, "/v1/session", auth(INSTALL, `${TOKEN}x`))).toEqual(UNAUTHORIZED);
     expect(await turnedAway(rig, "/v1/session", { Authorization: TOKEN, "X-Install-Id": INSTALL })).toEqual(UNAUTHORIZED); // no Bearer
     expect(rig.sessions).toHaveLength(0);
@@ -235,7 +237,7 @@ describe("server", () => {
     limiter.tryOpen(OTHER);
     limiter.close(OTHER, 7200); // OTHER has used up today
     tryOpen.mockClear();
-    expect(await turnedAway(rig, "/v1/session", auth(OTHER, "wrong"))).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(rig, "/v1/session", auth(OTHER, WRONG))).toEqual(UNAUTHORIZED);
     expect(tryOpen).not.toHaveBeenCalled();
     expect(await turnedAway(rig, "/v1/session", auth(OTHER))).toEqual(LIMIT);
     expect(tryOpen).toHaveBeenCalledTimes(1);
@@ -254,9 +256,9 @@ describe("server", () => {
     expect(await c.status).toBe(101);
     c.ws.terminate();
     await waitFor(() => on.closes.length === 1 && on.closes[0]!.mock.calls.length === 1, "first session closed");
-    expect(await turnedAway(on, `/v1/session?token=wrong&install=${INSTALL}`)).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(on, `/v1/session?token=${WRONG}&install=${INSTALL}`)).toEqual(UNAUTHORIZED);
     expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`)).toBe(400);
-    expect(await turnedAway(on, query, { Authorization: "Bearer wrong" })).toEqual(UNAUTHORIZED); // the header wins
+    expect(await turnedAway(on, query, { Authorization: `Bearer ${WRONG}` })).toEqual(UNAUTHORIZED); // the header wins
     expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`, { "X-Install-Id": OTHER })).toBe(101);
   });
 
@@ -319,7 +321,7 @@ describe("server", () => {
     expect(rig.sessions).toHaveLength(2);
     expect(rig.logs.filter(l => l.event === "server_full")).toEqual([{ event: "server_full", fields: { sessions: 2 } }]);
     // The token is checked first: without it the answer is still 4401, not 503.
-    expect(await turnedAway(rig, "/v1/session", auth(THIRD, "wrong"))).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(rig, "/v1/session", auth(THIRD, WRONG))).toEqual(UNAUTHORIZED);
 
     // A reconnecting install is never refused because of itself.
     const again = await connect(rig);
@@ -343,12 +345,12 @@ describe("server", () => {
     expect(await status(rig, "/v1/session", auth())).toBe(101); // 1
     expect((await fetch(`${rig.http}/dev?token=${TOKEN}`)).status).toBe(200); // 2
     for (let i = 0; i < 5; i++) expect((await fetch(`${rig.http}/healthz`)).status).toBe(200); // not counted
-    expect(await turnedAway(rig, "/v1/session", auth(OTHER, "wrong"))).toEqual(UNAUTHORIZED); // 3
+    expect(await turnedAway(rig, "/v1/session", auth(OTHER, WRONG))).toEqual(UNAUTHORIZED); // 3
     tryOpen.mockClear();
     const sessions = rig.sessions.length;
 
     expect(await status(rig, "/v1/session", auth(OTHER))).toBe(429); // 4
-    expect(await status(rig, "/v1/session", auth(OTHER, "wrong"))).toBe(429); // 5: no token comparison, no handshake
+    expect(await status(rig, "/v1/session", auth(OTHER, WRONG))).toBe(429); // 5: no token comparison, no handshake
     expect(await status(rig, "/elsewhere")).toBe(429); // 6: the very first check of an upgrade
     expect((await fetch(`${rig.http}/dev?token=${TOKEN}`)).status).toBe(429); // 7
     expect((await fetch(`${rig.http}/healthz`)).status).toBe(200);
@@ -667,7 +669,7 @@ describe("server", () => {
 
     const on = await start({ config: config({ DEV_PAGE: "1" }) });
     expect((await fetch(`${on.http}/dev`)).status).toBe(401);
-    expect((await fetch(`${on.http}/dev?token=wrong`)).status).toBe(401);
+    expect((await fetch(`${on.http}/dev?token=${WRONG}`)).status).toBe(401);
     const res = await fetch(`${on.http}/dev?token=${TOKEN}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");

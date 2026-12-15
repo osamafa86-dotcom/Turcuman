@@ -5,9 +5,12 @@ import { ClaudeAlternatives, type AlternativesClient, type AlternativesMessage }
 import { ScriptedAlternatives } from "../src/translate/fake.js";
 import type { AlternativesRequest, Exchange } from "../src/translate/types.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const cfg = loadConfig({
   TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
-  APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
+  APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 });
 const sig = new AbortController().signal;
 const heard: AlternativesRequest = { lang: "ar", sentence: "ممكن أشوفه اليوم بعد القصر؟", word: "القصر", context: [] };
@@ -130,7 +133,7 @@ test("with fallbacks 'default' the request is beta with server-side fallback; 'n
 });
 
 function cfgEnv() {
-  return { TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
+  return { TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
 }
 
 test.each(["refusal", "max_tokens"] as const)("stop reason %s rejects", async (stopReason) => {

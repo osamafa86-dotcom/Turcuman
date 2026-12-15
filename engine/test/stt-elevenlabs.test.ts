@@ -6,8 +6,11 @@ import { loadConfig, type Config } from "../src/config.js";
 import { elevenLabsSttFactory, elevenLabsSttUrl } from "../src/stt/elevenlabs.js";
 import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
 
+/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+const APP_TOKEN = "test-app-token-0123456789abcdef";
+
 const KEY = "key-eleven-secret";
-const ENV = { GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: KEY, APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
+const ENV = { GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: KEY, APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
 /** Small timeouts so no test waits long. */
 const OPTS = { connectTimeoutMs: 500, closeTimeoutMs: 200, finalizeTimeoutMs: 300 };
 const END = { text: "", isFinal: true, endpoint: true };
