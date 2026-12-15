@@ -6,31 +6,38 @@
 # field, so this one ARG is where the version lives (CI pins the same one).
 ARG PNPM_VERSION=10.28.0
 
-FROM node:22-slim AS build
+# Base: pnpm and the four manifests, then pnpm's store filled from the lockfile. Its inputs are
+# only pnpm-lock.yaml, pnpm-workspace.yaml and the two package.json files, so a source-only change
+# reuses this stage and the production dependencies below, and adds just a new dist/.
+FROM node:22-slim AS base
 ARG PNPM_VERSION
 # The version is pinned on purpose: no "update available" notices in the build output.
 ENV npm_config_update_notifier=false
 RUN npm install --global --no-fund --no-audit "pnpm@${PNPM_VERSION}"
 WORKDIR /src
-
-# Manifests first, so the dependency layer is reused while only sources change. The design
-# workspace's package.json is here because the lockfile names it; its files are not needed.
+# The design workspace's package.json is here because the lockfile names it; its files are not needed.
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY engine/package.json engine/
 COPY design/package.json design/
-RUN pnpm install --frozen-lockfile
+# The only step that asks the registry: every locked package, dev ones included, into the store.
+RUN pnpm fetch
 
+# The engine's production dependencies only, as plain directories (node-linker=hoisted) in
+# /src/node_modules. --frozen-lockfile installs exactly the locked versions and resolves nothing;
+# --offline takes every package from the store the base filled, so the registry is never asked.
+# The node_modules that pnpm fetch leaves uses the default linker, and pnpm will not replace it
+# without a terminal, so it goes first. The design workspace has no production dependencies.
+FROM base AS prod-deps
+RUN rm -rf node_modules engine/node_modules design/node_modules \
+ && pnpm install --frozen-lockfile --prod --offline --config.node-linker=hoisted
+
+# The full install (the compiler is a dev dependency), then the sources, then the build.
+FROM base AS build
+RUN pnpm install --frozen-lockfile --offline
 COPY engine/ engine/
 # --dir, not --filter: there is no root package.json, and a filtered run prints
 # "No projects matched the filters" about the workspace root. Harmless, but noise.
 RUN pnpm --dir engine run build
-
-# Replace the full install with the engine's production dependencies only, as plain directories
-# (node-linker=hoisted) in /src/node_modules. --frozen-lockfile installs exactly the locked
-# versions and resolves nothing; --offline takes every package from the store the install above
-# filled, so the registry is never asked. The design workspace has no production dependencies.
-RUN rm -rf node_modules engine/node_modules design/node_modules \
- && pnpm install --frozen-lockfile --prod --offline --config.node-linker=hoisted
 
 FROM node:22-slim
 # The server prunes dangling images by this label after a rebuild, so only this project's go.
@@ -41,7 +48,7 @@ WORKDIR /app
 # so the engine can read its code but never change it.
 RUN chown node:node /app
 COPY --from=build /src/engine/package.json ./package.json
-COPY --from=build /src/node_modules ./node_modules
+COPY --from=prod-deps /src/node_modules ./node_modules
 COPY --from=build /src/engine/dist ./dist
 USER node
 EXPOSE 8080

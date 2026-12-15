@@ -50,6 +50,8 @@ docker image prune -f --filter label=org.opencontainers.image.title=tercuman-eng
 
 The label is set in `engine/Dockerfile`; CI checks that the built image carries it.
 
+After the build and the prune, the step reports the server's free disk (`df -h /`): the disk is shared and nearly full.
+
 ## Roll back
 
 1. `docker compose -p tercuman -f deploy/vps/docker-compose.yml down` (with `TERCUMAN_ENV_FILE` set),
