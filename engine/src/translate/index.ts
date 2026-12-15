@@ -1,0 +1,35 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
+import type { Config } from "../config.js";
+import { ClaudeAlternatives, ClaudeTranslator } from "./claude.js";
+import { GeminiAlternatives, GeminiTranslator, type GeminiClient } from "./gemini.js";
+import type { AlternativesProvider, Translator } from "./types.js";
+
+/**
+ * Rule 12: a short timeout and at most one retry; the SDK defaults are far too long for live
+ * speech. M-a: 8 s for now; Task 12 tunes it against measured latencies.
+ */
+const TIMEOUT_MS = 8_000;
+
+/**
+ * Builds the translation and alternatives stages of the vendor TRANSLATION_VENDOR names, on one
+ * client of that vendor's SDK. The other vendor's client is never built, so its key may be absent.
+ */
+export function makeTranslation(cfg: Config): { translator: Translator; alternatives: AlternativesProvider } {
+  switch (cfg.translationVendor) {
+    case "gemini": {
+      // HttpOptions.timeout bounds each attempt, a streamed body included; retryOptions.attempts
+      // counts the first request, so 2 is at most one retry. The SDK retries an HTTP 408, 429,
+      // 500, 502, 503, 504 or 529, and an attempt that timed out before the response began.
+      const client: GeminiClient = new GoogleGenAI({
+        apiKey: cfg.geminiApiKey,
+        httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 2 } },
+      });
+      return { translator: new GeminiTranslator(client, cfg), alternatives: new GeminiAlternatives(client, cfg) };
+    }
+    case "claude": {
+      const client = new Anthropic({ apiKey: cfg.anthropicApiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
+      return { translator: new ClaudeTranslator(client, cfg), alternatives: new ClaudeAlternatives(client, cfg) };
+    }
+  }
+}

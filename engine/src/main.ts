@@ -1,11 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { loadConfig, type Config } from "./config.js";
 import { errorCode, guardProcess } from "./crash.js";
 import { createServer, type LogFn } from "./server.js";
 import { UsageLimiter } from "./session/limits.js";
 import { Session } from "./session/session.js";
 import { sonioxFactory } from "./stt/soniox.js";
-import { ClaudeAlternatives, ClaudeTranslator } from "./translate/claude.js";
+import { makeTranslation } from "./translate/index.js";
 import { ElevenLabsTts } from "./tts/elevenlabs.js";
 
 /** One JSON line per event on stdout (rule 13). Fields are ids, sizes, durations and codes only. */
@@ -24,13 +23,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Rule 12: one client for both Claude stages, with a short timeout and one retry (the SDK
-  // defaults, 10 minutes and 2 retries, are far too long for live speech). M-a: 8 s for now;
-  // Task 12 tunes it against measured latencies.
-  const anthropic = new Anthropic({ apiKey: cfg.anthropicApiKey, timeout: 8_000, maxRetries: 1 });
   const stt = sonioxFactory(cfg);
-  const translator = new ClaudeTranslator(anthropic, cfg);
-  const alternatives = new ClaudeAlternatives(anthropic, cfg);
+  // R79: only the chosen vendor's client is built (rule 12's timeout and retry live there).
+  const { translator, alternatives } = makeTranslation(cfg);
   const tts = new ElevenLabsTts(cfg);
   const limiter = new UsageLimiter({ dailyMinutes: cfg.dailyMinutes, now: Date.now });
 
