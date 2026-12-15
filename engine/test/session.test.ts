@@ -7,7 +7,7 @@ import { SttError, type SttFactory } from "../src/stt/types.js";
 import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
 import { TranslationError, type AlternativesProvider, type AlternativesRequest, type TranslateRequest } from "../src/translate/types.js";
 import { ScriptedTts } from "../src/tts/fake.js";
-import type { Tts, TtsRequest } from "../src/tts/types.js";
+import { TtsError, type Tts, type TtsRequest } from "../src/tts/types.js";
 import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fixtures.js";
 
 // ---------------------------------------------------------------------------------------------
@@ -179,6 +179,30 @@ class GatedTts implements Tts {
   }
 
   open(): void { this.release(); }
+}
+
+/** Speech that holds every request, before any audio, until the test ends it with "ok" (one chunk) or "fail". */
+class HeldTts implements Tts {
+  readonly requests: string[] = [];
+  readonly held = new Map<string, (outcome: "ok" | "fail") => void>();
+
+  async *synthesize(req: TtsRequest, signal: AbortSignal): AsyncGenerator<Buffer> {
+    this.requests.push(req.text);
+    const outcome = await new Promise<"ok" | "fail" | "aborted">(r => {
+      this.held.set(req.text, r);
+      signal.addEventListener("abort", () => r("aborted"), { once: true });
+    });
+    this.held.delete(req.text);
+    if (outcome === "aborted") return;
+    if (outcome === "fail") throw new TtsError("tts http 500", { status: 500 });
+    yield Buffer.alloc(4800);
+  }
+
+  end(text: string, outcome: "ok" | "fail"): void {
+    const r = this.held.get(text);
+    if (r === undefined) throw new Error(`no request held for "${text}"`);
+    r(outcome);
+  }
 }
 
 /** Alternatives that resolve when the test says so. */
@@ -707,6 +731,54 @@ describe("Session", () => {
     }
     await h.settle();
     expect(h.tts.requests).toEqual([]);
+  });
+
+  test("R53: at most 3 replays wait or play at once; a 4th speak is a non-fatal bad_message, and ended, failed and cancelled replays free their slot", async () => {
+    const tts = new HeldTts();
+    const x = harness({ tts });
+    await x.hello();
+    const text = (n: number): string => `Tekrar söyle ${n}`;
+    const speak = async (n: number): Promise<void> => { await x.session.handle({ type: "speak", id: `r${n}`, text: text(n), lang: "tr" }); };
+    const refused = (n: number): unknown => ({ type: "error", code: "bad_message", message: "bad message", id: `r${n}`, fatal: false });
+    const errors = (): Rec[] => x.out.filter(o => o.type === "error");
+
+    for (const n of [1, 2, 3]) await speak(n);
+    await until(() => tts.held.has(text(1)), "r1 to be synthesised");
+    expect(errors()).toEqual([]);
+    await speak(4);
+    expect(x.out.at(-1)).toEqual(refused(4));
+
+    // A replay whose speech ends frees its slot.
+    tts.end(text(1), "ok");
+    await until(() => tts.held.has(text(2)), "r2 to be synthesised");
+    await speak(5);
+    await speak(6);
+    expect(errors()).toEqual([refused(4), refused(6)]);
+
+    // A replay whose speech fails frees its slot.
+    tts.end(text(2), "fail");
+    await until(() => tts.held.has(text(3)), "r3 to be synthesised");
+    await speak(7);
+    await speak(8);
+    expect(errors()).toEqual([refused(4), refused(6), { type: "error", code: "tts_failed", message: "speech failed", id: "r2", fatal: false }, refused(8)]);
+
+    // Pause cancels the playing and waiting replays (r3, r5, r7), which frees every slot.
+    await x.session.handle({ type: "pause" });
+    await x.session.handle({ type: "resume" });
+    for (const n of [9, 10, 11, 12]) await speak(n);
+    expect(errors().at(-1)).toEqual(refused(12));
+    expect(errors()).toHaveLength(5);
+
+    for (const n of [9, 10, 11]) {
+      await until(() => tts.held.has(text(n)), `r${n} to be synthesised`);
+      tts.end(text(n), "ok");
+    }
+    await x.settle();
+    // Refused replays were never queued: no speech request, no audio for them.
+    expect(tts.requests).toEqual([1, 2, 3, 9, 10, 11].map(text));
+    for (const n of [4, 6, 8, 12]) expect(x.ofId(`r${n}`)).toEqual(["error"]);
+    for (const n of [1, 9, 10, 11]) expect(x.ofId(`r${n}`)).toEqual(["audio.start", "binary", "audio.end"]);
+    expect(x.done()).toBe(false);
   });
 
   test("a replay queues behind a running utterance and its echo is registered", async () => {

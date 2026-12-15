@@ -332,6 +332,9 @@ export class Session {
     // B5: an id of the wrong shape is not echoed back (the protocol schema refuses it before this).
     if (!REPLAY_ID.test(id)) { this.emitError("bad_message", false); return; }
     if (this.paused || !hasLetters(clean)) { this.emitError("bad_message", false, id); return; }
+    // R53: a replay holds its slot while it waits or plays; it frees it when its speech ends, fails or is cancelled.
+    const pendingReplays = this.jobs.jobs.filter(j => j.kind === "replay").length;
+    if (pendingReplays >= this.cfg.maxPendingReplays) { this.emitError("bad_message", false, id); return; }
     this.jobs.push({ ...jobBase(id, lang, clean), kind: "replay" });
   }
 
