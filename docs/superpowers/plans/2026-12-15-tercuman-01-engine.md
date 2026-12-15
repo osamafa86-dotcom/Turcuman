@@ -747,10 +747,22 @@ This task spends money on three vendor accounts and needs three keys. Before sta
 
 - [ ] **Step 1: Contract assertions in `live.ts`** (run first, on one 10-second Arabic clip and one Turkish clip): the Soniox stream accepts the config of Task 9; tokens carry `language` equal to `ar` / `tr`; tokens carry a numeric `confidence` between 0 and 1; `{"type":"finalize"}` produces an endpoint token; the model id in `SONIOX_MODEL` is the newest real-time model on Soniox's models page. ElevenLabs returns 24 kHz PCM for `ar`, `tr` and `en` with `TTS_MODEL`. Claude returns a streamed translation and keeps the `⟦ ⟧` markers around the matching word in at least 9 of 10 flagged test sentences.
 - [ ] **Step 2: Run** `pnpm --filter engine bench -- --audio bench/audio/contract` — expected: every assertion prints `ok`. For each one that fails, fix the adapter or the spec §10 note it contradicts (for example: no `confidence` field → flags come from a second cheap Claude call that names the least plausible word; record the change in the spec) and re-run.
-- [ ] **Step 3: Record test speech.** With the user: 20 utterances per language (`ar` in the user's own dialect, `tr`, `en`), 3–12 seconds each, including numbers, names, a question, and one noisy clip per language. The user's voice recordings stay in `bench/audio/`, which is git-ignored.
+- [ ] **Step 3: Record test speech.** With the user: 20 utterances per language (`ar` in the user's own dialect, `tr`, `en`), 3–12 seconds each, including numbers, names, a question, and one noisy clip per language. Add, from the final review: an echo with real endpoint delay (speakerphone, the app's own voice picked up by the microphone); a one-word echo ("Evet" / "نعم"); code-switched Arabic with two consecutive English words ("بدي أعمل check in بكرا الصبح"); noise-only audio (no speech at all); and a sentence with quoted speech. The user's voice recordings stay in `bench/audio/`, which is git-ignored.
 - [ ] **Step 4: Measure** the same clips under each candidate in one run: `claude-opus-5-5` effort `low`; `claude-opus-5-5` effort `low` with `speed: "fast"`; `claude-sonnet-5-5`; `claude-haiku-5-5`; and for speech `eleven_flash_v2_5` against `eleven_v4_turbo`. Write `docs/reports/2026-engine-live-report.md`: median and p90 of both latencies per candidate, cost per hour of speech computed from measured token and character counts and the vendors' current price pages, and the 60 translations side by side for a human quality read.
-- [ ] **Step 5: Decide with the user.** Present the report in plain words (seconds, cost per hour, translation quality). The user picks the translation model and the speech model; a cheaper or faster model is never chosen without them. Set the chosen ids as defaults in `config.ts`, choose the two voices (`calm`, `clear`) with the user by listening to three candidates each, and tune `FLAG_CONFIDENCE` so that roughly one utterance in ten carries a flag on the recorded set.
-- [ ] **Step 6: Commit** — `git commit -am "live vendor report; fix model and voice defaults"`
+- [ ] **Step 5: Checks from the final review.** On the recorded set with the live vendors, and recorded in the live report:
+  - both echo clips end as `dropped{echo}`; the one-word echo does not ping-pong;
+  - the code-switched clip stays one utterance; if Soniox tags the two English words `en` and the utterance splits, propose a longer run or a pause before switching (a spec change, decided with the owner);
+  - noise-only audio leaves no line on screen (withdrawn hypotheses end as `dropped{noise}`);
+  - a time-from-end-of-speech figure: carry the recogniser's token end time in `SttToken` if the live service provides it, so `timing.endpointMs` is real (M-b);
+  - a Soniox liveness check: a silent dead socket becomes an error, not a deaf session (M-d);
+  - how long `phase` reads `translating` while the first sentence already plays (M-e);
+  - `max_tokens` is still enough at a higher effort;
+  - the speech chunker on quoted speech;
+  - what Soniox sends with `error_code 0`, and that the adapter treats it correctly;
+  - the dev page on a real phone;
+  - if first audio misses 1500 ms: synthesise sentence 1 as soon as the chunker emits it and hold the PCM until `translated` is sent (this keeps the fixture order).
+- [ ] **Step 6: Decide with the user.** Present the report in plain words (seconds, cost per hour, translation quality). The user picks the translation model and the speech model; a cheaper or faster model is never chosen without them. Set the chosen ids as defaults in `config.ts`, choose the two voices (`calm`, `clear`) with the user by listening to three candidates each, and tune `FLAG_CONFIDENCE` so that roughly one utterance in ten carries a flag on the recorded set.
+- [ ] **Step 7: Commit** — `git commit -am "live vendor report; fix model and voice defaults"`
 
 ---
 
@@ -759,9 +771,15 @@ This task spends money on three vendor accounts and needs three keys. Before sta
 **Files:**
 - Create: `engine/Dockerfile`, `.dockerignore`, `.github/workflows/engine.yml`, `docs/deploy.md`
 
-- [ ] **Step 1: Dockerfile** — multi-stage on `node:22-slim`: install with the lockfile, `pnpm --filter engine build`, run as a non-root user, `CMD ["node","dist/main.js"]`, `EXPOSE 8080`, health check on `/healthz`.
-- [ ] **Step 2: Verify the image.** Run `docker build -f engine/Dockerfile -t tercuman-engine . && docker run --rm -p 8080:8080 --env-file .env.local tercuman-engine` and `curl -s localhost:8080/healthz` — expected: `{"ok":true}`. (No Docker daemon runs in the cloud session; run this step on the host chosen below or in CI.)
-- [ ] **Step 3: Workflow** `.github/workflows/engine.yml`: on push and pull request touching `engine/`, `protocol/` or `design/` — `pnpm install --frozen-lockfile`, `pnpm --filter engine typecheck`, `pnpm --filter engine test`, `pnpm --filter design test`, and a Docker build without push.
-- [ ] **Step 4: Deploy.** Ask the user which host to use; requirements are long-lived WebSockets, a region close to the users, secrets storage, one instance (usage limits are in memory). Deploy the image, set the six secrets and `APP_TOKEN` in the host's secret store, and record the steps and the URL in `docs/deploy.md`.
-- [ ] **Step 5: Verify the deployment** — `curl -s https://<host>/healthz` returns `{"ok":true}`; opening `https://<host>/dev?token=…` on a phone with `DEV_PAGE=1` and speaking produces text on both sides and audio. Then set `DEV_PAGE=0` for anything beyond private testing.
-- [ ] **Step 6: Commit** — `git commit -am "container image, CI workflow, deployment notes"`
+- [ ] **Step 1: Hardening (from the final review, required before any deployment).** Each item gets a failing test first, then the fix:
+  - inbound audio capped per session at about 1.5× real time;
+  - at most 3 queued replays (`speak`) per session; further ones are refused with `bad_message`;
+  - a global cap on concurrent sessions, set in config;
+  - a per-IP connect limit;
+  - an outgoing back-pressure cap on the socket's `bufferedAmount`; past it the session closes with 1011.
+- [ ] **Step 2: Dockerfile** — multi-stage on `node:22-slim`: install with the lockfile, `pnpm --filter engine build`, run as a non-root user, `CMD ["node","dist/main.js"]`, `EXPOSE 8080`, health check on `/healthz`.
+- [ ] **Step 3: Verify the image.** Run `docker build -f engine/Dockerfile -t tercuman-engine . && docker run --rm -p 8080:8080 --env-file .env.local tercuman-engine` and `curl -s localhost:8080/healthz` — expected: `{"ok":true}`. (No Docker daemon runs in the cloud session; run this step on the host chosen below or in CI.)
+- [ ] **Step 4: Workflow** `.github/workflows/engine.yml`: on push and pull request touching `engine/`, `protocol/` or `design/` — `pnpm install --frozen-lockfile`, `pnpm --filter engine typecheck`, `pnpm --filter engine test`, `pnpm --filter design test`, and a Docker build without push.
+- [ ] **Step 5: Deploy.** Ask the user which host to use; requirements are long-lived WebSockets, a region close to the users, secrets storage, one instance (usage limits are in memory). Deploy the image, set the six secrets and `APP_TOKEN` in the host's secret store, and record the steps and the URL in `docs/deploy.md`.
+- [ ] **Step 6: Verify the deployment** — `curl -s https://<host>/healthz` returns `{"ok":true}`; opening `https://<host>/dev?token=…` on a phone with `DEV_PAGE=1` and speaking produces text on both sides and audio. Then set `DEV_PAGE=0` for anything beyond private testing.
+- [ ] **Step 7: Commit** — `git commit -am "container image, CI workflow, deployment notes"`
