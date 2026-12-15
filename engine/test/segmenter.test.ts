@@ -63,6 +63,9 @@ describe("Segmenter", () => {
     const finals = out.filter(e => e.kind === "final");
     expect(finals.length).toBeGreaterThanOrEqual(2);
     expect(finals.slice(0, -1).every(f => f.text.endsWith("."))).toBe(true);
+    const words = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, k) => `كلمة${a + k}${(a + k) % 5 === 4 ? "." : ""}`).join(" ");
+    expect(finals[0]).toMatchObject({ text: words(0, 9) });
+    expect(finals[1]).toMatchObject({ text: words(10, 19) });
     expect(finals.map(f => f.text).join(" ").split(/\s+/).filter(Boolean)).toHaveLength(30);
   });
 
@@ -100,5 +103,64 @@ describe("Segmenter", () => {
     const s = seg();
     expect(s.push([tok("Ev", "tr", false)])).toHaveLength(1);
     expect(s.push([tok("Ev", "tr", false)])).toEqual([]);
+  });
+
+  test("flush closes with the finals only and decides the language over them", () => {
+    const s = seg();
+    s.push([tok("Merhaba", "tr"), tok(" nasıl", "tr", false)]);
+    expect(s.flush()).toEqual([{ kind: "final", id: "u1", who: "guest", lang: "tr", text: "Merhaba", flags: [] }]);
+    const r = s.push([tok(" nasılsın", "tr"), end()]);
+    expect(r).toMatchObject([{ kind: "final", id: "u2", text: "nasılsın" }]);
+    const t = seg();
+    t.push([tok("شكرا", "ar"), tok(" Rica ederim efendim", "tr", false)]);
+    expect(t.flush()[0]).toMatchObject({ who: "me", lang: "ar", text: "شكرا" });
+  });
+
+  test("a foreign name does not split the utterance", () => {
+    const s = seg(); s.push([tok("Evet", "tr"), end()]);
+    const a = s.push([tok("Ben", "tr"), tok(" محم", "ar"), tok("د", "ar"), tok(" ile", "tr"), tok(" konuştum", "tr"), end()]);
+    expect(a).toMatchObject([{ kind: "final", text: "Ben محمد ile konuştum", who: "guest" }]);
+    const b = seg().push([tok("أنا", "ar"), tok(" Ah", "tr"), tok("met", "tr"), tok(" شفت", "ar"), tok(" اليوم", "ar"), end()]);
+    expect(b).toMatchObject([{ kind: "final", text: "أنا Ahmet شفت اليوم", who: "me" }]);
+  });
+
+  test("a two-word switch across two pushes", () => {
+    const s = seg();
+    expect(s.push([tok("شكرا", "ar"), tok(" Rica", "tr")]).map(e => e.kind)).toEqual(["partial"]);
+    const ev = s.push([tok(" ederim", "tr")]);
+    expect(ev.map(e => [e.kind, e.id])).toEqual([["final", "u1"], ["partial", "u2"]]);
+  });
+
+  test("endpoint closes with finals, else with this message's non-finals, else drops; no stale tail", () => {
+    const a = seg();
+    expect(a.push([tok("Merhaba", "tr", false), end()])).toMatchObject([{ kind: "final", id: "u1", text: "Merhaba" }]);
+    const b = seg();
+    b.push([tok("Merhaba", "tr", false)]);
+    expect(b.push([end()])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
+    const c = seg();
+    c.push([tok("Merhaba", "tr", false)]);
+    c.push([]);
+    expect(c.push([end()])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
+  });
+
+  test("a force-cut remainder keeps its parent's forced speaker", () => {
+    const s = seg(); s.forceWho("guest");
+    clock.t = 0; s.push([tok(" كلمة", "ar")]);
+    clock.t = 8000; s.push([tok(" ثانية.", "ar")]);
+    s.forceWho(null);
+    clock.t = 12000;
+    const ev = s.push([tok(" ثالثة", "ar")]);
+    expect(ev[0]).toMatchObject({ kind: "final", id: "u1", who: "guest", lang: "tr" });
+    expect(s.flush()[0]).toMatchObject({ kind: "final", id: "u2", who: "guest", lang: "tr", text: "ثالثة" });
+  });
+
+  test("force-cut without a sentence end never cuts inside a word", () => {
+    const s = seg(); const out: SegEvent[] = [];
+    for (let i = 0; i < 30; i++) { clock.t = i * 1000; out.push(...s.push([tok(i % 2 === 0 ? " Ah" : "met", "tr")])); }
+    out.push(...s.flush());
+    const finals = out.filter(e => e.kind === "final");
+    expect(finals.length).toBeGreaterThanOrEqual(2);
+    expect(finals.some(f => f.text.endsWith("Ah"))).toBe(false);
+    expect(finals.map(f => f.text).join(" ").split(/\s+/).filter(Boolean)).toHaveLength(15);
   });
 });

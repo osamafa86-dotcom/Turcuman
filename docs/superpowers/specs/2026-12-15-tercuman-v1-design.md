@@ -171,7 +171,7 @@ previous speaker, or `me` if there is none. Push-to-talk: the pressed side decid
 to the recogniser; release finalises immediately.
 
 **Utterance boundaries.** An utterance ends at the recogniser's endpoint, or when the language switches for two
-consecutive final tokens, or by force after 12 000 ms of final tokens without an endpoint (cut after the last
+consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force after 12 000 ms of final tokens without an endpoint (cut after the last
 `. ? ! ؟ …` in the last 6 000 ms, otherwise after the last final token). Text with no letters is `dropped{noise}`.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most

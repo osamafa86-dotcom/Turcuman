@@ -27,17 +27,16 @@ export class Segmenter {
   push(tokens: SttToken[]): SegEvent[] {
     const now = this.o.now();
     const events: SegEvent[] = [];
-    const prevTail = this.tail;
     this.tail = [];
     let endpoint = false;
 
     for (const t of tokens) {
       if (t.endpoint) {
         endpoint = true;
+        if (!this.open && this.tail.length > 0) this.openNew([]);
         if (this.open) {
-          const useTail = this.open.finals.length === 0;
-          const tail = this.tail.length > 0 ? this.tail : prevTail;
-          events.push(this.close(this.open, this.open.finals, useTail ? tail : []));
+          // finals if any, else this message's own non-final tokens; never an earlier push's tail
+          events.push(this.close(this.open, this.open.finals, this.open.finals.length === 0 ? this.tail : []));
         }
         this.open = null;
         this.tail = [];
@@ -47,12 +46,13 @@ export class Segmenter {
       if (!t.isFinal) { this.tail.push(tok); continue; }
       if (!this.open) this.openNew([]);
       const open = this.open!;
-      if (this.switchesLanguage(open, tok)) {
-        const carried = open.finals.pop()!;
+      open.finals.push(tok);
+      const at = this.switchIndex(open);
+      if (at >= 0) {
+        const carried = open.finals.splice(at);
         events.push(this.close(open, open.finals, []));
-        this.openNew([carried]);
+        this.openNew(carried);
       }
-      this.open!.finals.push(tok);
     }
 
     if (!endpoint) {
@@ -72,7 +72,7 @@ export class Segmenter {
   flush(): SegEvent[] {
     if (!this.open) return [];
     const open = this.open;
-    const ev = this.close(open, open.finals, this.tail);
+    const ev = this.close(open, open.finals, open.finals.length === 0 ? this.tail : []);
     this.open = null;
     this.tail = [];
     return [ev];
@@ -89,11 +89,18 @@ export class Segmenter {
 
   private cut(now: number): SegEvent[] {
     const open = this.open!;
-    let at = open.finals.length;
+    let at = -1;
     for (let i = open.finals.length - 1; i >= 0; i--) {
       const t = open.finals[i]!;
       if (t.arrival < now - this.o.lookbackMs) break;
       if (SENTENCE_END.test(t.text.trimEnd())) { at = i + 1; break; }
+    }
+    if (at < 0) {
+      // no sentence end in the window: cut before the last word start, never inside a word
+      at = open.finals.length;
+      for (let i = open.finals.length - 1; i >= 1; i--) {
+        if (/^\s/u.test(open.finals[i]!.text)) { at = i; break; }
+      }
     }
     const head = open.finals.slice(0, at);
     const rest = open.finals.slice(at);
@@ -101,7 +108,7 @@ export class Segmenter {
     this.open = null;
     if (rest.length > 0 || this.tail.length > 0) {
       this.openNew(rest);
-      this.open!.forced = open.forced;
+      this.open!.forced = open.forced; // same speech: the remainder keeps its parent's speaker even if forceWho changed since
     }
     return [ev];
   }
@@ -110,14 +117,40 @@ export class Segmenter {
     return t.language === this.o.mine ? this.o.mine : t.language === this.o.guest ? this.o.guest : null;
   }
 
-  /** Two consecutive final tokens (the open utterance's last and the new one) both in the other pair language. */
-  private switchesLanguage(open: Open, next: Tok): boolean {
-    if (open.forced || this.forced || open.finals.length < 2) return false;
-    const last = open.finals[open.finals.length - 1]!;
-    const a = this.pairLang(last), b = this.pairLang(next);
-    if (!a || !b) return false;
-    const decided = this.decide(open.finals.slice(0, -1));
-    return decided !== null && a !== decided && b !== decided;
+  /** Language of a word: character majority of its tagged tokens; null on tie or none. */
+  private wordLang(toks: Tok[]): Lang | null {
+    let m = 0, g = 0;
+    for (const t of toks) {
+      const n = t.text.replace(/\s/gu, "").length;
+      if (t.language === this.o.mine) m += n; else if (t.language === this.o.guest) g += n;
+    }
+    return m === g ? null : m > g ? this.o.mine : this.o.guest;
+  }
+
+  /**
+   * Index in open.finals where a language switch begins, or -1. A switch is two consecutive final words
+   * (a word runs up to the next token with leading whitespace) whose language is the other pair language
+   * than the one the earlier words (by word count) decided.
+   */
+  private switchIndex(open: Open): number {
+    if (open.forced || this.forced) return -1;
+    const words: { start: number; toks: Tok[] }[] = [];
+    open.finals.forEach((t, i) => {
+      if (words.length === 0 || /^\s/u.test(t.text)) words.push({ start: i, toks: [t] });
+      else words[words.length - 1]!.toks.push(t);
+    });
+    if (words.length < 3) return -1;
+    const w1 = words[words.length - 2]!, w2 = words[words.length - 1]!;
+    const l1 = this.wordLang(w1.toks), l2 = this.wordLang(w2.toks);
+    if (!l1 || l1 !== l2) return -1;
+    let m = 0, g = 0;
+    for (const w of words.slice(0, -2)) {
+      const l = this.wordLang(w.toks);
+      if (l === this.o.mine) m++; else if (l === this.o.guest) g++;
+    }
+    if (m === g) return -1;
+    const decided = m > g ? this.o.mine : this.o.guest;
+    return l1 !== decided ? w1.start : -1;
   }
 
   /** Language with most characters, neighbour rule for unknown / third languages; null on tie or nothing. */
