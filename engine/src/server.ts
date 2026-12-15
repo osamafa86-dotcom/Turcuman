@@ -346,6 +346,7 @@ class Conn {
     let text: string;
     try { text = encodeServerMsg(msg); } catch { this.log("send_failed", { code: msg.type }); return; }
     this.ws.send(text);
+    this.checkBackpressure();
   }
 
   private sendAudio(pcm: Buffer): void {
@@ -353,6 +354,19 @@ class Conn {
     // The session sends whole samples only; this is the last line before the wire.
     if (pcm.length % 2 !== 0) { this.log("send_failed", { code: "odd_audio", bytes: pcm.length }); return; }
     this.ws.send(pcm, { binary: true });
+    this.checkBackpressure();
+  }
+
+  /**
+   * R56: a client that does not read must not make the server buffer without bound. Past the cap
+   * the session ends by the normal path (accounted once, at the socket's close) and the socket
+   * closes with 1011; no error goes first, since it would only join the same stuck buffer.
+   */
+  private checkBackpressure(): void {
+    const bytes = this.ws.bufferedAmount;
+    if (this.closingSocket || bytes <= this.x.cfg.maxSendBuffer) return;
+    this.log("backpressure", { bytes });
+    this.end(1011, "send buffer full");
   }
 
   // ---------------------------------------------------------------- limits, liveness, end

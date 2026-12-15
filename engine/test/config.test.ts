@@ -23,7 +23,7 @@ test("every default from the global constraints", () => {
     sonioxApiKey: "a", anthropicApiKey: "b", elevenLabsApiKey: "c", appToken: "d", voiceCalmId: "e", voiceClearId: "f",
     port: 8080, devPage: false,
     maxAudioRate: 1.5, audioBurstMs: 2000, maxPendingReplays: 3, maxSessions: 50,
-    ipConnectLimit: 30, ipConnectWindowS: 60, trustedProxyHops: 0,
+    ipConnectLimit: 30, ipConnectWindowS: 60, trustedProxyHops: 0, maxSendBuffer: 1048576,
   });
 });
 
@@ -144,6 +144,7 @@ const RANGES = [
   ["IP_CONNECT_LIMIT", "ipConnectLimit", 1, 10000],
   ["IP_CONNECT_WINDOW_S", "ipConnectWindowS", 1, 3600],
   ["TRUSTED_PROXY_HOPS", "trustedProxyHops", 0, 5],
+  ["MAX_SEND_BUFFER", "maxSendBuffer", 65536, 16777216],
 ] as const;
 
 test.each(RANGES)("R57: %s overrides %s within %d–%d and refuses values outside", (name, key, min, max) => {
@@ -157,6 +158,6 @@ test.each(RANGES)("R57: %s overrides %s within %d–%d and refuses values outsid
 test("R57: MAX_AUDIO_RATE may be fractional; the whole-number limits may not", () => {
   expect(loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "2.25" }).maxAudioRate).toBe(2.25);
   expect(() => loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "fast" })).toThrow(/^MAX_AUDIO_RATE /);
-  for (const name of ["AUDIO_BURST_MS", "MAX_PENDING_REPLAYS", "MAX_SESSIONS", "IP_CONNECT_LIMIT", "IP_CONNECT_WINDOW_S", "TRUSTED_PROXY_HOPS"])
+  for (const name of ["AUDIO_BURST_MS", "MAX_PENDING_REPLAYS", "MAX_SESSIONS", "IP_CONNECT_LIMIT", "IP_CONNECT_WINDOW_S", "TRUSTED_PROXY_HOPS", "MAX_SEND_BUFFER"])
     expect(() => loadConfig({ ...SECRETS, [name]: "3.5" }), name).toThrow(new RegExp(`^${name} must be an integer`));
 });

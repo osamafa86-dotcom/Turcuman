@@ -535,6 +535,37 @@ describe("server", () => {
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 
+  test("R56: past MAX_SEND_BUFFER after a send, the session ends once, usage is accounted once and the socket closes 1011, with no error first", async () => {
+    const clock = { t: 5_000_000 };
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: () => clock.t });
+    const release = vi.spyOn(limiter, "close");
+    const rig = await start({ config: config({ MAX_SEND_BUFFER: "65536" }), limiter, now: () => clock.t });
+    const c = await greet(rig);
+    // The server's socket reports what the test says; the client's own sockets are left alone.
+    const ownSockets = new Set(clients.map(x => x.ws));
+    const real = Object.getOwnPropertyDescriptor(WebSocket.prototype, "bufferedAmount")!.get!;
+    let buffered = 65_536;
+    const spy = vi.spyOn(WebSocket.prototype, "bufferedAmount", "get")
+      .mockImplementation(function (this: WebSocket) { return ownSockets.has(this) ? real.call(this) as number : buffered; });
+    try {
+      clock.t += 2_500; // charged: the time before the pause
+      c.send({ type: "pause" }); // at the cap, not above it
+      await waitFor(() => c.msgs.some(m => m.type === "state" && m.phase === "paused"), "state paused");
+      expect(c.ws.readyState).toBe(WebSocket.OPEN);
+
+      buffered = 65_537;
+      c.send({ type: "resume" });
+      expect(await c.closed).toEqual({ code: 1011, reason: "send buffer full" });
+      expect(c.msgs.some(m => m.type === "error")).toBe(false);
+      await waitFor(() => release.mock.calls.length === 1, "the limiter to be told");
+      expect(release.mock.calls).toEqual([[INSTALL, 3]]);
+      expect(rig.closes[0]).toHaveBeenCalledTimes(1);
+      expect(rig.logs.filter(l => l.event === "backpressure")).toEqual([{ event: "backpressure", fields: { session: expect.any(String), bytes: 65_537 } }]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test("end to end with fakes: fixture rent-dialogue over a real socket", async () => {
     const rig = await start();
     const fixture = loadFixture("rent-dialogue", rig.cfg.ttsMinChunk);

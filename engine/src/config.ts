@@ -49,6 +49,8 @@ export interface Config {
   ipConnectWindowS: number;
   /** R55: proxies in front of the server whose X-Forwarded-For entries are trusted; 0 uses the socket address. */
   trustedProxyHops: number;
+  /** R56: bytes a socket may hold unsent before its session is closed with 1011. */
+  maxSendBuffer: number;
 }
 
 const SECRETS = ["SONIOX_API_KEY", "ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"] as const;
@@ -144,5 +146,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     ipConnectLimit: int("IP_CONNECT_LIMIT", 30, 1, 10000),
     ipConnectWindowS: int("IP_CONNECT_WINDOW_S", 60, 1, 3600),
     trustedProxyHops: int("TRUSTED_PROXY_HOPS", 0, 0, 5),
+    maxSendBuffer: int("MAX_SEND_BUFFER", 1048576, 65536, 16777216),
   };
 }
