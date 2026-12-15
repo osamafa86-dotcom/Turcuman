@@ -162,6 +162,9 @@ test("R76: the model default depends on the vendor; a set value wins for either"
   expect(loadConfig(CLAUDE).translationModel).toBe("claude-opus-5-5");
   expect(loadConfig({ ...SECRETS, TRANSLATION_MODEL: "gemini-3.8-flash" }).translationModel).toBe("gemini-3.8-flash");
   expect(loadConfig({ ...CLAUDE, TRANSLATION_MODEL: "claude-sonnet-5-5" }).translationModel).toBe("claude-sonnet-5-5");
+  // .env.example leaves it empty, so switching the vendor switches the model with it.
+  expect(loadConfig({ ...SECRETS, TRANSLATION_MODEL: "" }).translationModel).toBe("gemini-3.5-flash-lite");
+  expect(loadConfig({ ...CLAUDE, TRANSLATION_MODEL: "" }).translationModel).toBe("claude-opus-5-5");
 });
 
 test("R76: GEMINI_THINKING_LEVEL is minimal, low, medium or high, default minimal, checked for either vendor", () => {
