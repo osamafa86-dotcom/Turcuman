@@ -1,0 +1,42 @@
+# Tercüman engine behind the server's shared Caddy. The infrastructure repository renders this
+# file (it fills in the site address and the TLS line), validates it and reloads Caddy.
+# One site block, no snippets and no global options: every site on the server shares one Caddy.
+__HOST__ {
+	__TLS__
+	header X-Robots-Tag "noindex, nofollow"
+	# The owner's sites answer without a Server header; their checks rely on it.
+	header -Server
+
+	# Cloudflare's edge ranges, IPv4 then IPv6, from www.cloudflare.com/ips-v4 and /ips-v6.
+	# List as known on 2026-12-15; compare it with those two pages when updating this file.
+	@cloudflare {
+		remote_ip 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18
+		remote_ip 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17
+		remote_ip 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22
+		remote_ip 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32
+		remote_ip 2a06:98c1::/29 2c0f:f248::/32
+	}
+
+	# The engine counts connections per caller (TRUSTED_PROXY_HOPS=1: it reads the last
+	# X-Forwarded-For entry, which must be a bare address). Behind Cloudflare the socket peer is
+	# an edge server, so the caller's address is taken from CF-Connecting-IP; only a request that
+	# really comes from Cloudflare may set it.
+	#
+	# stream_close_delay: other sites reload Caddy at any time, and a reload closes every proxied
+	# WebSocket at once. A session lasts at most 30 minutes (SESSION_MAX_S=1800), so keeping the
+	# old streams for 35 minutes means a reload never cuts a live conversation.
+	handle @cloudflare {
+		reverse_proxy tercuman-engine:8080 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+			stream_close_delay 35m
+		}
+	}
+
+	# Anyone else reached the origin directly. Caddy's default writes the socket peer into
+	# X-Forwarded-For and ignores the client's own, so such a caller cannot forge its address.
+	handle {
+		reverse_proxy tercuman-engine:8080 {
+			stream_close_delay 35m
+		}
+	}
+}

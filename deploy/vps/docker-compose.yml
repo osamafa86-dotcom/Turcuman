@@ -1,0 +1,43 @@
+# The Tercüman engine on the owner's VPS. The infrastructure repository runs, from this
+# repository's clone on the server:
+#   docker compose -p tercuman --env-file /opt/sites/tercuman/.env -f deploy/vps/docker-compose.yml up -d --build
+# TERCUMAN_ENV_FILE must name the server's secrets file (an absolute path).
+services:
+  # The service name is also its DNS name on deploy_default, which every site shares, so it is
+  # specific to this project. Caddy reaches the engine as tercuman-engine:8080.
+  tercuman-engine:
+    build:
+      context: ../..
+      dockerfile: engine/Dockerfile
+    image: tercuman-engine:local
+    container_name: tercuman-engine
+    # Later files override earlier ones: versioned settings first, then the server's secrets.
+    env_file:
+      - ./engine.env
+      - ${TERCUMAN_ENV_FILE:?set TERCUMAN_ENV_FILE to the server's secrets file}
+    # Only the shared network Caddy is on. No ports: nothing is published on the host.
+    networks:
+      - deploy_default
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    init: true
+    mem_limit: 384m
+    pids_limit: 256
+    restart: unless-stopped
+    # Room for the engine's graceful shutdown on SIGTERM.
+    stop_grace_period: 20s
+    # The engine writes one JSON line per event; a flood must not fill the server's disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  deploy_default:
+    external: true
