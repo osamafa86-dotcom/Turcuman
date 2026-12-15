@@ -3,9 +3,13 @@ import net from "node:net";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, WebSocket } from "ws";
 import { loadConfig, type Config } from "../src/config.js";
+import type { ClientMsg, ServerMsg } from "../src/protocol.js";
 import { Recogniser } from "../src/session/recogniser.js";
+import { Session } from "../src/session/session.js";
 import { elevenLabsSttFactory, elevenLabsSttUrl } from "../src/stt/elevenlabs.js";
 import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
+import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
+import { ScriptedTts } from "../src/tts/fake.js";
 
 /** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
@@ -966,5 +970,67 @@ describe("close", () => {
     // The server then reads the queued close frame, so it cannot tell the terminate apart; it is gone.
     await until(() => conns[0]!.closed !== undefined);
     expect(errors).toEqual([]);
+  });
+});
+
+describe("a Session through the adapter (M12)", () => {
+  const HELLO: Extract<ClientMsg, { type: "hello" }> = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
+
+  /** A Session on elevenLabsSttFactory against the local vendor server, with the fake translator and speech. */
+  function sessionRig() {
+    const out: ServerMsg[] = [];
+    const logs: string[] = [];
+    const tts = new ScriptedTts();
+    const session = new Session({
+      stt: elevenLabsSttFactory(cfg, OPTS),
+      translator: new ScriptedTranslator({ "merhaba dünya": ["مرحبا ", "بالعالم."] }),
+      alternatives: new ScriptedAlternatives({}),
+      tts, config: cfg, now: Date.now, sessionId: "s-eleven",
+      send: msg => out.push(msg), sendAudio: () => {}, log: event => logs.push(event),
+    });
+    const of = (type: ServerMsg["type"]) => out.filter(m => m.type === type);
+    return { session, out, logs, tts, of };
+  }
+
+  test("automatic: partials, then the vendor's commit gives final then translated", async () => {
+    const { session, logs, tts, of } = sessionRig();
+    await session.handle(HELLO);
+    session.audio(pcm(1280));
+    await until(() => conns.length === 1 && audioOf(conns[0]!).length === 1280);
+    partial(conns[0]!, "merhaba");
+    partial(conns[0]!, "merhaba dünya");
+    await until(() => of("partial").length === 2);
+    expect(of("partial")).toEqual([
+      { type: "partial", id: "u1", who: "guest", lang: "tr", text: "merhaba" },
+      { type: "partial", id: "u1", who: "guest", lang: "tr", text: "merhaba dünya" },
+    ]);
+    commit(conns[0]!, [{ text: "merhaba", start: 0, end: 0.02 }, { text: "dünya", start: 0.02, end: 0.04 }]);
+    await until(() => of("translated").length === 1);
+    expect(of("final")).toEqual([{ type: "final", id: "u1", who: "guest", lang: "tr", text: "merhaba dünya", flags: [] }]);
+    expect(of("translated")).toEqual([{ type: "translated", id: "u1", lang: "ar", text: "مرحبا بالعالم.", flags: [] }]);
+    await until(() => tts.requests.length > 0);
+    await until(() => conns.length === 2); // the commit rotated to a new link
+    await session.close();
+    expect(logs).not.toContain("stt_drop");
+  });
+
+  test("push-to-talk: press, audio, release sends the padded finalize; the commit gives final then translated", async () => {
+    const { session, logs, of } = sessionRig();
+    await session.handle({ ...HELLO, mode: "ptt" });
+    await session.handle({ type: "ptt", who: "guest", down: true });
+    session.audio(pcm(1280));
+    await until(() => conns.length === 1 && audioOf(conns[0]!).length === 1280);
+    await session.handle({ type: "ptt", who: "guest", down: false });
+    await until(() => chunks(conns[0]!).some(m => m["commit"] === true));
+    const last = chunks(conns[0]!).at(-1)!;
+    expect(last["commit"]).toBe(true);
+    expect(Buffer.from(String(last["audio_base_64"]), "base64")).toEqual(Buffer.alloc(12_800));
+    commit(conns[0]!, [{ text: "merhaba", start: 0, end: 0.02 }, { text: "dünya", start: 0.02, end: 0.04 }]);
+    await until(() => of("translated").length === 1);
+    expect(of("final")).toEqual([{ type: "final", id: "u1", who: "guest", lang: "tr", text: "merhaba dünya", flags: [] }]);
+    expect(of("translated")).toEqual([{ type: "translated", id: "u1", lang: "ar", text: "مرحبا بالعالم.", flags: [] }]);
+    await until(() => conns[0]!.closed === 1000); // the retiring link is closed after its commit
+    await session.close();
+    expect(logs).not.toContain("stt_drop");
   });
 });
