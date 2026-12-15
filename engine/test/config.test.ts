@@ -1,15 +1,21 @@
 import { loadConfig } from "../src/config.js";
 
 const SECRETS = {
-  SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
+  SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c",
+  APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
+};
+/** The required set when the vendor is claude: the Anthropic key in place of the Gemini key. */
+const CLAUDE = {
+  TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
   APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 };
 
 test("loadConfig applies defaults and names missing secrets", () => {
-  const c = loadConfig({ SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" });
+  const c = loadConfig({ SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" });
   expect(c).toMatchObject({ flagConfidence: 0.6, maxUtteranceMs: 12000, echoThreshold: 0.72, ttsMinChunk: 12,
-    contextExchanges: 6, sessionMaxS: 1800, translationModel: "claude-opus-5-5", translationEffort: "low", ttsModel: "eleven_flash_v2_5" });
-  expect(() => loadConfig({})).toThrow(/SONIOX_API_KEY.*ANTHROPIC_API_KEY.*ELEVENLABS_API_KEY.*APP_TOKEN/s);
+    contextExchanges: 6, sessionMaxS: 1800, translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
+    geminiThinkingLevel: "minimal", translationEffort: "low", ttsModel: "eleven_flash_v2_5" });
+  expect(() => loadConfig({})).toThrow(/SONIOX_API_KEY.*GEMINI_API_KEY.*ELEVENLABS_API_KEY.*APP_TOKEN/s);
 });
 
 test("every default from the global constraints", () => {
@@ -17,10 +23,11 @@ test("every default from the global constraints", () => {
     flagConfidence: 0.6, maxUtteranceMs: 12000, forceCutLookbackMs: 6000, echoThreshold: 0.72, echoTailMs: 600,
     ttsMinChunk: 12, contextExchanges: 6, sessionMaxS: 1800, idleS: 120, helloTimeoutMs: 5000, dailyMinutes: 120,
     sttKeepaliveMs: 10000, maxTextFrame: 8192, maxAudioFrame: 6400,
-    sonioxModel: "stt-rt-v5", translationModel: "claude-opus-5-5", translationEffort: "low",
+    sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
+    geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbacks: "default", ttsModel: "eleven_flash_v2_5",
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
-    sonioxApiKey: "a", anthropicApiKey: "b", elevenLabsApiKey: "c", appToken: "d", voiceCalmId: "e", voiceClearId: "f",
+    sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: "d", voiceCalmId: "e", voiceClearId: "f",
     port: 8080, devPage: false,
     maxAudioRate: 1.5, audioBurstMs: 2000, maxPendingReplays: 3, maxSessions: 50,
     ipConnectLimit: 30, ipConnectWindowS: 60, trustedProxyHops: 0, maxSendBuffer: 1048576,
@@ -87,7 +94,7 @@ test("a blank variable counts as unset", () => {
 });
 
 test("vendor settings, URLs, port and dev page come from the environment", () => {
-  const c = loadConfig({ ...SECRETS, SONIOX_MODEL: "stt-x", TRANSLATION_MODEL: "claude-sonnet-5-5", TRANSLATION_EFFORT: "medium",
+  const c = loadConfig({ ...CLAUDE, SONIOX_MODEL: "stt-x", TRANSLATION_MODEL: "claude-sonnet-5-5", TRANSLATION_EFFORT: "medium",
     TRANSLATION_FALLBACKS: "none", TTS_MODEL: "eleven_v4_turbo", SONIOX_URL: "ws://127.0.0.1:9001/ws",
     ELEVENLABS_BASE_URL: "http://127.0.0.1:9002", PORT: "9000", DEV_PAGE: "1" });
   expect(c).toMatchObject({ sonioxModel: "stt-x", translationModel: "claude-sonnet-5-5", translationEffort: "medium",
@@ -115,20 +122,64 @@ test("translation fallbacks accepts only default or none", () => {
 
 test("one error lists every missing secret in order, and only the missing ones", () => {
   expect(() => loadConfig({})).toThrow(
-    "SONIOX_API_KEY, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
+    "missing required environment variables: SONIOX_API_KEY, GEMINI_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
+  expect(() => loadConfig({ TRANSLATION_VENDOR: "claude" })).toThrow(
+    "missing required environment variables: SONIOX_API_KEY, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
   let message = "";
   try {
     loadConfig({ SONIOX_API_KEY: "sk-soniox-SECRET", ELEVENLABS_API_KEY: " ", APP_TOKEN: "tok-SECRET", VOICE_CLEAR_ID: "voice-SECRET" });
   } catch (e) {
     message = (e as Error).message;
   }
-  expect(message).toMatch(/ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, VOICE_CALM_ID$/);
+  expect(message).toMatch(/GEMINI_API_KEY, ELEVENLABS_API_KEY, VOICE_CALM_ID$/);
   expect(message).not.toMatch(/SONIOX_API_KEY|APP_TOKEN|VOICE_CLEAR_ID|SECRET/);
 });
 
+test("R76: the Gemini key is required only for gemini, the Anthropic key only for claude", () => {
+  // gemini (the default): no Anthropic key needed, its field is empty.
+  expect(loadConfig(SECRETS)).toMatchObject({ translationVendor: "gemini", geminiApiKey: "b", anthropicApiKey: "" });
+  expect(loadConfig({ ...SECRETS, TRANSLATION_VENDOR: "gemini" }).translationVendor).toBe("gemini");
+  // claude: no Gemini key needed, its field is empty.
+  expect(loadConfig(CLAUDE)).toMatchObject({ translationVendor: "claude", anthropicApiKey: "b", geminiApiKey: "" });
+  // The other vendor's key, when set, is still read.
+  expect(loadConfig({ ...SECRETS, ANTHROPIC_API_KEY: "z" }).anthropicApiKey).toBe("z");
+  // The chosen vendor's key missing names that key only.
+  const { GEMINI_API_KEY: _g, ...noGemini } = SECRETS;
+  expect(() => loadConfig({ ...noGemini, ANTHROPIC_API_KEY: "x" })).toThrow(/^missing required environment variables: GEMINI_API_KEY$/);
+  const { ANTHROPIC_API_KEY: _a, ...noAnthropic } = CLAUDE;
+  expect(() => loadConfig({ ...noAnthropic, GEMINI_API_KEY: "x" })).toThrow(/^missing required environment variables: ANTHROPIC_API_KEY$/);
+});
+
+test("R76: TRANSLATION_VENDOR accepts only gemini or claude", () => {
+  for (const bad of ["Gemini", "anthropic", "openai"]) {
+    expect(() => loadConfig({ ...SECRETS, TRANSLATION_VENDOR: bad })).toThrow(/^TRANSLATION_VENDOR must be one of: gemini, claude$/);
+  }
+  expect(loadConfig({ ...SECRETS, TRANSLATION_VENDOR: " " }).translationVendor).toBe("gemini");
+});
+
+test("R76: the model default depends on the vendor; a set value wins for either", () => {
+  expect(loadConfig(SECRETS).translationModel).toBe("gemini-3.5-flash-lite");
+  expect(loadConfig(CLAUDE).translationModel).toBe("claude-opus-5-5");
+  expect(loadConfig({ ...SECRETS, TRANSLATION_MODEL: "gemini-3.8-flash" }).translationModel).toBe("gemini-3.8-flash");
+  expect(loadConfig({ ...CLAUDE, TRANSLATION_MODEL: "claude-sonnet-5-5" }).translationModel).toBe("claude-sonnet-5-5");
+});
+
+test("R76: GEMINI_THINKING_LEVEL is minimal, low, medium or high, default minimal, checked for either vendor", () => {
+  expect(loadConfig(SECRETS).geminiThinkingLevel).toBe("minimal");
+  expect(loadConfig(CLAUDE).geminiThinkingLevel).toBe("minimal");
+  for (const level of ["minimal", "low", "medium", "high"]) {
+    expect(loadConfig({ ...SECRETS, GEMINI_THINKING_LEVEL: level }).geminiThinkingLevel).toBe(level);
+  }
+  for (const bad of ["MINIMAL", "xhigh", "none", "0"]) {
+    expect(() => loadConfig({ ...SECRETS, GEMINI_THINKING_LEVEL: bad })).toThrow(/^GEMINI_THINKING_LEVEL must be one of: minimal, low, medium, high$/);
+    expect(() => loadConfig({ ...CLAUDE, GEMINI_THINKING_LEVEL: bad })).toThrow(/^GEMINI_THINKING_LEVEL /);
+  }
+});
+
 test("error messages never echo values", () => {
-  const values = { ...SECRETS, ANTHROPIC_API_KEY: "sk-ant-SECRET" };
+  const values = { ...SECRETS, ANTHROPIC_API_KEY: "sk-ant-SECRET", GEMINI_API_KEY: "gem-SECRET" };
   for (const env of [{ ...values, PORT: "SECRET" }, { ...values, TRANSLATION_EFFORT: "SECRET" }, { ...values, TRANSLATION_FALLBACKS: "SECRET" },
+    { ...values, TRANSLATION_VENDOR: "SECRET" }, { ...values, GEMINI_THINKING_LEVEL: "SECRET" },
     { ...values, PORT: "98765" }, { ...values, IDLE_S: "0.98765" }]) {
     expect(() => loadConfig(env)).toThrow();
     try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toMatch(/SECRET|98765/); }

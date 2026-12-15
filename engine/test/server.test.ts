@@ -26,7 +26,7 @@ const auth = (install = INSTALL, token = TOKEN): Record<string, string> => ({ Au
 /** Dummy secrets: loadConfig insists on every one being set; nothing here talks to a vendor. */
 function config(over: Record<string, string> = {}): Config {
   return loadConfig({
-    SONIOX_API_KEY: "test", ANTHROPIC_API_KEY: "test", ELEVENLABS_API_KEY: "test",
+    SONIOX_API_KEY: "test", GEMINI_API_KEY: "test", ELEVENLABS_API_KEY: "test",
     APP_TOKEN: TOKEN, VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear", ...over,
   });
 }

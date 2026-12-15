@@ -17,7 +17,7 @@ type Hello = Extract<ClientMsg, { type: "hello" }>;
 const HELLO: Hello = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
 // Dummy values: loadConfig insists on every secret being set; nothing here talks to a vendor.
 const config = loadConfig({
-  SONIOX_API_KEY: "test", ANTHROPIC_API_KEY: "test", ELEVENLABS_API_KEY: "test",
+  SONIOX_API_KEY: "test", GEMINI_API_KEY: "test", ELEVENLABS_API_KEY: "test",
   APP_TOKEN: "test", VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear",
 });
 

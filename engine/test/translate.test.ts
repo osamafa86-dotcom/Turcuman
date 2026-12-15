@@ -7,7 +7,7 @@ import { ClaudeTranslator, type TranslationStream, type TranslatorClient } from 
 import { ScriptedTranslator } from "../src/translate/fake.js";
 
 const SECRETS = {
-  SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
+  TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
   APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 };
 const cfg = loadConfig(SECRETS);

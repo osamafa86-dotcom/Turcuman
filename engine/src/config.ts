@@ -1,7 +1,9 @@
 import { inboundAudioCapacity } from "./limits/audio-rate.js";
 
+export type TranslationVendor = "gemini" | "claude";
 export type TranslationEffort = "low" | "medium" | "high" | "xhigh" | "max";
 export type TranslationFallbacks = "default" | "none";
+export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high";
 
 export interface Config {
   flagConfidence: number;
@@ -20,15 +22,23 @@ export interface Config {
   maxAudioFrame: number;
 
   sonioxModel: string;
+  /** R76: which vendor serves translation and word alternatives. */
+  translationVendor: TranslationVendor;
   translationModel: string;
+  /** Gemini only. */
+  geminiThinkingLevel: GeminiThinkingLevel;
+  /** Claude only. */
   translationEffort: TranslationEffort;
-  /** "default": server-side fallback on a refusal (beta); "none": plain Messages API. */
+  /** Claude only. "default": server-side fallback on a refusal (beta); "none": plain Messages API. */
   translationFallbacks: TranslationFallbacks;
   ttsModel: string;
   sonioxUrl: string;
   elevenLabsBaseUrl: string;
 
   sonioxApiKey: string;
+  /** Empty when the vendor is not gemini and the variable is unset. */
+  geminiApiKey: string;
+  /** Empty when the vendor is not claude and the variable is unset. */
   anthropicApiKey: string;
   elevenLabsApiKey: string;
   appToken: string;
@@ -55,7 +65,11 @@ export interface Config {
   maxSendBuffer: number;
 }
 
-const SECRETS = ["SONIOX_API_KEY", "ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"] as const;
+const VENDORS: readonly TranslationVendor[] = ["gemini", "claude"];
+/** Each vendor's key; only the chosen vendor's is required (R76). */
+const VENDOR_KEYS = { gemini: "GEMINI_API_KEY", claude: "ANTHROPIC_API_KEY" } as const;
+const VENDOR_MODELS: Record<TranslationVendor, string> = { gemini: "gemini-3.5-flash-lite", claude: "claude-opus-5-5" };
+const THINKING_LEVELS: readonly GeminiThinkingLevel[] = ["minimal", "low", "medium", "high"];
 const EFFORTS: readonly TranslationEffort[] = ["low", "medium", "high", "xhigh", "max"];
 const FALLBACKS: readonly TranslationFallbacks[] = ["default", "none"];
 
@@ -103,9 +117,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     return found;
   };
 
-  const missing = SECRETS.filter(name => get(name) === undefined);
+  const vendor = oneOf("TRANSLATION_VENDOR", VENDORS, "gemini");
+  const required = ["SONIOX_API_KEY", VENDOR_KEYS[vendor], "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"];
+  const missing = required.filter(name => get(name) === undefined);
   if (missing.length > 0) throw new Error(`missing required environment variables: ${missing.join(", ")}`);
-  const secret = (name: (typeof SECRETS)[number]): string => get(name) ?? "";
+  const secret = (name: string): string => get(name) ?? "";
 
   const cfg: Config = {
     flagConfidence: ratio("FLAG_CONFIDENCE", 0.6),
@@ -124,7 +140,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     maxAudioFrame: int("MAX_AUDIO_FRAME", 6400, 1),
 
     sonioxModel: str("SONIOX_MODEL", "stt-rt-v5"),
-    translationModel: str("TRANSLATION_MODEL", "claude-opus-5-5"),
+    translationVendor: vendor,
+    translationModel: str("TRANSLATION_MODEL", VENDOR_MODELS[vendor]),
+    geminiThinkingLevel: oneOf("GEMINI_THINKING_LEVEL", THINKING_LEVELS, "minimal"),
     translationEffort: oneOf("TRANSLATION_EFFORT", EFFORTS, "low"),
     translationFallbacks: oneOf("TRANSLATION_FALLBACKS", FALLBACKS, "default"),
     ttsModel: str("TTS_MODEL", "eleven_flash_v2_5"),
@@ -132,6 +150,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     elevenLabsBaseUrl: str("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
 
     sonioxApiKey: secret("SONIOX_API_KEY"),
+    geminiApiKey: secret("GEMINI_API_KEY"),
     anthropicApiKey: secret("ANTHROPIC_API_KEY"),
     elevenLabsApiKey: secret("ELEVENLABS_API_KEY"),
     appToken: secret("APP_TOKEN"),

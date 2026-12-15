@@ -6,7 +6,7 @@ import { ScriptedAlternatives } from "../src/translate/fake.js";
 import type { AlternativesRequest, Exchange } from "../src/translate/types.js";
 
 const cfg = loadConfig({
-  SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
+  TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c",
   APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f",
 });
 const sig = new AbortController().signal;
@@ -130,7 +130,7 @@ test("with fallbacks 'default' the request is beta with server-side fallback; 'n
 });
 
 function cfgEnv() {
-  return { SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
+  return { TRANSLATION_VENDOR: "claude", SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
 }
 
 test.each(["refusal", "max_tokens"] as const)("stop reason %s rejects", async (stopReason) => {
