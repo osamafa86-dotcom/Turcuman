@@ -22,6 +22,8 @@ let frames: { data: Buffer; binary: boolean }[];
 let rejectStatus: number | undefined;
 let connected: Promise<void>;
 let onConnected: () => void;
+/** Runs on the server as soon as a connection is made, before the test sees it. */
+let greet: ((ws: WebSocket) => void) | undefined;
 const hung: net.Socket[] = [];
 
 const text = () => frames.filter(f => !f.binary).map(f => f.data.toString("utf8"));
@@ -32,12 +34,13 @@ const until = async (cond: () => boolean, ms = 2000) => {
 };
 
 beforeEach(async () => {
-  frames = []; conn = undefined; rejectStatus = undefined; headers = {};
+  frames = []; conn = undefined; rejectStatus = undefined; headers = {}; greet = undefined;
   connected = new Promise(r => { onConnected = r; });
   wss = new WebSocketServer({ noServer: true });
   wss.on("connection", ws => {
     conn = ws;
     ws.on("message", (data, binary) => { frames.push({ data: data as Buffer, binary }); });
+    greet?.(ws);
     onConnected();
   });
   http_ = http.createServer();
@@ -227,6 +230,39 @@ test("a server close after close() is not an error and sends after close are no-
   expect(errors).toHaveLength(0);
 });
 
+describe("a failure before the listener is registered (R96)", () => {
+  const failAtOnce = (ws: WebSocket) => ws.send(JSON.stringify({ error_code: 402, error_message: "private words" }));
+
+  test("is kept and delivered once, on a microtask after onError", async () => {
+    greet = failAtOnce;
+    const s = await open();
+    await until(() => conn!.readyState === conn!.CLOSED); // the stream has failed, with no listener yet
+    const errors: Error[] = [];
+    s.onError(e => errors.push(e));
+    expect(errors).toEqual([]); // not from inside the onError call
+    await Promise.resolve();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(SttError);
+    expect(errors[0]!.message).toBe("stt error 402");
+    s.onError(e => errors.push(e));
+    await new Promise(r => setTimeout(r, 30));
+    expect(errors).toHaveLength(1);
+    await s.close();
+  });
+
+  test("close() between onError and the microtask cancels the delivery", async () => {
+    greet = failAtOnce;
+    const s = await open();
+    await until(() => conn!.readyState === conn!.CLOSED);
+    const errors: Error[] = [];
+    s.onError(e => errors.push(e));
+    const closing = s.close();
+    await new Promise(r => setTimeout(r, 30));
+    expect(errors).toEqual([]);
+    await closing;
+  });
+});
+
 test("ScriptedStt records calls and emits tokens", async () => {
   const s = new ScriptedStt(["ar", "tr"]);
   const got: SttToken[][] = []; const errs: Error[] = [];
@@ -241,6 +277,26 @@ test("ScriptedStt records calls and emits tokens", async () => {
   s.emit([{ text: "b", isFinal: true }]);
   expect(s.closed).toBe(true);
   expect(got).toHaveLength(1);
+});
+
+test("R96: ScriptedStt keeps a failure that comes before onError and delivers it once, on a microtask, never after close()", async () => {
+  const s = new ScriptedStt(["ar", "tr"]);
+  const errs: Error[] = [];
+  s.fail(new Error("x"));
+  s.onError(e => errs.push(e));
+  expect(errs).toEqual([]);
+  await Promise.resolve();
+  expect(errs.map(e => e.message)).toEqual(["x"]);
+  s.onError(e => errs.push(e));
+  await Promise.resolve();
+  expect(errs).toHaveLength(1);
+
+  const closed = new ScriptedStt(["ar", "tr"]);
+  closed.fail(new Error("y"));
+  closed.onError(e => errs.push(e));
+  void closed.close();
+  await Promise.resolve();
+  expect(errs).toHaveLength(1);
 });
 
 test("scriptedFactory fails the first failConnect calls then yields streams", async () => {

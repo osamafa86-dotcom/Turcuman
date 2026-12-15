@@ -57,6 +57,8 @@ class SonioxStream implements SttStream {
   private tokensCb?: (tokens: SttToken[]) => void;
   private errorCb?: (e: Error) => void;
   private errored = false;
+  /** R96: the failure that came before onError was called; delivered by onError. */
+  private unheard?: SttError;
   private finished = false;
   private closing?: Promise<void>;
   private gone: Promise<void>;
@@ -79,7 +81,8 @@ class SonioxStream implements SttStream {
     if (this.errored) return;
     this.errored = true;
     try { this.ws.terminate(); } catch { /* already gone */ }
-    this.errorCb?.(e);
+    if (this.errorCb !== undefined) this.errorCb(e);
+    else this.unheard = e;
   }
 
   private onMessage(data: WebSocket.RawData, isBinary: boolean): void {
@@ -143,5 +146,12 @@ class SonioxStream implements SttStream {
   }
 
   onTokens(cb: (tokens: SttToken[]) => void): void { this.tokensCb = cb; }
-  onError(cb: (e: Error) => void): void { this.errorCb = cb; }
+  onError(cb: (e: Error) => void): void {
+    this.errorCb = cb;
+    const err = this.unheard;
+    if (err === undefined) return;
+    this.unheard = undefined;
+    // R96: once, on a microtask, and not after close().
+    queueMicrotask(() => { if (this.closing === undefined) this.errorCb?.(err); });
+  }
 }

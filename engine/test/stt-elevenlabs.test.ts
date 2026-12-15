@@ -3,6 +3,7 @@ import net from "node:net";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
 import { loadConfig, type Config } from "../src/config.js";
+import { Recogniser } from "../src/session/recogniser.js";
 import { elevenLabsSttFactory, elevenLabsSttUrl } from "../src/stt/elevenlabs.js";
 import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
 
@@ -25,8 +26,11 @@ interface Conn {
   /** Set when the socket is gone, with the code the server saw. */
   closed?: number;
 }
-/** What the server does with the n-th upgrade: send session_started at once (default), stay silent, or refuse. */
-type Plan = "start" | "silent" | { status: number };
+/**
+ * What the server does with the n-th upgrade: send session_started at once (default), stay silent,
+ * refuse, or send session_started and `then` in one socket write (one read on the client).
+ */
+type Plan = "start" | "silent" | { status: number } | { then: Record<string, unknown> };
 
 let http_: http.Server;
 let wss: WebSocketServer;
@@ -70,7 +74,7 @@ beforeEach(async () => {
   http_ = http.createServer();
   http_.on("upgrade", (req, socket, head) => {
     const plan = plans[upgrades++] ?? "start";
-    if (typeof plan === "object") {
+    if (typeof plan === "object" && "status" in plan) {
       socket.end(`HTTP/1.1 ${plan.status} Nope\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);
       return;
     }
@@ -80,6 +84,13 @@ beforeEach(async () => {
       ws.on("close", code => { c.closed = code; });
       conns.push(c);
       if (plan === "start") started(c);
+      if (typeof plan === "object") {
+        const raw = (ws as unknown as { _socket: net.Socket })._socket;
+        raw.cork();
+        started(c);
+        send(c, plan.then);
+        raw.uncork();
+      }
     });
   });
   await new Promise<void>(r => http_.listen(0, "127.0.0.1", r));
@@ -775,6 +786,72 @@ describe("failures", () => {
     // The commit before the failure was delivered; nothing after it.
     expect(tokens).toEqual([[{ text: "a", isFinal: true, language: "tr" }, END]]);
     await s.close();
+  });
+});
+
+describe("a failure before the listener is registered (R96)", () => {
+  const QUOTA = { message_type: "quota_exceeded", error: "Quota exceeded" };
+
+  test("session_started and an error in one read: the error is kept and delivered once, on a microtask after onError", async () => {
+    plans = [{ then: QUOTA }];
+    const s = await elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] });
+    const errors: Error[] = [];
+    s.onTokens(() => {});
+    s.onError(e => errors.push(e));
+    expect(errors).toEqual([]); // not from inside the onError call
+    await Promise.resolve();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(SttError);
+    expect(errors[0]!.message).toBe("stt error quota_exceeded");
+    expect((errors[0] as SttError).code).toBe("quota_exceeded");
+    s.onError(e => errors.push(e)); // a second registration does not deliver it again
+    await sleep(50);
+    expect(errors).toHaveLength(1);
+    await until(() => conns[0]?.closed !== undefined);
+    await s.close();
+  });
+
+  test("close() between onError and the microtask cancels the delivery", async () => {
+    plans = [{ then: QUOTA }];
+    const s = await elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] });
+    const errors: Error[] = [];
+    s.onError(e => errors.push(e));
+    const closing = s.close();
+    await sleep(50);
+    expect(errors).toEqual([]);
+    await closing;
+  });
+
+  test("close() before onError: nothing is delivered", async () => {
+    plans = [{ then: QUOTA }];
+    const s = await elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] });
+    await s.close();
+    const errors: Error[] = [];
+    s.onError(e => errors.push(e));
+    await sleep(50);
+    expect(errors).toEqual([]);
+  });
+
+  test("through the real Recogniser: one drop, and the next audio opens a new connection", async () => {
+    plans = [{ then: QUOTA }, "start"];
+    const drops: unknown[] = []; const faults: unknown[] = []; const tokens: SttToken[][] = [];
+    const rec = new Recogniser({
+      factory: elevenLabsSttFactory(cfg, OPTS), now: Date.now, keepaliveMs: 10_000, maxBufferBytes: 96_000,
+      onTokens: t => tokens.push(t), onDrop: e => drops.push(e), fault: e => faults.push(e),
+      track: () => {}, keepBufferOnFailure: () => true, closeFailed: e => faults.push(e),
+    }, ["ar", "tr"]);
+    rec.audio(pcm(640));
+    await until(() => drops.length === 1);
+    expect((drops[0] as SttError).message).toBe("stt error quota_exceeded");
+    await sleep(30);
+    expect(drops).toHaveLength(1);
+    rec.audio(pcm(640, 7));
+    await until(() => conns.length === 2 && audioOf(conns[1]!).length === 640);
+    expect(audioOf(conns[1]!)).toEqual(pcm(640, 7));
+    expect(drops).toHaveLength(1);
+    expect(faults).toEqual([]);
+    expect(tokens).toEqual([]);
+    await rec.close();
   });
 });
 

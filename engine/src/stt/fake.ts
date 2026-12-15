@@ -10,6 +10,8 @@ export class ScriptedStt implements SttStream {
   private tokensCb?: (tokens: SttToken[]) => void;
   private errorCb?: (e: Error) => void;
   private failed = false;
+  /** R96: a failure scripted before onError was called; delivered by onError. */
+  private unheard?: Error;
 
   constructor(readonly languages: [Lang, Lang]) {}
 
@@ -18,7 +20,13 @@ export class ScriptedStt implements SttStream {
   keepAlive(): void { this.keepAlives++; }
   async close(): Promise<void> { this.closed = true; }
   onTokens(cb: (tokens: SttToken[]) => void): void { this.tokensCb = cb; }
-  onError(cb: (e: Error) => void): void { this.errorCb = cb; }
+  onError(cb: (e: Error) => void): void {
+    this.errorCb = cb;
+    const err = this.unheard;
+    if (err === undefined) return;
+    this.unheard = undefined;
+    queueMicrotask(() => { if (!this.closed) this.errorCb?.(err); });
+  }
 
   emit(tokens: SttToken[]): void {
     if (this.closed) return;
@@ -27,7 +35,8 @@ export class ScriptedStt implements SttStream {
   fail(e: Error): void {
     if (this.failed) return;
     this.failed = true;
-    this.errorCb?.(e);
+    if (this.errorCb !== undefined) this.errorCb(e);
+    else this.unheard = e;
   }
 }
 

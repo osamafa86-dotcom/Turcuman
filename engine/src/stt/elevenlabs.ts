@@ -308,6 +308,8 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   private started = false;
   /** After the one failure, or close(): every call is a no-op and no callback fires. */
   private ended = false;
+  /** R96: the failure that came after the factory resolved but before onError; delivered by onError. */
+  private unheard?: SttError;
   private closing?: Promise<void>;
   private slots: Slot[] = [];
   private current?: Slot;
@@ -478,8 +480,9 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     if (this.ended) return;
     this.end();
     for (const link of this.sockets) link.terminate();
-    if (this.started) this.errorCb?.(err);
-    else this.reject(err);
+    if (!this.started) this.reject(err);
+    else if (this.errorCb !== undefined) this.errorCb(err);
+    else this.unheard = err;
   }
 
   /** Stops everything but the sockets: timers, queues and held lists. */
@@ -510,5 +513,12 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   }
 
   onTokens(cb: (tokens: SttToken[]) => void): void { this.tokensCb = cb; }
-  onError(cb: (e: Error) => void): void { this.errorCb = cb; }
+  onError(cb: (e: Error) => void): void {
+    this.errorCb = cb;
+    const err = this.unheard;
+    if (err === undefined) return;
+    this.unheard = undefined;
+    // R96: once, on a microtask, and not after close().
+    queueMicrotask(() => { if (this.closing === undefined) this.errorCb?.(err); });
+  }
 }
