@@ -225,7 +225,10 @@ A session ends after 1800 s, or after 120 s without audio while not paused, with
 install id has 120 minutes a day; paused time does not count. When they run out, at connect or mid-session, the engine
 sends `error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes first)
 does not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more, then
-closes. The engine stores nothing and never logs transcript text or audio.
+closes. The engine stores nothing and never logs transcript text or audio. The server also bounds abuse without
+changing the protocol: inbound audio above 1.5× real time is dropped, at most 3 replays wait at once (a further `speak`
+gets a non-fatal `bad_message`), and connections past the server-wide or per-address caps are refused before the
+upgrade with HTTP 503 or 429.
 
 ## 5. Client behaviour (shared by Android and iOS)
 
