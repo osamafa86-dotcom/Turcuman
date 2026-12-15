@@ -1,0 +1,46 @@
+name: android
+
+# One run per commit: push only, as in engine.yml (private repository, no forks).
+on:
+  push:
+    paths:
+      - "android/**"
+      - "protocol/**"
+      - "design/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+# No secrets: ENGINE_URL and APP_TOKEN are absent here, so BuildConfig holds empty strings.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # The same command-line tools and packages as android/README.md.
+      - uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: "17093898"
+          packages: platform-tools platforms;android-37.2 build-tools;37.0.0
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test and build
+        run: ./gradlew :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tercuman-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

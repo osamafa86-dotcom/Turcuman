@@ -1,0 +1,74 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.roborazzi)
+}
+
+// ENGINE_URL and APP_TOKEN: android/local.properties first, then the environment, else empty (CI builds).
+// Both are compiled into the APK; see android/README.md.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun buildSetting(name: String): String =
+    localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull ?: ""
+
+fun kotlinStringLiteral(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
+
+android {
+    namespace = "org.emdatra.tercuman"
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
+
+    defaultConfig {
+        applicationId = "org.emdatra.tercuman"
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
+        versionCode = 1
+        versionName = "0.1.0"
+
+        buildConfigField("String", "ENGINE_URL", kotlinStringLiteral(buildSetting("ENGINE_URL")))
+        buildConfigField("String", "APP_TOKEN", kotlinStringLiteral(buildSetting("APP_TOKEN")))
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+roborazzi {
+    // Goldens are committed here; verifyRoborazziDebug compares against them.
+    outputDir.set(file("src/test/snapshots"))
+}
+
+dependencies {
+    implementation(project(":core"))
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.activity.compose)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+}
