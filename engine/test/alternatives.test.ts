@@ -174,3 +174,19 @@ test("ScriptedAlternatives returns its script as is; an unknown word rejects", a
   expect(await s.alternatives(heard, sig)).toEqual(["العصر", "القصر", "x"]);
   await expect(s.alternatives({ ...heard, word: "غيره" }, sig)).rejects.toThrow("no alternatives scripted");
 });
+
+test("diacritic and alef variants of the heard word and of each other are dropped", async () => {
+  const a = new ClaudeAlternatives(fakeAnthropic({ json: { options: ["القصرَ", "القُصر", "العصر", "العصرُ", "الظهر"] } }), cfg);
+  expect(await a.alternatives(heard, sig)).toEqual(["العصر", "الظهر"]);
+});
+
+test("a Turkish case variant of the heard word is dropped, and punctuation-only options too", async () => {
+  const a = new ClaudeAlternatives(fakeAnthropic({ json: { options: ["İKİNDİ", "...", "ikinci", "kindi"] } }), cfg);
+  expect(await a.alternatives({ lang: "tr", sentence: "bugün ikindi gel", word: "ikindi", context: [] }, sig)).toEqual(["ikinci", "kindi"]);
+});
+
+test("the Arabic prompt asks for words without diacritics", async () => {
+  const client = fakeAnthropic({ json: { options: ["a", "b"] } });
+  await new ClaudeAlternatives(client, cfg).alternatives(heard, sig);
+  expect(client.lastRequest!.system).toContain("For Arabic, write the words without diacritics, as a recogniser writes them.");
+});

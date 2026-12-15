@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStreamParams, MessageCreateParamsNonStreaming as BetaMessageCreateParamsNonStreaming } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { Config } from "../config.js";
+import { normalizeForCompare } from "../text/normalize.js";
 import { buildMessages, buildSystemPrompt, stripMarkers } from "./prompt.js";
 import { TranslationError, type AlternativesProvider, type AlternativesRequest, type TranslateRequest, type Translator } from "./types.js";
 
@@ -110,6 +111,7 @@ function alternativesSystemPrompt(lang: AlternativesRequest["lang"]): string {
     `Give up to 4 words in ${name} that sound like the heard word and would make the sentence natural.`,
     "Return them in options, most likely first.",
     `Single words or short names only, in the ${name} script, with no explanations.`,
+    ...(lang === "ar" ? ["For Arabic, write the words without diacritics, as a recogniser writes them."] : []),
   ].join("\n");
 }
 
@@ -138,13 +140,14 @@ export class ClaudeAlternatives implements AlternativesProvider {
     } catch (err) {
       throw new Error("alternatives output unparseable", { cause: err });
     }
-    const heard = stripMarkers(req.word).trim();
-    const seen = new Set<string>();
+    const key = (text: string): string => normalizeForCompare(stripMarkers(text), req.lang).join(" ");
+    const seen = new Set<string>([key(req.word)]);
     const kept: string[] = [];
     for (const raw of options) {
       const o = raw.trim();
-      if (o === "" || o === heard || seen.has(o)) continue;
-      seen.add(o);
+      const k = key(o);
+      if (k === "" || seen.has(k)) continue;
+      seen.add(k);
       kept.push(o);
     }
     if (kept.length < 2) throw new Error("fewer than two usable alternatives");
