@@ -94,42 +94,60 @@ export class EchoGuard {
 
 function similarity(heard: string[], spoken: string[]): number {
   const n = heard.length;
-  if (spoken.length === 0) return 0;
+  const m = spoken.length;
+  if (m === 0) return 0;
+  // Word equality is computed once per (heard, spoken) pair, not once per DP cell.
+  const hp = heard.map((w) => [...w]);
+  const sp = spoken.map((w) => [...w]);
+  const eq: boolean[][] = heard.map((h, i) =>
+    spoken.map((s, j) => wordsEqual(h, s, hp[i] as string[], sp[j] as string[])),
+  );
   let best = 0;
   for (const len of [n - 1, n, n + 1]) {
-    const w = Math.min(Math.max(len, 1), spoken.length);
-    for (let i = 0; i + w <= spoken.length; i++) {
-      const d = wordDistance(heard, spoken.slice(i, i + w));
+    const w = Math.min(Math.max(len, 1), m);
+    for (let i = 0; i + w <= m; i++) {
+      const d = wordDistance(n, w, i, eq);
       best = Math.max(best, 1 - d / Math.max(n, w));
     }
   }
   return best;
 }
 
-function wordsEqual(a: string, b: string): boolean {
+function wordsEqual(a: string, b: string, ca: string[], cb: string[]): boolean {
   if (a === b) return true;
-  const ca = [...a];
-  const cb = [...b];
   if (ca.length < FUZZY_MIN_LETTERS || cb.length < FUZZY_MIN_LETTERS) return false;
-  return editDistance(ca, cb, (x, y) => x === y) <= 1;
+  if (Math.abs(ca.length - cb.length) > 1) return false;
+  return withinOneEdit(ca, cb);
 }
 
-function wordDistance(a: string[], b: string[]): number {
-  return editDistance(a, b, wordsEqual);
+function withinOneEdit(a: string[], b: string[]): boolean {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) {
+    i++; // substitution
+    while (i < a.length && a[i] === b[i]) i++;
+    return i >= a.length;
+  }
+  const [l, s] = a.length > b.length ? [a, b] : [b, a];
+  let j = i; // skip one char of the longer word
+  while (j + 1 < l.length && l[j + 1] === s[j]) j++;
+  return j + 1 >= l.length;
 }
 
-function editDistance<T>(a: T[], b: T[], eq: (x: T, y: T) => boolean): number {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
+/** Word-level Levenshtein of heard[0..n) against spoken[off..off+w), using the equality matrix. */
+function wordDistance(n: number, w: number, off: number, eq: boolean[][]): number {
+  let prev = Array.from({ length: w + 1 }, (_, j) => j);
+  for (let i = 1; i <= n; i++) {
+    const row = eq[i - 1] as boolean[];
     const cur = [i];
-    for (let j = 1; j <= b.length; j++) {
+    for (let j = 1; j <= w; j++) {
       cur[j] = Math.min(
-        (prev[j] ?? 0) + 1,
-        (cur[j - 1] ?? 0) + 1,
-        (prev[j - 1] ?? 0) + (eq(a[i - 1] as T, b[j - 1] as T) ? 0 : 1),
+        (prev[j] as number) + 1,
+        (cur[j - 1] as number) + 1,
+        (prev[j - 1] as number) + (row[off + j - 1] ? 0 : 1),
       );
     }
     prev = cur;
   }
-  return prev[b.length] ?? 0;
+  return prev[w] as number;
 }

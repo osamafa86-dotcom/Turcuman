@@ -113,3 +113,15 @@ test("short words are not fuzzy-matched", () => {
   // "bin"/"bir", "iko"/"iki", "uç"... all under five letters: no fuzzy match.
   expect(g.isEcho("tr", "bin iko üz")).toBe(false);
 });
+
+test("performance: 80 spoken words against 40 heard words stays fast", () => {
+  const word = (i: number) => `kelime${String.fromCharCode(97 + (i % 26))}${i}x`;
+  const spoken = Array.from({ length: 80 }, (_, i) => word(i)).join(" ");
+  const heard = Array.from({ length: 40 }, (_, i) => word(i + 100)).join(" ");
+  const g = guard();
+  g.spoke("p", "tr", spoken, 30_000);
+  g.isEcho("tr", heard); // warm up
+  const t0 = performance.now();
+  for (let k = 0; k < 5; k++) expect(g.isEcho("tr", heard)).toBe(false);
+  expect((performance.now() - t0) / 5).toBeLessThan(50);
+});
