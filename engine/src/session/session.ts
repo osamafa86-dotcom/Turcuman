@@ -1,0 +1,639 @@
+import { randomUUID } from "node:crypto";
+import type { Config } from "../config.js";
+import { EchoGuard } from "../echo/guard.js";
+import type { ClientMsg, Flag, Lang, ServerMsg, Who } from "../protocol.js";
+import { Segmenter, type SegEvent } from "../segment/segmenter.js";
+import { SttError, type SttFactory, type SttToken } from "../stt/types.js";
+import { MarkerStream, wrapFlag } from "../text/markers.js";
+import { hasLetters } from "../text/normalize.js";
+import { SentenceChunker } from "../text/sentences.js";
+import { TranslationError, type AlternativesProvider, type Translator } from "../translate/types.js";
+import type { Tts } from "../tts/types.js";
+import { ConversationContext } from "./context.js";
+import { errorMsg, type ErrorCode } from "./errors.js";
+import { JobQueue, jobBase, type Job, type ReplayJob, type UttJob } from "./jobs.js";
+import { FlagOptions } from "./options.js";
+import { PlaybackTracker, type AudioSpan } from "./playback.js";
+import { Recogniser } from "./recogniser.js";
+import { speakInOrder } from "./speech.js";
+import { Utterances, type Utt } from "./utterances.js";
+
+export interface SessionDeps {
+  stt: SttFactory; translator: Translator; alternatives: AlternativesProvider; tts: Tts;
+  config: Config; now: () => number;
+  send: (msg: ServerMsg) => void; sendAudio: (pcm: Buffer) => void;
+  log: (event: string, fields: Record<string, string | number | boolean>) => void;
+  /** Sent in `ready.session`; defaults to "s-" + a random UUID. */
+  sessionId?: string;
+}
+
+type Phase = Extract<ServerMsg, { type: "state" }>["phase"];
+type Hello = Extract<ClientMsg, { type: "hello" }>;
+type ConfigMsg = Extract<ClientMsg, { type: "config" }>;
+type Timing = Extract<ServerMsg, { type: "timing" }>;
+
+const MINE: Lang = "ar";
+const GUESTS: readonly Lang[] = ["tr", "en"];
+const MAX_BUFFER_BYTES = 96_000; // 3 s of 16 kHz s16le mono
+const DROP_WINDOW_MS = 10_000;
+const TICK_MS = 1_000;
+const LOST_REPORT_MS = 2_000;
+const BYTES_PER_MS = 48; // 24 kHz s16le mono
+const MARKERS = /[⟦⟧]/gu;
+const HAS_MARKER = /[⟦⟧]/u;
+const stripMarkers = (s: string): string => s.replace(MARKERS, "");
+
+/**
+ * One client conversation: recogniser → segmenter → echo check → one serial job queue
+ * (translation, then speech; alternatives beside it) → wire messages. It follows spec §4 and the
+ * task-10 rulings; a comment marks each choice that was the session's own.
+ *
+ * Everything that vendors and timers call back goes through `guard`, so nothing thrown here can
+ * escape into an emitter: an exception becomes a fatal `internal` error.
+ */
+export class Session {
+  readonly ended: Promise<{ code: number; reason: string }>;
+  private resolveEnded!: (v: { code: number; reason: string }) => void;
+  private readonly id: string;
+  private readonly cfg: Config;
+  private readonly echo: EchoGuard;
+  private readonly rec: Recogniser;
+  private readonly jobs: JobQueue<Job>;
+  private readonly playback: PlaybackTracker;
+  private readonly context: ConversationContext;
+  private seg: Segmenter;
+  private readonly utts = new Utterances();
+  private open: Utt | null = null;
+
+  private done = false;
+  private greeted = false;
+  private paused = false;
+  private guest: Lang = "tr";
+  private mode: "auto" | "ptt" = "auto";
+  private speakOn = true;
+  private voice: "calm" | "clear" = "calm";
+  private rate = 1;
+  private pressed: Who | null = null;
+  private forced: Who | null = null;
+
+  private startedAt = 0;
+  private lastAudioAt = 0;
+  private lastDropAt: number | undefined;
+  private interval: ReturnType<typeof setInterval> | undefined;
+  private sttClosed: Promise<void> = Promise.resolve();
+  private lastPhase: string | undefined;
+  private readonly pending = new Set<Promise<void>>();
+
+  constructor(private readonly deps: SessionDeps) {
+    this.cfg = deps.config;
+    this.id = deps.sessionId ?? `s-${randomUUID()}`;
+    this.ended = new Promise(r => { this.resolveEnded = r; });
+    const now = (): number => this.deps.now();
+    this.echo = new EchoGuard({ threshold: this.cfg.echoThreshold, tailMs: this.cfg.echoTailMs, now });
+    this.context = new ConversationContext(this.cfg.contextExchanges);
+    this.seg = this.newSegmenter();
+    this.rec = new Recogniser({
+      factory: deps.stt, now, keepaliveMs: this.cfg.sttKeepaliveMs, maxBufferBytes: MAX_BUFFER_BYTES,
+      onTokens: tokens => this.guard(() => this.onTokens(tokens)),
+      onDrop: err => this.guard(() => this.onDrop(err)),
+      fault: err => this.internal(err),
+      track: p => this.track(p),
+    }, [MINE, this.guest]);
+    this.jobs = new JobQueue<Job>({
+      run: job => (job.kind === "utt" ? this.runUtt(job) : this.runReplay(job)),
+      cancel: job => { job.cancelled = true; job.ctl.abort(); job.speechCtl.abort(); },
+      finished: () => this.guard(() => this.phase()),
+      fault: err => this.internal(err),
+      track: p => this.track(p),
+    });
+    this.playback = new PlaybackTracker({
+      now, capMs: LOST_REPORT_MS,
+      expired: id => this.guard(() => {
+        this.echo.playback(id, "ended"); // closes the echo window that `started` left open
+        this.phase();
+      }),
+    });
+  }
+
+  async handle(msg: ClientMsg): Promise<void> {
+    this.guard(() => this.dispatch(msg));
+  }
+
+  audio(pcm: Buffer): void {
+    this.guard(() => this.onAudio(pcm));
+  }
+
+  close(): Promise<void> {
+    this.finish(1000, "closed");
+    return this.sttClosed;
+  }
+
+  /**
+   * Test support: resolves once the job queue is empty and every pending recogniser open or close,
+   * translation, alternatives and speech call has settled.
+   */
+  async whenIdle(): Promise<void> {
+    while (this.pending.size > 0) await Promise.all([...this.pending]);
+  }
+
+  // ---------------------------------------------------------------- client messages
+
+  private dispatch(msg: ClientMsg): void {
+    if (!this.greeted) {
+      if (msg.type === "hello") this.hello(msg);
+      else this.fatal("bad_message", 4400, "bad hello");
+      return;
+    }
+    switch (msg.type) {
+      case "hello": this.emitError("bad_message", false); return;
+      case "config": this.onConfig(msg); return;
+      case "ptt": this.onPtt(msg.who, msg.down); return;
+      case "pause": this.onPause(); return;
+      case "resume": this.onResume(); return;
+      case "playback": this.onPlayback(msg.id, msg.state); return;
+      case "fix": this.onFix(msg.id, msg.flag, msg.replacement); return;
+      case "keep": this.onKeep(msg.id, msg.flag); return;
+      case "speak": this.onSpeak(msg.id, msg.text, msg.lang); return;
+      case "bye": this.finish(1000, "bye"); return;
+    }
+  }
+
+  private hello(m: Hello): void {
+    if (m.mine !== MINE || !GUESTS.includes(m.guest)) { this.fatal("unsupported_pair", 4400, "unsupported pair"); return; }
+    this.greeted = true;
+    this.guest = m.guest;
+    this.mode = m.mode;
+    this.speakOn = m.speak;
+    this.voice = m.voice;
+    this.rate = m.rate;
+    this.startedAt = this.deps.now();
+    this.lastAudioAt = this.startedAt;
+    this.seg = this.newSegmenter();
+    this.rec.setLanguages([MINE, this.guest]);
+    this.emit({ type: "ready", v: 1, session: this.id, maxSeconds: this.cfg.sessionMaxS });
+    this.phase();
+    this.interval = setInterval(() => this.guard(() => this.tick()), TICK_MS);
+    this.interval.unref?.();
+    this.log("hello", {});
+  }
+
+  private onConfig(m: ConfigMsg): void {
+    if (m.guest !== undefined && !GUESTS.includes(m.guest)) {
+      this.emitError("unsupported_pair", false); // the whole message is ignored (rule 14)
+      return;
+    }
+    if (m.guest !== undefined && m.guest !== this.guest) this.changeGuest(m.guest);
+    if (m.mode !== undefined && m.mode !== this.mode) this.changeMode(m.mode);
+    if (m.voice !== undefined) this.voice = m.voice;
+    if (m.rate !== undefined) this.rate = m.rate;
+    if (m.speak !== undefined && m.speak !== this.speakOn) {
+      this.speakOn = m.speak;
+      // Speak off stops the utterance speech in progress (rule 14). Session's choice: a replay keeps
+      // playing, since the user tapped it — the reason it is honoured with speak off (rule 13).
+      const j = this.jobs.running;
+      if (!m.speak && j?.kind === "utt" && j.stage === "speech") {
+        j.speechStopped = true;
+        j.speechCtl.abort();
+        this.endAudio(j);
+      }
+    }
+    this.phase();
+  }
+
+  /** Rule 14: running and queued jobs finish in their own pair; the new pair starts without context. */
+  private changeGuest(guest: Lang): void {
+    this.dropOpen();
+    void this.rec.close();
+    this.guest = guest;
+    this.rec.setLanguages([MINE, guest]);
+    this.seg = this.newSegmenter();
+    this.context.reset();
+  }
+
+  /** Rule 9. Session's choice: an utterance open under the old mode is finalised, not left hanging. */
+  private changeMode(mode: "auto" | "ptt"): void {
+    this.mode = mode;
+    this.pressed = null;
+    this.forced = null;
+    this.seg.forceWho(null);
+    if (this.open !== null) this.rec.finalize();
+  }
+
+  private onPtt(who: Who, down: boolean): void {
+    if (this.mode !== "ptt") { this.log("ptt_ignored", {}); return; } // session's choice: no meaning in auto mode
+    if (down) {
+      this.pressed = who;
+      this.forced = who; // lasts until the next press or a mode change, so a late endpoint keeps its side
+      this.seg.forceWho(who);
+    } else {
+      this.pressed = null;
+      this.rec.finalize();
+    }
+  }
+
+  /** Rule 10, in its order. */
+  private onPause(): void {
+    if (this.paused) return;
+    const running = this.jobs.cancel(() => true);
+    if (running !== null) this.endAudio(running);
+    // Session's choice: alternatives in flight are work in progress too.
+    for (const u of this.utts.all()) u.options?.cancel();
+    this.dropOpen();
+    void this.rec.close();
+    // Session's choice: the client stops playback on pause; nothing counts as playing after resume.
+    this.playback.clear();
+    this.paused = true;
+    this.phase();
+  }
+
+  private onResume(): void {
+    if (!this.paused) return;
+    this.paused = false;
+    this.phase();
+  }
+
+  private onPlayback(id: string, state: "started" | "ended"): void {
+    this.echo.playback(id, state);
+    const utt = this.utts.get(id);
+    if (utt === undefined || !utt.audible) return; // replays and ids without audio leave the phase alone
+    if (state === "started") this.playback.started(id, utt.lastAudio);
+    else this.playback.ended(id);
+    this.phase();
+  }
+
+  /** Rule 11. */
+  private onFix(id: string, flag: number, replacement: string): void {
+    const utt = this.utts.flagged(id, flag);
+    const f = utt?.flags.find(x => x.n === flag);
+    const text = stripMarkers(replacement); // markers must never come back in `revised`
+    if (this.paused || utt === undefined || f === undefined || text.trim() === "") { this.emitError("bad_message", false, id); return; }
+    utt.text = utt.text.slice(0, f.start) + text + utt.text.slice(f.end);
+    utt.flags = [];
+    utt.options?.cancel();
+    const revisedAt = this.deps.now();
+    this.emit({ type: "revised", id, text: utt.text, flags: [] });
+    const running = this.jobs.cancel(j => j.kind === "utt" && j.utt === utt);
+    if (running !== null) this.endAudio(running);
+    // Session's choice: the re-translation's timing counts from `revised`.
+    this.jobs.pushFront(this.uttJob(utt, utt.text, revisedAt));
+    this.phase();
+  }
+
+  /** Rule 12. */
+  private onKeep(id: string, flag: number): void {
+    const utt = this.utts.flagged(id, flag);
+    if (utt === undefined) { this.emitError("bad_message", false, id); return; }
+    utt.flags = [];
+    utt.options?.cancel();
+    this.emit({ type: "unflagged", id });
+    this.phase();
+  }
+
+  /** Rule 13: queued like any job so it never interleaves; no translation messages, timing or phase. */
+  private onSpeak(id: string, text: string, lang: Lang): void {
+    const clean = stripMarkers(text);
+    if (this.paused || !id.startsWith("r") || !hasLetters(clean)) { this.emitError("bad_message", false, id); return; }
+    this.jobs.push({ ...jobBase(id, lang, clean), kind: "replay" });
+  }
+
+  // ---------------------------------------------------------------- audio, recogniser, segmenter
+
+  private onAudio(pcm: Buffer): void {
+    if (!this.greeted) { this.fatal("bad_message", 4400, "bad hello"); return; }
+    // Session's choice: frames the protocol forbids are ignored and do not count as received audio.
+    if (pcm.length === 0 || pcm.length % 2 !== 0 || pcm.length > this.cfg.maxAudioFrame) {
+      this.log("audio_rejected", { bytes: pcm.length });
+      return;
+    }
+    this.lastAudioAt = this.deps.now(); // idle counts received audio, paused or not (rule 15)
+    if (this.paused) return;
+    if (this.mode === "ptt" && this.pressed === null) return;
+    this.rec.audio(pcm);
+  }
+
+  private onTokens(tokens: SttToken[]): void {
+    if (this.paused) return;
+    // Marker characters belong to the translator; whatever the recogniser hears, they never pass.
+    const clean = tokens.map(t => (HAS_MARKER.test(t.text) ? { ...t, text: stripMarkers(t.text) } : t));
+    for (const ev of this.seg.push(clean)) this.onSegEvent(ev);
+  }
+
+  /** Rule 4: flush what was heard, reopen silently once, a second drop within 10 s is fatal. */
+  private onDrop(err: unknown): void {
+    this.log("stt_drop", { code: sttCode(err) });
+    for (const ev of this.seg.flush()) this.onSegEvent(ev);
+    const now = this.deps.now();
+    if (this.lastDropAt !== undefined && now - this.lastDropAt <= DROP_WINDOW_MS) {
+      this.fatal("stt_unavailable", 1011, "stt unavailable");
+      return;
+    }
+    this.lastDropAt = now;
+    this.phase();
+  }
+
+  private onSegEvent(ev: SegEvent): void {
+    const id = this.utts.idFor(ev.id);
+    if (ev.kind === "dropped") {
+      // Session's choice: an utterance whose first event is this drop never opened (it has no speaker).
+      const known = this.utts.get(id);
+      if (known !== undefined) known.state = "dropped";
+      if (this.open?.id === id) this.open = null;
+      this.emitDropped(id, "noise");
+      this.phase();
+      return;
+    }
+    let utt = this.utts.get(id);
+    if (utt === undefined) {
+      // Opening is an event of its own: state{hearing} precedes the first partial (rule 5), also
+      // when the first tokens are already final.
+      utt = {
+        id, who: ev.who, lang: ev.lang, to: this.other(ev.lang), epoch: this.context.epoch, state: "open",
+        text: "", flags: [], audible: false,
+      };
+      this.utts.add(utt);
+      this.open = utt;
+      this.phase();
+    }
+    utt.who = ev.who;
+    utt.lang = ev.lang;
+    if (ev.kind === "partial") {
+      this.emit({ type: "partial", id, who: ev.who, lang: ev.lang, text: ev.text });
+      this.phase();
+      return;
+    }
+    if (this.open === utt) this.open = null;
+    if (this.echo.isEcho(ev.lang, ev.text)) { // rule 6: before anything else
+      utt.state = "dropped";
+      this.emitDropped(id, "echo");
+      this.phase();
+      return;
+    }
+    utt.state = "final";
+    utt.text = ev.text;
+    utt.flags = ev.flags.map(f => ({ ...f }));
+    utt.to = this.other(ev.lang);
+    utt.epoch = this.context.epoch;
+    const finalAt = this.deps.now();
+    this.emit({ type: "final", id, who: ev.who, lang: ev.lang, text: ev.text, flags: utt.flags.map(f => ({ ...f })) });
+    this.log("final", { id, chars: ev.text.length, flagged: utt.flags.length > 0 });
+    const flag = utt.flags[0];
+    if (flag !== undefined) this.startAlternatives(utt, flag);
+    this.jobs.push(this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt));
+    this.phase();
+  }
+
+  /** Session's choice: the segmenter's open utterance is discarded (flushed, events unsent) and reported as noise. */
+  private dropOpen(): void {
+    this.seg.flush();
+    const utt = this.open;
+    if (utt === null) return;
+    this.open = null;
+    utt.state = "dropped";
+    this.emitDropped(utt.id, "noise");
+  }
+
+  private emitDropped(id: string, reason: "echo" | "noise"): void {
+    this.emit({ type: "dropped", id, reason });
+    this.log("dropped", { id, code: reason });
+  }
+
+  private newSegmenter(): Segmenter {
+    const s = new Segmenter({
+      mine: MINE, guest: this.guest, flagConfidence: this.cfg.flagConfidence,
+      maxUtteranceMs: this.cfg.maxUtteranceMs, lookbackMs: this.cfg.forceCutLookbackMs, now: () => this.deps.now(),
+    });
+    s.forceWho(this.forced);
+    this.utts.newSegmenter();
+    return s;
+  }
+
+  private other(lang: Lang): Lang { return lang === MINE ? this.guest : MINE; }
+
+  private startAlternatives(utt: Utt, flag: Flag): void {
+    const req = { lang: utt.lang, sentence: utt.text, word: utt.text.slice(flag.start, flag.end), context: this.context.for(utt.id) };
+    utt.options = new FlagOptions({
+      flag: flag.n,
+      request: signal => this.deps.alternatives.alternatives(req, signal),
+      send: (n, options) => this.emit({ type: "options", id: utt.id, flag: n, options }),
+      log: (event, fields) => this.log(event, { id: utt.id, ...fields }),
+      track: p => this.track(p),
+      guard: fn => this.guard(fn),
+    });
+  }
+
+  // ---------------------------------------------------------------- jobs
+
+  private uttJob(utt: Utt, source: string, finalAt: number): UttJob {
+    return { ...jobBase(utt.id, utt.to), kind: "utt", utt, source, who: utt.who, finalAt };
+  }
+
+  /** Rule 7, steps 1–6. */
+  private async runUtt(job: UttJob): Promise<void> {
+    const { utt } = job;
+    const markers = new MarkerStream();
+    const chunker = new SentenceChunker(this.cfg.ttsMinChunk);
+    const sentences: string[] = [];
+    let firstTextAt: number | undefined;
+    const t0 = this.deps.now();
+    try {
+      const req = { from: utt.lang, to: utt.to, source: job.source, context: this.context.for(utt.id) };
+      for await (const raw of this.deps.translator.translate(req, job.ctl.signal)) {
+        if (job.cancelled) return;
+        const text = markers.push(raw);
+        if (text === "") continue;
+        firstTextAt ??= this.deps.now();
+        this.emit({ type: "delta", id: utt.id, text });
+        sentences.push(...chunker.push(text));
+      }
+    } catch (e) {
+      if (!job.cancelled) this.translationFailed(job, e instanceof TranslationError ? e.code : "translation_failed");
+      return;
+    }
+    if (job.cancelled) return;
+    const { text, flags } = markers.finish();
+    // Session's choice: an empty translation is a failure, not a silent success.
+    if (firstTextAt === undefined || text.trim() === "") { this.translationFailed(job, "translation_failed"); return; }
+    // A target flag stands only beside its source flag: unbalanced markers give none (MarkerStream),
+    // markers nobody asked for are dropped, and a kept or fixed word has no flag left.
+    const own = new Set(utt.flags.map(f => f.n));
+    this.emit({ type: "translated", id: utt.id, lang: utt.to, text, flags: flags.filter(f => own.has(f.n)) });
+    this.log("translated", { id: utt.id, chars: text.length, ms: this.deps.now() - t0 });
+    this.context.add(utt.id, utt.epoch, { who: job.who, source: stripMarkers(job.source), target: text });
+    utt.options?.release();
+
+    job.stage = "speech";
+    job.audioText = text;
+    if (this.speakOn) await this.speak(job, [...sentences, ...chunker.flush()]);
+    if (job.cancelled) return;
+    job.stage = "done";
+    const rel = (t: number): number => t - this.startedAt;
+    const timing: Timing = { type: "timing", id: utt.id, endpointMs: rel(job.finalAt), finalMs: rel(job.finalAt), firstTextMs: rel(firstTextAt) };
+    if (job.firstAudioAt !== undefined) timing.firstAudioMs = rel(job.firstAudioAt);
+    this.emit(timing);
+  }
+
+  /**
+   * Deltas already sent stay with the client; nothing is spoken or kept as context. Session's
+   * choice: pending options still follow the error — they are how a misheard word gets fixed.
+   */
+  private translationFailed(job: UttJob, code: "translation_failed" | "translation_declined"): void {
+    job.stage = "done";
+    this.emitError(code, false, job.utt.id);
+    this.log("translation_failed", { id: job.utt.id, code });
+    job.utt.options?.release();
+  }
+
+  private async runReplay(job: ReplayJob): Promise<void> {
+    const chunker = new SentenceChunker(this.cfg.ttsMinChunk);
+    job.stage = "speech";
+    await this.speak(job, [...chunker.push(job.audioText), ...chunker.flush()]);
+    job.stage = "done";
+  }
+
+  /** One audio.start … audio.end around all sentences; a failure ends the audio and skips the rest. */
+  private async speak(job: Job, sentences: string[]): Promise<void> {
+    const outcome = await speakInOrder({
+      tts: this.deps.tts, sentences, lang: job.audioLang, signal: job.speechCtl.signal,
+      settings: () => ({ voice: this.voice, rate: this.rate }),
+      stopped: () => job.cancelled || job.speechStopped || this.done,
+      onPcm: pcm => this.sendPcm(job, pcm),
+    });
+    if (outcome === "stopped") return;
+    this.endAudio(job);
+    if (outcome === "failed") {
+      this.emitError("tts_failed", false, job.audioId);
+      this.log("tts_failed", { id: job.audioId });
+    }
+  }
+
+  /** audio.start goes out with the first chunk that is ready (spec §4). */
+  private sendPcm(job: Job, pcm: Buffer): void {
+    if (!job.audioOpen) {
+      job.audioOpen = true;
+      job.audioBytes = 0;
+      job.firstAudioAt ??= this.deps.now();
+      if (job.kind === "utt") {
+        job.utt.audible = true;
+        delete job.utt.lastAudio;
+        this.playback.audioStarted(job.utt.id);
+      }
+      this.emit({ type: "audio.start", id: job.audioId, sampleRate: 24000 });
+    }
+    job.audioBytes += pcm.length;
+    if (this.done) return;
+    try { this.deps.sendAudio(pcm); } catch { this.log("send_failed", { bytes: pcm.length }); }
+  }
+
+  /** Sends audio.end if the job's audio is open, and registers what was spoken with the echo guard. */
+  private endAudio(job: Job): void {
+    if (!job.audioOpen) return;
+    job.audioOpen = false;
+    this.emit({ type: "audio.end", id: job.audioId });
+    const span: AudioSpan = { endedAt: this.deps.now(), ms: job.audioBytes / BYTES_PER_MS };
+    this.echo.spoke(job.audioId, job.audioLang, job.audioText, span.ms);
+    this.log("audio", { id: job.audioId, bytes: job.audioBytes, ms: Math.round(span.ms) });
+    if (job.kind === "utt") {
+      job.utt.lastAudio = span;
+      this.playback.audioEnded(job.utt.id, span);
+    }
+  }
+
+  // ---------------------------------------------------------------- phase
+
+  /** Spec §4 Phase; `state` only when phase or who changes. */
+  private phase(): void {
+    if (this.done || !this.greeted) return;
+    const { phase, who } = this.currentPhase();
+    const key = `${phase}|${who ?? ""}`;
+    if (key === this.lastPhase) return;
+    this.lastPhase = key;
+    this.emit(who === undefined ? { type: "state", phase } : { type: "state", phase, who });
+  }
+
+  private currentPhase(): { phase: Phase; who?: Who } {
+    if (this.paused) return { phase: "paused" };
+    if (this.open !== null) return { phase: "hearing", who: this.open.who };
+    const job = this.jobs.jobs.find((j): j is UttJob => j.kind === "utt" && !j.cancelled);
+    if (job !== undefined) return { phase: "translating", who: job.who };
+    const playing = this.playback.latest();
+    const utt = playing === undefined ? undefined : this.utts.get(playing);
+    if (utt !== undefined) return { phase: "speaking", who: utt.who };
+    return { phase: "idle" };
+  }
+
+  // ---------------------------------------------------------------- limits, ending, plumbing
+
+  private tick(): void {
+    const now = this.deps.now();
+    if (now - this.startedAt >= this.cfg.sessionMaxS * 1000) { this.limit("session_max"); return; }
+    if (now - this.lastAudioAt >= this.cfg.idleS * 1000) { this.limit("idle"); return; }
+    this.rec.tick(now);
+  }
+
+  private limit(which: string): void {
+    this.log("limit", { code: which });
+    this.fatal("limit_reached", 4429, "limit reached");
+  }
+
+  /** The fatal error goes out first, then the session ends (rule 3). */
+  private fatal(code: ErrorCode, closeCode: number, reason: string): void {
+    this.emitError(code, true);
+    this.finish(closeCode, reason);
+  }
+
+  /** Aborts everything, closes the recogniser, clears the timers, then resolves `ended`. Sends nothing. */
+  private finish(code: number, reason: string): void {
+    if (this.done) return;
+    this.done = true;
+    for (const step of [
+      (): void => this.jobs.close(),
+      (): void => { for (const u of this.utts.all()) u.options?.cancel(); },
+      (): void => this.playback.clear(),
+      (): void => clearInterval(this.interval),
+      (): void => { this.sttClosed = this.rec.close(); },
+      (): void => this.log("end", { code }),
+    ]) {
+      try { step(); } catch { /* keep ending */ }
+    }
+    this.resolveEnded({ code, reason });
+  }
+
+  /** An unexpected exception: fatal `internal`. Never throws. */
+  private internal(err: unknown): void {
+    try {
+      this.log("internal", { code: err instanceof Error ? err.name : "unknown" });
+      this.fatal("internal", 1011, "internal error");
+    } catch {
+      this.finish(1011, "internal error");
+    }
+  }
+
+  private guard(fn: () => void): void {
+    if (this.done) return;
+    try { fn(); } catch (e) { this.internal(e); }
+  }
+
+  private track(p: Promise<unknown>): void {
+    const t: Promise<void> = p.then(() => undefined, () => undefined).then(() => { this.pending.delete(t); });
+    this.pending.add(t);
+  }
+
+  private emit(msg: ServerMsg): void {
+    if (this.done) return;
+    try { this.deps.send(msg); } catch { this.log("send_failed", { code: msg.type }); }
+  }
+
+  private emitError(code: ErrorCode, fatal: boolean, id?: string): void {
+    this.emit(errorMsg(code, fatal, id));
+  }
+
+  /** Logs carry ids, sizes, durations and codes only — never text or audio. */
+  private log(event: string, fields: Record<string, string | number | boolean>): void {
+    try { this.deps.log(event, { session: this.id, ...fields }); } catch { /* logging never breaks a session */ }
+  }
+}
+
+function sttCode(err: unknown): string {
+  if (!(err instanceof SttError)) return "stt_error";
+  return err.code ?? (err.status !== undefined ? `http_${err.status}` : "stt_error");
+}

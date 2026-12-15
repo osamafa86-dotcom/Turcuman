@@ -2,7 +2,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { loadConfig, type Config } from "../src/config.js";
 import { ElevenLabsTts } from "../src/tts/elevenlabs.js";
-import { SilentTts } from "../src/tts/fake.js";
+import { ScriptedTts, SilentTts } from "../src/tts/fake.js";
 import { TtsError, type TtsRequest } from "../src/tts/types.js";
 
 const SECRETS = {
@@ -198,5 +198,37 @@ describe("SilentTts", () => {
     const out: Buffer[] = [];
     for await (const c of new SilentTts(60).synthesize(req, ctl.signal)) { out.push(c); ctl.abort(); }
     expect(out.length).toBe(1);
+  });
+});
+
+describe("ScriptedTts", () => {
+  test("is SilentTts audio for unscripted texts and records every request", async () => {
+    const tts = new ScriptedTts();
+    const chunks = await drain(tts.synthesize({ ...req, text: "x".repeat(10), previousText: "y" }, sig()));
+    expect(Buffer.concat(chunks).length).toBe(10 * 60 * 24 * 2);
+    expect(tts.requests).toEqual([{ ...req, text: "x".repeat(10), previousText: "y" }]);
+  });
+
+  test("throws TtsError before any audio, or after the scripted number of chunks", async () => {
+    const tts = new ScriptedTts({ before: 0, after: 1, late: 99 });
+    const before: Buffer[] = [];
+    const e1 = await rejection((async () => { for await (const c of tts.synthesize({ ...req, text: "before" }, sig())) before.push(c); })());
+    expect(e1).toBeInstanceOf(TtsError);
+    expect(before).toEqual([]);
+    const after: Buffer[] = [];
+    const e2 = await rejection((async () => { for await (const c of tts.synthesize({ ...req, text: "after" }, sig())) after.push(c); })());
+    expect(e2).toBeInstanceOf(TtsError);
+    expect(after.length).toBe(1);
+    const late: Buffer[] = [];
+    const e3 = await rejection((async () => { for await (const c of tts.synthesize({ ...req, text: "late" }, sig())) late.push(c); })());
+    expect(e3).toBeInstanceOf(TtsError);
+    expect(Buffer.concat(late).length).toBe(4 * 60 * 24 * 2);
+  });
+
+  test("an aborted request ends quietly instead of failing", async () => {
+    const tts = new ScriptedTts({ before: 0 });
+    const ctl = new AbortController();
+    ctl.abort();
+    expect(await drain(tts.synthesize({ ...req, text: "before" }, ctl.signal))).toEqual([]);
   });
 });
