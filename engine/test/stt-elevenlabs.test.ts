@@ -434,6 +434,18 @@ describe("rotation: a new link per utterance", () => {
     await s.close();
   });
 
+  test("rotations in automatic mode keep no finished link behind (no growth over a long session)", async () => {
+    const s = await open(); const { tokens } = collect(s);
+    for (let i = 0; i < 5; i++) {
+      s.sendAudio(pcm(3200));
+      commit(conns[i]!, [{ text: `w${i}` }]);
+      await until(() => conns.length === i + 2 && tokens.length === i + 1);
+    }
+    // Internal state on purpose: what a finished link keeps (its slot, its 2 s ring) is not observable otherwise.
+    expect((s as unknown as { slots: unknown[] }).slots).toHaveLength(1);
+    await s.close();
+  });
+
   test("the pending queue holds at most 160 000 bytes; the oldest whole chunks go first", async () => {
     plans = ["start", "silent"];
     const s = await open(); collect(s);

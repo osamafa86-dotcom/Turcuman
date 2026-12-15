@@ -236,6 +236,8 @@ class Link {
     if (this.state === "done") return;
     this.state = "done";
     clearTimeout(this.timer);
+    this.ring = [];
+    this.ringBytes = 0;
     this.ws.on("error", () => {});
     try {
       if (this.ws.readyState === WebSocket.CONNECTING) this.ws.terminate();
@@ -423,6 +425,7 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     this.dirty = false;
     this.pending = replay.length > 0 ? [replay] : [];
     this.pendingBytes = replay.length;
+    this.prune();
     this.openLink();
   }
 
@@ -461,6 +464,11 @@ class ElevenLabsStream implements SttStream, LinkEvents {
       }
       if (slot.owesCommit) break;
     }
+    this.prune();
+  }
+
+  /** Forgets finished links that hold nothing back. */
+  private prune(): void {
     this.slots = this.slots.filter(s => !s.link.finished || s.owesCommit || s.held.length > 0);
   }
 
