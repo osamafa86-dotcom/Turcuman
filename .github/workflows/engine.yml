@@ -40,6 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: The image pins the same pnpm as this workflow
+        run: |
+          image=$(sed -n 's/^ARG PNPM_VERSION=//p' engine/Dockerfile)
+          echo "workflow: $PNPM_VERSION, engine/Dockerfile: $image"
+          [ "$image" = "$PNPM_VERSION" ]
       - uses: pnpm/action-setup@v6
         with:
           version: ${{ env.PNPM_VERSION }}
@@ -108,11 +113,17 @@ jobs:
         run: |
           printf 'APP_TOKEN=ci-dummy\n' > "$RUNNER_TEMP/secrets.env"
           TERCUMAN_ENV_FILE="$RUNNER_TEMP/secrets.env" docker compose -p tercuman -f deploy/vps/docker-compose.yml config --quiet
-      - name: Compose refuses to run without the secrets file
+      - name: Compose refuses to run without the secrets file, naming it
         run: |
-          if docker compose -p tercuman -f deploy/vps/docker-compose.yml config --quiet; then
+          # Any failure is not enough: it must be the missing TERCUMAN_ENV_FILE that stops Compose.
+          if err=$(docker compose -p tercuman -f deploy/vps/docker-compose.yml config --quiet 2>&1); then
             echo "compose accepted an unset TERCUMAN_ENV_FILE"; exit 1
           fi
+          echo "$err"
+          case "$err" in
+            *TERCUMAN_ENV_FILE*) ;;
+            *) echo "compose failed, but not because TERCUMAN_ENV_FILE is unset"; exit 1 ;;
+          esac
       - name: Caddy template follows the renderer's rules
         run: python3 deploy/vps/check-template.py deploy/vps/tercuman.caddy.tmpl
       - name: Rendered Caddy file passes caddy validate
