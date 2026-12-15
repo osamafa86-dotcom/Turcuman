@@ -1,0 +1,20 @@
+# The build context is the repository root (docker build -f engine/Dockerfile .).
+# Everything is left out, then only what engine/Dockerfile reads is let back in.
+*
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!engine/package.json
+!engine/tsconfig.json
+!engine/tsconfig.build.json
+!engine/src
+# The lockfile names the design workspace, so the install needs its manifest (and nothing else of it).
+!design/package.json
+
+# Never in the context, even if a line above would let it in: local installs and builds,
+# recordings, and settings files that may hold real keys. (.env.example is left out too: it holds
+# no key, but the build does not read it, and re-including it would add a file the image never uses.)
+**/node_modules
+**/dist
+**/*.pcm
+**/*.wav
+**/.env*
