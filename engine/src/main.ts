@@ -3,7 +3,7 @@ import { errorCode, guardProcess } from "./crash.js";
 import { createServer, type LogFn } from "./server.js";
 import { UsageLimiter } from "./session/limits.js";
 import { Session } from "./session/session.js";
-import { sonioxFactory } from "./stt/soniox.js";
+import { makeStt } from "./stt/index.js";
 import { makeTranslation } from "./translate/index.js";
 import { ElevenLabsTts } from "./tts/elevenlabs.js";
 
@@ -23,7 +23,8 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const stt = sonioxFactory(cfg);
+  // R91: STT_VENDOR chooses the speech-to-text vendor.
+  const stt = makeStt(cfg);
   // R79: only the chosen vendor's client is built (rule 12's timeout and retry live there).
   const { translator, alternatives } = makeTranslation(cfg);
   const tts = new ElevenLabsTts(cfg);
