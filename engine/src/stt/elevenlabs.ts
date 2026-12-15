@@ -411,6 +411,8 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     }
     if (slot !== this.current) return;
     this.deliver(slot, c.tokens);
+    // The listener may have closed the stream (a session can end while handling these tokens).
+    if (this.ended) return;
     if (c.empty) {
       this.dirty = false;
       return;

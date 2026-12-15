@@ -794,6 +794,24 @@ describe("close", () => {
     await expect(s.close()).resolves.toBeUndefined();
   });
 
+  test("close() from inside onTokens on a non-empty commit opens no new link, and resolves", async () => {
+    const s = await open(); const { errors } = collect(s);
+    let closing: Promise<void> | undefined;
+    const got: SttToken[][] = [];
+    // The session can end itself while handling a commit's tokens (R42), closing the stream there.
+    s.onTokens(t => { got.push(t); closing ??= s.close(); });
+    s.sendAudio(pcm(32000));
+    await until(() => audioOf(conns[0]!).length === 32000);
+    commit(conns[0]!, [{ text: "son", end: 0.5 }]);
+    await until(() => closing !== undefined);
+    await expect(closing).resolves.toBeUndefined();
+    await sleep(100);
+    expect(upgrades).toBe(1);
+    expect(conns).toHaveLength(1);
+    expect(got).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
   test("closes a link that is being opened", async () => {
     plans = ["start", "silent"];
     const s = await open(); const { errors } = collect(s);
