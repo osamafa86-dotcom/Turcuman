@@ -8,6 +8,8 @@ ARG PNPM_VERSION=10.28.0
 
 FROM node:22-slim AS build
 ARG PNPM_VERSION
+# The version is pinned on purpose: no "update available" notices in the build output.
+ENV npm_config_update_notifier=false
 RUN npm install --global --no-fund --no-audit "pnpm@${PNPM_VERSION}"
 WORKDIR /src
 
@@ -19,11 +21,16 @@ COPY design/package.json design/
 RUN pnpm install --frozen-lockfile
 
 COPY engine/ engine/
-# Build, then gather the engine's production dependencies (no dev dependencies, no design
-# workspace) into /out from the store the install above filled. --legacy: pnpm 10 deploys a
-# workspace without injected packages only in legacy mode.
-RUN pnpm --filter engine build \
- && pnpm --filter engine deploy --prod --legacy --offline /out
+# --dir, not --filter: there is no root package.json, and a filtered run prints
+# "No projects matched the filters" about the workspace root. Harmless, but noise.
+RUN pnpm --dir engine run build
+
+# Replace the full install with the engine's production dependencies only, as plain directories
+# (node-linker=hoisted) in /src/node_modules. --frozen-lockfile installs exactly the locked
+# versions and resolves nothing; --offline takes every package from the store the install above
+# filled, so the registry is never asked. The design workspace has no production dependencies.
+RUN rm -rf node_modules engine/node_modules design/node_modules \
+ && pnpm install --frozen-lockfile --prod --offline --config.node-linker=hoisted
 
 FROM node:22-slim
 # The server prunes dangling images by this label after a rebuild, so only this project's go.
@@ -33,8 +40,8 @@ WORKDIR /app
 # The work directory belongs to the user the engine runs as. The files below stay owned by root,
 # so the engine can read its code but never change it.
 RUN chown node:node /app
-COPY --from=build /out/package.json ./package.json
-COPY --from=build /out/node_modules ./node_modules
+COPY --from=build /src/engine/package.json ./package.json
+COPY --from=build /src/node_modules ./node_modules
 COPY --from=build /src/engine/dist ./dist
 USER node
 EXPOSE 8080
