@@ -60,9 +60,10 @@ jobs:
   image:
     runs-on: ubuntu-latest
     env:
-      # The default vendor is gemini: no ANTHROPIC_API_KEY, so the engine must start without one.
+      # The default vendors are gemini and elevenlabs: no ANTHROPIC_API_KEY and no SONIOX_API_KEY,
+      # so the engine must start without either.
       SETTINGS: >-
-        -e SONIOX_API_KEY=ci-dummy -e GEMINI_API_KEY=ci-dummy -e ELEVENLABS_API_KEY=ci-dummy
+        -e GEMINI_API_KEY=ci-dummy -e ELEVENLABS_API_KEY=ci-dummy
         -e APP_TOKEN=ci-dummy -e VOICE_CALM_ID=ci-dummy -e VOICE_CLEAR_ID=ci-dummy
     steps:
       - uses: actions/checkout@v7
