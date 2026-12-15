@@ -1,7 +1,7 @@
 import http from "node:http";
 import net from "node:net";
 import type { AddressInfo } from "node:net";
-import { WebSocketServer, type WebSocket } from "ws";
+import { WebSocketServer, WebSocket } from "ws";
 import { loadConfig, type Config } from "../src/config.js";
 import { sonioxFactory } from "../src/stt/soniox.js";
 import { ScriptedStt, scriptedFactory } from "../src/stt/fake.js";
@@ -228,6 +228,30 @@ test("a server close after close() is not an error and sends after close are no-
   await new Promise(r => setTimeout(r, 50));
   expect(frames.length).toBe(before);
   expect(errors).toHaveLength(0);
+});
+
+// A vendor connection that stalls without closing is hard to force on loopback, so the socket's
+// bufferedAmount is stubbed: what is under test is the adapter's check before each audio send.
+test("audio about to be sent while more than 1 048 576 bytes wait fails the stream once with send_buffer", async () => {
+  const s = await open(); const { errors } = collect(s);
+  const waiting = vi.spyOn(WebSocket.prototype, "bufferedAmount", "get").mockReturnValue(1_048_576);
+  try {
+    s.sendAudio(Buffer.alloc(640)); // at the bound: still sent
+    await until(() => binaryBytes() === 640);
+    expect(errors).toEqual([]);
+    waiting.mockReturnValue(1_048_577);
+    s.sendAudio(Buffer.alloc(640));
+    s.sendAudio(Buffer.alloc(640));
+  } finally {
+    waiting.mockRestore();
+  }
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toBeInstanceOf(SttError);
+  expect(errors[0]!.message).toBe("stt send buffer full");
+  expect((errors[0] as SttError).code).toBe("send_buffer");
+  await until(() => conn!.readyState === conn!.CLOSED);
+  expect(binaryBytes()).toBe(640);
+  await s.close();
 });
 
 describe("a failure before the listener is registered (R96)", () => {

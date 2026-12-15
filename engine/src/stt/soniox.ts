@@ -1,6 +1,6 @@
 import WebSocket from "ws";
 import type { Config } from "../config.js";
-import { SttError, type SttFactory, type SttStream, type SttToken } from "./types.js";
+import { MAX_STT_SEND_BUFFER, SttError, type SttFactory, type SttStream, type SttToken } from "./types.js";
 
 export function sonioxFactory(cfg: Config, opts: { connectTimeoutMs?: number; closeTimeoutMs?: number } = {}): SttFactory {
   const connectTimeoutMs = opts.connectTimeoutMs ?? 5000;
@@ -115,6 +115,10 @@ class SonioxStream implements SttStream {
 
   sendAudio(pcm: Buffer): void {
     if (pcm.length === 0 || !this.live) return;
+    if (this.ws.bufferedAmount > MAX_STT_SEND_BUFFER) {
+      this.raise(new SttError("stt send buffer full", { code: "send_buffer" }));
+      return;
+    }
     try { this.ws.send(pcm, { binary: true }); } catch { /* socket failing; close event reports it */ }
   }
   finalize(): void { this.sendText('{"type":"finalize"}'); }

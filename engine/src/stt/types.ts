@@ -10,6 +10,13 @@ export interface SttStream {
    */
   onError(cb: (e: Error) => void): void;
 }
+/**
+ * Bytes that may wait unsent on a vendor connection when more audio is about to go up; above it the
+ * stream fails with code "send_buffer". A vendor connection that stalls without closing would
+ * otherwise buffer 43–64 kB a second per session inside the 384 MB container until TCP gives up.
+ */
+export const MAX_STT_SEND_BUFFER = 1_048_576;
+
 export type SttFactory = (cfg: { languages: [Lang, Lang] }) => Promise<SttStream>;
 
 /** Speech-to-text vendor failure. The message never carries the key, the vendor's error text or a transcript. */

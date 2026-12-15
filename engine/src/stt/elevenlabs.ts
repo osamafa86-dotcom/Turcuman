@@ -1,7 +1,7 @@
 import WebSocket from "ws";
 import type { Config } from "../config.js";
 import type { Lang } from "../protocol.js";
-import { SttError, type SttFactory, type SttStream, type SttToken } from "./types.js";
+import { MAX_STT_SEND_BUFFER, SttError, type SttFactory, type SttStream, type SttToken } from "./types.js";
 
 /** PCM s16le, 16 kHz, mono: 32 000 bytes a second. */
 const BYTES_PER_SECOND = 32_000;
@@ -196,6 +196,10 @@ class Link {
   /** Sends PCM as one audio message; it counts on the clock and goes into the ring. */
   send(pcm: Buffer, commit = false): void {
     if (this.state !== "open") return;
+    if (this.ws.bufferedAmount > MAX_STT_SEND_BUFFER) {
+      this.fail(new SttError("stt send buffer full", { code: "send_buffer" }));
+      return;
+    }
     try {
       this.ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: pcm.toString("base64"), commit, sample_rate: 16000 }));
     } catch { /* the socket is failing; its close event reports it */ }
