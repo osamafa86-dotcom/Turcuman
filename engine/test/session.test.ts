@@ -407,6 +407,10 @@ describe("Session", () => {
     expect(h.ofId("u3")).toContain("audio.end");
     // the translations stay and go into context
     expect(h.translator.requests[2]!.context.map(e => e.target)).toEqual(["First sentence here. Second sentence here.", "Nothing works today."]);
+    // M8: the log carries the vendor's status number, never the text
+    expect(h.logs.filter(l => l.event === "tts_failed").map(l => l.fields)).toEqual([
+      { session: "s-test", id: "u1", status: 500 }, { session: "s-test", id: "u2", status: 500 },
+    ]);
   });
 
   test("speech is cut into sentences with previousText, in the current voice and rate", async () => {
@@ -473,6 +477,44 @@ describe("Session", () => {
     ]);
     h.current()!.emit([END]); await h.settle();
     expect(h.ofId("u2")).toContain("translated");
+  });
+
+  test("R40: in auto mode a failed open keeps the buffered audio (bounded), and the reopen sends it first, in order", async () => {
+    const x = harness({ failConnect: 1 });
+    await x.hello();
+    for (let i = 0; i < 60; i++) x.session.audio(frame(i)); // speech while the first open fails
+    await x.settle();
+    expect(x.stt.streams).toHaveLength(0);
+    for (let i = 60; i < 100; i++) x.session.audio(frame(i)); // the speaker goes on; the next frame reopens
+    await x.settle();
+    expect(x.stt.streams).toHaveLength(1);
+    expect(x.framesSent).toEqual(Array.from({ length: 75 }, (_, i) => i + 25)); // 3 s, oldest dropped first
+    x.session.audio(frame(200));
+    expect(x.framesSent.at(-1)).toBe(200);
+  });
+
+  test("R40: in push-to-talk a failed open discards the press's audio", async () => {
+    const x = harness({ failConnect: 1 });
+    await x.hello({ mode: "ptt" });
+    await x.session.handle({ type: "ptt", who: "me", down: true });
+    for (let i = 1; i <= 3; i++) x.session.audio(frame(i));
+    await x.session.handle({ type: "ptt", who: "me", down: false });
+    await x.settle();
+    await x.session.handle({ type: "ptt", who: "guest", down: true });
+    x.session.audio(frame(9)); await x.settle();
+    expect(x.framesSent).toEqual([9]);
+  });
+
+  test("M8: recogniser drops and failed closes log the vendor's numbers, never text", async () => {
+    await h.hello(); h.session.audio(frame()); await h.settle();
+    h.stt.streams[0]!.fail(new SttError("stt closed 1011", { code: "closed", closeCode: 1011, detail: "private words" }));
+    await h.settle();
+    expect(h.logs.find(l => l.event === "stt_drop")?.fields).toMatchObject({ code: "closed", closeCode: 1011 });
+    h.session.audio(frame()); await h.settle();
+    h.stt.streams[1]!.close = () => Promise.reject(new SttError("stt http 503", { status: 503 }));
+    await h.session.handle({ type: "pause" }); await h.settle();
+    expect(h.logs.find(l => l.event === "stt_close_failed")?.fields).toMatchObject({ code: "http_503", status: 503 });
+    expect(JSON.stringify(h.logs)).not.toContain("private");
   });
 
   test("a drop closes the open utterance with what was heard; it is translated as usual", async () => {

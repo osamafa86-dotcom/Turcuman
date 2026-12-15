@@ -15,6 +15,10 @@ export interface RecogniserHooks {
   fault: (err: unknown) => void;
   /** Registers background work (an open, a close) so the session can wait for it to settle. */
   track: (p: Promise<unknown>) => void;
+  /** Whether audio buffered for a failed open is kept for the next one (R40: auto mode yes, push-to-talk no). */
+  keepBufferOnFailure: () => boolean;
+  /** A stream's close failed; `err` is the reason. Must not throw. */
+  closeFailed: (err: unknown) => void;
 }
 
 /**
@@ -76,7 +80,7 @@ export class Recogniser {
 
   private closeStream(s: SttStream): Promise<void> {
     let p: Promise<void>;
-    try { p = s.close().catch(() => undefined); } catch { p = Promise.resolve(); }
+    try { p = s.close().catch(e => this.h.closeFailed(e)); } catch (e) { this.h.closeFailed(e); p = Promise.resolve(); }
     this.h.track(p);
     return p;
   }
@@ -112,12 +116,17 @@ export class Recogniser {
 
   private openFailed(gen: number, e: unknown): void {
     if (gen !== this.gen) return;
-    // The audio of a failed attempt is discarded: in push-to-talk it belongs to a press that is over,
-    // and must not be glued to the next one.
     this.opening = false;
-    this.buffer = [];
-    this.buffered = 0;
     this.finalizePending = false;
+    // R40: in auto mode the audio of a failed attempt is speech in progress: it stays (bounded as
+    // ever) and the silent reopen sends it first. In push-to-talk it belongs to a press that is
+    // over, and must not be glued to the next one.
+    let keep = false;
+    try { keep = this.h.keepBufferOnFailure(); } catch { /* discard */ }
+    if (!keep) {
+      this.buffer = [];
+      this.buffered = 0;
+    }
     this.h.onDrop(e);
   }
 

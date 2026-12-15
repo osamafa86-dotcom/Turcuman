@@ -67,11 +67,11 @@ class SonioxStream implements SttStream {
     this.gone = done;
     ws.on("message", (data, isBinary) => this.onMessage(data, isBinary));
     ws.on("error", () => {
-      if (this.closing === undefined && !this.finished) this.raise(new SttError("stt closed 1006", { code: "closed" }));
+      if (this.closing === undefined && !this.finished) this.raise(new SttError("stt closed 1006", { code: "closed", closeCode: 1006 }));
     });
     ws.on("close", code => {
       this.markFinished();
-      if (this.closing === undefined && !this.finished) this.raise(new SttError(`stt closed ${code}`, { code: "closed" }));
+      if (this.closing === undefined && !this.finished) this.raise(new SttError(`stt closed ${code}`, { code: "closed", closeCode: code }));
     });
   }
 

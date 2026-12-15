@@ -137,6 +137,7 @@ test("an unexpected close surfaces through onError once", async () => {
   expect(errors[0]).toBeInstanceOf(SttError);
   expect(errors[0]!.message).toBe("stt closed 1000");
   expect((errors[0] as SttError).code).toBe("closed");
+  expect((errors[0] as SttError).closeCode).toBe(1000); // the vendor's close code, for the log (M8)
 });
 
 test("a dropped connection (1006) surfaces as closed", async () => {
@@ -144,6 +145,7 @@ test("a dropped connection (1006) surfaces as closed", async () => {
   conn!.terminate();
   await until(() => errors.length === 1);
   expect(errors[0]!.message).toBe("stt closed 1006");
+  expect((errors[0] as SttError).closeCode).toBe(1006);
 });
 
 test("a non-JSON text frame raises bad_frame", async () => {

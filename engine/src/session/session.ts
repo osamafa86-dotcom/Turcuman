@@ -8,7 +8,7 @@ import { MarkerStream, wrapFlag } from "../text/markers.js";
 import { hasLetters } from "../text/normalize.js";
 import { SentenceChunker } from "../text/sentences.js";
 import { TranslationError, type AlternativesProvider, type Translator } from "../translate/types.js";
-import type { Tts } from "../tts/types.js";
+import { TtsError, type Tts } from "../tts/types.js";
 import { ConversationContext } from "./context.js";
 import { errorMsg, type ErrorCode } from "./errors.js";
 import { JobQueue, jobBase, type Job, type ReplayJob, type UttJob } from "./jobs.js";
@@ -99,6 +99,8 @@ export class Session {
       onDrop: err => this.guard(() => this.onDrop(err)),
       fault: err => this.internal(err),
       track: p => this.track(p),
+      keepBufferOnFailure: () => this.mode === "auto",
+      closeFailed: err => this.log("stt_close_failed", sttFields(err)),
     }, [MINE, this.guest]);
     this.jobs = new JobQueue<Job>({
       run: job => (job.kind === "utt" ? this.runUtt(job) : this.runReplay(job)),
@@ -329,7 +331,7 @@ export class Session {
 
   /** Rule 4: flush what was heard, reopen silently once, a second drop within 10 s is fatal. */
   private onDrop(err: unknown): void {
-    this.log("stt_drop", { code: sttCode(err) });
+    this.log("stt_drop", sttFields(err));
     for (const ev of this.seg.flush()) this.onSegEvent(ev);
     const now = this.deps.now();
     if (this.lastDropAt !== undefined && now - this.lastDropAt <= DROP_WINDOW_MS) {
@@ -501,17 +503,19 @@ export class Session {
 
   /** One audio.start … audio.end around all sentences; a failure ends the audio and skips the rest. */
   private async speak(job: Job, sentences: string[]): Promise<void> {
-    const outcome = await speakInOrder({
+    const result = await speakInOrder({
       tts: this.deps.tts, sentences, lang: job.audioLang, signal: job.speechCtl.signal,
       settings: () => ({ voice: this.voice, rate: this.rate }),
       stopped: () => job.cancelled || job.speechStopped || this.done,
       onPcm: pcm => this.sendPcm(job, pcm),
     });
-    if (outcome === "stopped") return;
+    if (result.outcome === "stopped") return;
     this.endAudio(job);
-    if (outcome === "failed") {
+    if (result.outcome === "failed") {
       this.emitError("tts_failed", false, job.audioId);
-      this.log("tts_failed", { id: job.audioId });
+      // M8: the vendor's status number when there is one, never the text.
+      const status = result.error instanceof TtsError ? result.error.status : undefined;
+      this.log("tts_failed", status === undefined ? { id: job.audioId } : { id: job.audioId, status });
     }
   }
 
@@ -645,7 +649,11 @@ export class Session {
   }
 }
 
-function sttCode(err: unknown): string {
-  if (!(err instanceof SttError)) return "stt_error";
-  return err.code ?? (err.status !== undefined ? `http_${err.status}` : "stt_error");
+/** A recogniser failure for the log: its code, and the vendor's HTTP status or close code when known (M8). Never text. */
+function sttFields(err: unknown): Record<string, string | number> {
+  if (!(err instanceof SttError)) return { code: "stt_error" };
+  const fields: Record<string, string | number> = { code: err.code ?? (err.status !== undefined ? `http_${err.status}` : "stt_error") };
+  if (err.status !== undefined) fields.status = err.status;
+  if (err.closeCode !== undefined) fields.closeCode = err.closeCode;
+  return fields;
 }
