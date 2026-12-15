@@ -6,5 +6,9 @@ packages:
 # platform binary, which pnpm installs anyway as an optional dependency. Measured on a fresh
 # install with the script skipped: engine and design tests, the engine build and tsx all work.
 # Listing it here records that decision and silences pnpm's "ignored build scripts" notice.
+# protobufjs (pulled in by @google/genai) ships a postinstall that only prints a warning when a
+# package depends on it with an unexpected version prefix; it builds nothing. Skipped, the engine's
+# tests, build and start in production work.
 ignoredBuiltDependencies:
   - esbuild
+  - protobufjs
