@@ -23,6 +23,11 @@ test("strings", () => {
   expect(strings["fix.correct"].ar).toBe("الكلمة صحيحة");
   expect(strings["idle.body"].ar).toContain("{guestLanguage}");
 });
+test("B10: the guest heading on the mine-language screen is languages.mine.guestHeading", () => {
+  const all: Record<string, Record<string, string>> = strings;
+  expect(all["languages.mine.guestHeading"]).toEqual({ ar: "ضيفي يتكلّم" });
+  expect(Object.keys(all)).not.toContain("languages.mine.guest");
+});
 test("icons and references", () => {
   const icons = readdirSync(new URL("../icons/", import.meta.url));
   expect(icons).toHaveLength(25);
