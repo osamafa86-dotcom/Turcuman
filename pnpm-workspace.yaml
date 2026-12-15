@@ -1,3 +1,10 @@
 packages:
   - engine
   - design
+
+# esbuild (pulled in by vitest/vite and tsx) ships a postinstall that only checks or speeds up its
+# platform binary, which pnpm installs anyway as an optional dependency. Measured on a fresh
+# install with the script skipped: engine and design tests, the engine build and tsx all work.
+# Listing it here records that decision and silences pnpm's "ignored build scripts" notice.
+ignoredBuiltDependencies:
+  - esbuild
