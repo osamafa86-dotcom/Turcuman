@@ -1,0 +1,27 @@
+{
+  "checked": "2026-12-15",
+  "sources": {
+    "claude": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "claudeFastMode": "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+    "elevenlabs": "https://elevenlabs.io/pricing/api",
+    "soniox": "https://soniox.com/pricing"
+  },
+  "units": {
+    "claude": "USD per million tokens (in, out; fastIn, fastOut with speed fast)",
+    "elevenlabs": "USD per 1000 characters",
+    "soniox": "USD per hour of real-time audio"
+  },
+  "todo": "elevenlabs and soniox are null: fill them from the live price pages before a run; until then the bench counts them at a conservative fallback (0.30 USD per 1000 characters, 1 USD per hour) and prints a warning",
+  "claude": {
+    "claude-opus-5-5": { "in": 4, "out": 20, "fastIn": 8, "fastOut": 40 },
+    "claude-sonnet-5-5": { "in": 2, "out": 10 },
+    "claude-haiku-5-5": { "in": 0.1, "out": 0.5 }
+  },
+  "elevenlabs": {
+    "eleven_flash_v2_5": null,
+    "eleven_v4_turbo": null
+  },
+  "soniox": {
+    "realtime": null
+  }
+}

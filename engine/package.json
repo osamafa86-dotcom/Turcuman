@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/main.ts",
+    "bench": "tsx bench/live.ts",
     "start": "node dist/main.js",
     "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/devpage.html', 'dist/devpage.html')\""
   },

@@ -4,3 +4,4 @@ dist
 !.env.example
 *.pcm
 *.wav
+engine/bench/audio/
