@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import WebSocket, { WebSocketServer, type RawData } from "ws";
 import type { Config } from "./config.js";
+import { errorCode } from "./crash.js";
 import { encodeServerMsg, parseClientMsg, type ClientMsg, type ServerMsg } from "./protocol.js";
 import { errorMsg, type ErrorCode } from "./session/errors.js";
 import type { UsageLimiter } from "./session/limits.js";
@@ -422,9 +423,4 @@ function toBuffer(data: RawData): Buffer {
   if (Buffer.isBuffer(data)) return data;
   if (Array.isArray(data)) return Buffer.concat(data);
   return Buffer.from(data);
-}
-
-function errorCode(err: unknown): string {
-  if (err !== null && typeof err === "object" && "code" in err && typeof err.code === "string") return err.code;
-  return err instanceof Error ? err.name : "unknown";
 }

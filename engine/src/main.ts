@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { loadConfig, type Config } from "./config.js";
+import { errorCode, guardProcess } from "./crash.js";
 import { createServer, type LogFn } from "./server.js";
 import { UsageLimiter } from "./session/limits.js";
 import { Session } from "./session/session.js";
@@ -13,6 +14,7 @@ const log: LogFn = (event, fields) => {
 };
 
 async function main(): Promise<void> {
+  guardProcess(process, log);
   let cfg: Config;
   try {
     cfg = loadConfig(process.env);
@@ -23,8 +25,9 @@ async function main(): Promise<void> {
   }
 
   // Rule 12: one client for both Claude stages, with a short timeout and one retry (the SDK
-  // defaults, 10 minutes and 2 retries, are far too long for live speech).
-  const anthropic = new Anthropic({ apiKey: cfg.anthropicApiKey, timeout: 20_000, maxRetries: 1 });
+  // defaults, 10 minutes and 2 retries, are far too long for live speech). M-a: 8 s for now;
+  // Task 12 tunes it against measured latencies.
+  const anthropic = new Anthropic({ apiKey: cfg.anthropicApiKey, timeout: 8_000, maxRetries: 1 });
   const stt = sonioxFactory(cfg);
   const translator = new ClaudeTranslator(anthropic, cfg);
   const alternatives = new ClaudeAlternatives(anthropic, cfg);
@@ -51,7 +54,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  const code = err !== null && typeof err === "object" && "code" in err && typeof err.code === "string" ? err.code : "start_failed";
-  log("fatal", { code });
+  log("fatal", { code: errorCode(err) });
   process.exit(1);
 });
