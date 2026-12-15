@@ -127,8 +127,10 @@ S translated {"id":"u1","lang":"tr","text":"Bugün saraydan sonra görebilir miy
 S options    {"id":"u1","flag":0,"options":["العصر","الظهر"]}
 S audio.start{"id":"u1","sampleRate":24000}        (binary frames)
 S audio.end  {"id":"u1"}
+S state      {"phase":"idle"}
 C fix        {"id":"u1","flag":0,"replacement":"العصر"}
 S revised    {"id":"u1","text":"ممكن أشوفه اليوم بعد العصر؟","flags":[]}
+S state      {"phase":"translating","who":"me"}
 S delta      {"id":"u1","text":"Bugün ikindiden sonra görebilir miyim?"}
 S translated {"id":"u1","lang":"tr","text":"Bugün ikindiden sonra görebilir miyim?","flags":[]}
 S audio.start{"id":"u1","sampleRate":24000}        (binary frames)
@@ -140,6 +142,8 @@ S state      {"phase":"idle"}
 
 Each fixture is `protocol/fixtures/<name>.jsonl` (one object per line: `{"dir":"c2s"|"s2c","msg":{…}}` or
 `{"dir":"s2c","binary":<byteCount>}`) plus `<name>.expected.json` (the reducer snapshot of §5 after the last line).
+Fixtures record no microphone audio and no `timing` messages; a test that compares engine output with a fixture
+ignores `timing`. Each fixture follows the phase rules of §4 exactly.
 
 | name | content |
 |---|---|
@@ -174,6 +178,20 @@ consecutive final tokens, or by force after 12 000 ms of final tokens without an
 one per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the
 matching translated words the same way; the engine strips the markers and reports offsets. Markers never reach a
 client. If the model returns unbalanced or no markers, the translation has no flags and the source flag stays.
+
+**Phase.** After each event the engine sends the messages the event produces, then works out the phase and sends
+`state` if `phase` or `who` changed. Opening an utterance is an event of its own, so its `state{hearing}` comes before
+its first `partial`. The phase is the first that applies:
+1. `paused` while paused (no `who`);
+2. `hearing` while an utterance is open (heard text, not final), `who` = its speaker;
+3. `translating` while a translation job is queued or running, including a re-translation after `fix`, `who` = the
+   speaker of the oldest such job;
+4. `speaking` between the client's `playback started` and `playback ended` for an utterance id, `who` = its speaker;
+5. `idle`.
+Replays (`speak`) do not change the phase. `audio.start` is sent when the first audio chunk of an utterance is ready,
+so speech that fails before any audio sends neither `audio.start` nor `audio.end`. The alternatives for a flagged word
+are requested as soon as the utterance is final; `options` is sent right after `translated` if they are ready by
+then, otherwise as soon as they arrive.
 
 **Translation.** One streamed request per utterance, with up to the last 6 exchanges as context. Rules given to the
 model: translate meaning in natural spoken register; Arabic input may be dialect (Levantine, Gulf, Egyptian, Iraqi);

@@ -265,7 +265,7 @@ test("markers: split marker, unbalanced, absent, nested", () => {
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter engine test text` — expected: FAIL, modules not found.
-- [ ] **Step 3: Implement.** `normalizeForCompare`: NFKC, strip Arabic diacritics (U+064B–U+0652, U+0670) and tatweel (U+0640), fold `أ إ آ` → `ا` and `ى` → `ي`, `toLocaleLowerCase("tr")` for Turkish and plain `toLowerCase` otherwise, split on anything that is not a letter or digit (`\p{L}\p{N}`). `SentenceChunker`: a sentence ends at `. ? ! ؟ …` or newline followed by whitespace or end of the current buffer only on `flush`; never between two digits. `MarkerStream`: a marker character is removed from the output the moment it is seen; `finish` reports flags only if openings and closings alternate strictly and all are closed, numbering pairs from 0.
+- [ ] **Step 3: Implement.** `normalizeForCompare`: NFKC, strip Arabic diacritics (U+064B–U+0652, U+0670) and tatweel (U+0640), fold `أ إ آ` → `ا` and `ى` → `ي`, remove the combining circumflex (NFD, drop U+0302, NFC; Turkish `â î û` are written both ways and recognisers vary), `toLocaleLowerCase("tr")` for Turkish and plain `toLowerCase` otherwise, split on anything that is not a letter or digit (`\p{L}\p{N}`). `SentenceChunker`: a sentence ends at `. ? ! ؟ …` or a newline when the mark is followed by whitespace or ends the text pushed so far — except a mark between two digits, and a mark that ends the text right after a digit, which waits for the next push (it may be a decimal point); a piece shorter than `minChars` joins the next piece; `flush` returns whatever remains, however short. `MarkerStream`: a marker character is removed from the output the moment it is seen; `finish` reports flags only if openings and closings alternate strictly and all are closed, numbering pairs from 0.
 - [ ] **Step 4: Run** `pnpm --filter engine test text` — expected: PASS.
 - [ ] **Step 5: Commit** — `git commit -am "text utilities: normalisation, sentence chunker, marker stream"`
 
@@ -423,7 +423,9 @@ test("without playback reports the window is the audio duration plus the tail", 
 
 ```ts
 // config.ts
-export interface Config { /* every constant and secret named in Global Constraints, camelCase */ }
+export interface Config { /* every constant and secret named in Global Constraints, camelCase, plus
+  translationFallbacks ("default" | "none", env TRANSLATION_FALLBACKS, default "default"), sonioxUrl, elevenLabsBaseUrl,
+  port (env PORT, default 8080) and devPage (env DEV_PAGE === "1") */ }
 export function loadConfig(env: Record<string, string | undefined>): Config;   // throws listing every missing secret
 
 // translate/types.ts
@@ -631,7 +633,7 @@ export class Session {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests.** A harness builds a `Session` with `scriptedFactory()`, `ScriptedTranslator`, `ScriptedAlternatives`, `SilentTts`, a manual clock, and records every `send` and every `sendAudio` in order as `out`. `settle()` awaits the session's internal queue.
+- [ ] **Step 1: Write the failing tests.** Fixtures hold only wire messages, so `loadFixture` derives the fakes' scripts from them: each utterance's `final` (or, for one that is `dropped`, its last `partial`) becomes final tokens in its `lang` with a confidence of 0.3 on a flagged word and 0.95 elsewhere, followed by an endpoint, after one non-final token per `partial`; the `delta` texts become the translator's deltas for the source as the translator receives it (flagged word wrapped by `wrapFlag`), with `⟦ ⟧` inserted where `translated` reports flags; `options` become the alternatives script; an `error` line becomes a scripted failure of that stage. Output is compared with the fixture without `timing` messages. A harness builds a `Session` with `scriptedFactory()`, `ScriptedTranslator`, `ScriptedAlternatives`, `SilentTts`, a manual clock, and records every `send` and every `sendAudio` in order as `out`. `settle()` awaits the session's internal queue.
 
 ```ts
 test("hello: ready, idle; an unsupported pair is fatal", async () => {
