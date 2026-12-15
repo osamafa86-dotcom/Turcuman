@@ -299,6 +299,23 @@ test("with fallbacks 'none' the request uses the plain messages stream with no b
   });
 });
 
+test("speed 'fast' is sent as a top-level request parameter on both paths; no option sends no speed", async () => {
+  const beta = fakeAnthropic({ deltas: ["x"], stopReason: "end_turn" });
+  await drain(new ClaudeTranslator(beta, cfg, { speed: "fast" }).translate(req, new AbortController().signal));
+  expect(beta.lastKind).toBe("beta");
+  expect(beta.lastRequest).toMatchObject({ speed: "fast", betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+
+  const plain = fakeAnthropic({ deltas: ["x"], stopReason: "end_turn" });
+  await drain(new ClaudeTranslator(plain, loadConfig({ ...SECRETS, TRANSLATION_FALLBACKS: "none" }), { speed: "fast" }).translate(req, new AbortController().signal));
+  expect(plain.lastKind).toBe("messages");
+  expect(plain.lastRequest).toMatchObject({ speed: "fast" });
+  expect(plain.lastRequest?.betas).toBeUndefined();
+
+  const standard = fakeAnthropic({ deltas: ["x"], stopReason: "end_turn" });
+  await drain(new ClaudeTranslator(standard, cfg).translate(req, new AbortController().signal));
+  expect(standard.lastRequest).not.toHaveProperty("speed");
+});
+
 test("the context limit comes from the config", async () => {
   const two = loadConfig({ ...SECRETS, CONTEXT_EXCHANGES: "2" });
   const ctx = Array.from({ length: 5 }, (_, i): Exchange => ({ who: "guest", source: `s${i}`, target: `t${i}` }));

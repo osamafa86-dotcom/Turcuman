@@ -17,8 +17,16 @@ export interface TranslatorClient {
   beta: { messages: { stream(body: BetaMessageStreamParams): TranslationStream } };
 }
 
-const MAX_TOKENS = 4096;
+/** Exported for the bench's cost guard, which reserves the most a request can cost before it is sent. */
+export const TRANSLATION_MAX_TOKENS = 4096;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+/**
+ * Per-instance request options beyond the config. `speed: "fast"` is sent as the top-level
+ * request parameter (fast mode; no beta flag on the default model). Unset: no `speed` field.
+ * The engine itself never sets it; the bench compares it.
+ */
+export interface ClaudeRequestOptions { speed?: "fast" | "standard" }
 
 /**
  * One streamed Messages API request per utterance. Thinking cannot be disabled on the default
@@ -31,7 +39,7 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
  * A `refusal` stop reason on the final message means the whole chain declined.
  */
 export class ClaudeTranslator implements Translator {
-  constructor(private readonly client: TranslatorClient, private readonly cfg: Config) {}
+  constructor(private readonly client: TranslatorClient, private readonly cfg: Config, private readonly opts: ClaudeRequestOptions = {}) {}
 
   async *translate(req: TranslateRequest, signal: AbortSignal): AsyncGenerator<string> {
     if (signal.aborted) return;
@@ -68,10 +76,11 @@ export class ClaudeTranslator implements Translator {
   private open(req: TranslateRequest): TranslationStream {
     const body = {
       model: this.cfg.translationModel,
-      max_tokens: MAX_TOKENS,
+      max_tokens: TRANSLATION_MAX_TOKENS,
       output_config: { effort: this.cfg.translationEffort },
       system: buildSystemPrompt(req.from, req.to),
       messages: buildMessages(req, this.cfg.contextExchanges),
+      ...(this.opts.speed === undefined ? {} : { speed: this.opts.speed }),
     };
     if (this.cfg.translationFallbacks === "default") {
       return this.client.beta.messages.stream({ ...body, betas: [FALLBACK_BETA], fallbacks: "default" });
@@ -92,7 +101,8 @@ export interface AlternativesClient {
   beta: { messages: { create(body: BetaMessageCreateParamsNonStreaming, options?: { signal?: AbortSignal }): PromiseLike<AlternativesMessage> } };
 }
 
-const ALT_MAX_TOKENS = 1024;
+/** Exported for the bench's cost guard (see TRANSLATION_MAX_TOKENS). */
+export const ALTERNATIVES_MAX_TOKENS = 1024;
 const LANG_NAMES = { ar: "Arabic", tr: "Turkish", en: "English" } as const;
 const OPTIONS_FORMAT = {
   type: "json_schema",
@@ -122,7 +132,7 @@ function alternativesSystemPrompt(lang: AlternativesRequest["lang"]): string {
  * Every failure throws an Error whose message has no transcript text; the original is its `cause`.
  */
 export class ClaudeAlternatives implements AlternativesProvider {
-  constructor(private readonly client: AlternativesClient, private readonly cfg: Config) {}
+  constructor(private readonly client: AlternativesClient, private readonly cfg: Config, private readonly opts: ClaudeRequestOptions = {}) {}
 
   async alternatives(req: AlternativesRequest, signal: AbortSignal): Promise<string[]> {
     if (signal.aborted) throw new Error("alternatives aborted", { cause: signal.reason });
@@ -166,10 +176,11 @@ export class ClaudeAlternatives implements AlternativesProvider {
     ].join("\n");
     const body = {
       model: this.cfg.translationModel,
-      max_tokens: ALT_MAX_TOKENS,
+      max_tokens: ALTERNATIVES_MAX_TOKENS,
       output_config: { effort: this.cfg.translationEffort, format: OPTIONS_FORMAT },
       system: alternativesSystemPrompt(req.lang),
       messages: [{ role: "user" as const, content: user }],
+      ...(this.opts.speed === undefined ? {} : { speed: this.opts.speed }),
     };
     if (this.cfg.translationFallbacks === "default") {
       return this.client.beta.messages.create({ ...body, betas: [FALLBACK_BETA], fallbacks: "default" }, { signal });

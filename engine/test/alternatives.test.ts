@@ -129,6 +129,22 @@ test("with fallbacks 'default' the request is beta with server-side fallback; 'n
   expect(plain.lastRequest?.output_config.format).toBeDefined();
 });
 
+test("speed 'fast' is sent as a top-level request parameter on both paths; no option sends no speed", async () => {
+  const beta = fakeAnthropic({ json: { options: ["a", "b"] } });
+  await new ClaudeAlternatives(beta, cfg, { speed: "fast" }).alternatives(heard, sig);
+  expect(beta.lastKind).toBe("beta");
+  expect(beta.lastRequest).toMatchObject({ speed: "fast", fallbacks: "default" });
+
+  const plain = fakeAnthropic({ json: { options: ["a", "b"] } });
+  await new ClaudeAlternatives(plain, loadConfig({ ...cfgEnv(), TRANSLATION_FALLBACKS: "none" }), { speed: "fast" }).alternatives(heard, sig);
+  expect(plain.lastKind).toBe("messages");
+  expect(plain.lastRequest).toMatchObject({ speed: "fast" });
+
+  const standard = fakeAnthropic({ json: { options: ["a", "b"] } });
+  await new ClaudeAlternatives(standard, cfg).alternatives(heard, sig);
+  expect(standard.lastRequest).not.toHaveProperty("speed");
+});
+
 function cfgEnv() {
   return { SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
 }
