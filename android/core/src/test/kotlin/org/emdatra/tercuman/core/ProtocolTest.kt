@@ -1,14 +1,11 @@
 package org.emdatra.tercuman.core
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -35,11 +32,9 @@ fun assertJsonEquals(expected: String, actual: String, message: String? = null) 
     )
 
 class ProtocolTest {
-    private val fixtures = File(System.getProperty("repo.root"), "protocol/fixtures").listFiles { f -> f.extension == "jsonl" }!!
+    private val fixtures = fixtureDir().listFiles { f -> f.extension == "jsonl" }!!
 
-    private fun lines(dir: String) = fixtures.flatMap { it.readLines() }
-        .map { Json.parseToJsonElement(it).jsonObject }
-        .filter { it["dir"]!!.jsonPrimitive.content == dir && "msg" in it }
+    private fun lines(dir: String) = fixtures.flatMap { fixtureLines(it, dir) }
 
     @Test fun `every server line of every fixture decodes`() {
         assertEquals(7, fixtures.size)
