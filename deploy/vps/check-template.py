@@ -3,12 +3,14 @@
 
 That renderer fills in __HOST__ and __TLS__ by plain replacement, so it refuses a template where a
 placeholder is missing, repeated, or sits in a comment, and one whose braces do not balance. Running
-the same rules here catches a broken template on every push, before it reaches the server.
+the same rules here catches a broken template on every push, before it reaches the server. It also
+requires every remote_ip range to be an exact CIDR (no host bits set), which catches a mistyped range.
 
 Usage: check-template.py [TEMPLATE]   (default: tercuman.caddy.tmpl next to this script)
 Exits 0 when every rule holds; otherwise prints one line per broken rule and exits 1.
 Standard library only.
 """
+import ipaddress
 import re
 import sys
 from pathlib import Path
@@ -40,6 +42,24 @@ def check(text: str) -> list[str]:
             problems.append(f"line {number}: __TLS__ must be a whole line on its own")
         if line.startswith(" "):
             problems.append(f"line {number}: indented with spaces, tabs expected")
+
+    # Every remote_ip argument is a CIDR range written exactly: no host bits set. A typo such as
+    # 2a06:98c1::/29 (for 2a06:98c0::/29) still parses loosely and would silently match the
+    # wrong addresses, so strict parsing is what catches it offline.
+    for number, line in enumerate(lines, start=1):
+        words = line.split()
+        if not words or words[0] != "remote_ip":
+            continue
+        if len(words) == 1:
+            problems.append(f"line {number}: remote_ip without a range")
+        for word in words[1:]:
+            if "/" not in word:
+                problems.append(f"line {number}: {word!r} is not a CIDR range")
+                continue
+            try:
+                ipaddress.ip_network(word, strict=True)
+            except ValueError as error:
+                problems.append(f"line {number}: {word!r} is not an exact CIDR range ({error})")
 
     # __HOST__ opens the one site block: it is the first line that is neither blank nor a comment.
     first = next((line for line in lines if line.strip() and not line.lstrip().startswith("#")), None)
