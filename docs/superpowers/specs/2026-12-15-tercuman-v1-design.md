@@ -47,7 +47,7 @@ Three codebases in one repository:
   ios/         Swift + SwiftUI app
 ```
 
-The engine runs the whole pipeline: Soniox streaming speech-to-text with language identification →
+The engine runs the whole pipeline: streaming speech-to-text with language identification →
 segmentation into utterances → Claude translation (streamed) → ElevenLabs speech. API keys exist only
 on the engine. Each app opens one WebSocket to the engine, sends microphone audio, receives events and
 audio. Both apps implement the same reducer over the same events, and both must reproduce the same
@@ -469,6 +469,7 @@ first audio within 1500 ms of the end of speech.
 ## 10. Vendor facts checked on 2026-12-15
 
 Translation and word alternatives default to Gemini; Claude stays selectable with `TRANSLATION_VENDOR=claude`.
+Speech-to-text defaults to ElevenLabs; Soniox stays selectable with `STT_VENDOR=soniox`.
 
 - Soniox real-time (official examples repository `soniox/soniox_examples`): `wss://stt-rt.soniox.com/transcribe-websocket`,
   `Authorization: Bearer <key>`, first frame a JSON config (`model`, `audio_format:"pcm_s16le"`, `sample_rate`,
@@ -499,3 +500,36 @@ Translation and word alternatives default to Gemini; Claude stays selectable wit
   client-side only: an aborted request is still billed. The SDK's `automaticContinuation` (default on) resends a request
   that ends with finish reason `CONTINUATION`, each time with its own timeout, retry and bill; the engine turns it off,
   so one utterance is one request and `CONTINUATION` counts as a failure.
+- ElevenLabs realtime speech-to-text (vendor change, measured 2026-12-15 with the owner's key from the owner's server,
+  six probes): `wss://api.elevenlabs.io/v1/speech-to-text/realtime`, header `xi-api-key`, everything else in the query
+  string (`model_id`, default `scribe_v3_live`). TLS and upgrade take 185–290 ms; the server then sends `session_started`
+  at once. Audio goes up as JSON text frames `{"message_type":"input_audio_chunk","audio_base_64":…,"commit":false,
+  "sample_rate":16000}` of PCM s16le 16 kHz mono; 40 ms frames work, and buffered audio sent with no pacing works (56
+  messages back to back; one message of 7.7 s). `partial_transcript` carries the whole uncommitted hypothesis every
+  ~0.2–0.6 s, revised freely, with no language and no confidence; a spurious first partial is common and is withdrawn
+  later. With `include_timestamps=true` every commit arrives twice, 0–20 ms apart, in either order:
+  `committed_transcript` and `committed_transcript_with_timestamps`, whose `words` items (`type` `word` or `spacing`,
+  `start`, `end`, `logprob`, …) concatenate to its `text`; `start`/`end` are seconds of that connection's audio. With
+  `commit_strategy=vad` and `vad_silence_threshold_secs=0.8` a commit arrives once 1.1–1.3 s of audio have been sent
+  past the last word's end; with no pause the vendor commits by itself at ~35 s of uncommitted audio, at a word
+  boundary; with no speech it sends an empty commit every ~35 s. `"commit":true` is answered in ~0.15–0.25 s, but with
+  less than 0.3 s of uncommitted audio the vendor answers `commit_throttled` and closes the session; one message of
+  0.4 s of zero PCM with `"commit":true` was always safe, answered by a commit (an empty one when there was nothing to
+  commit). Our own commit in the middle of speech damaged words in every run, so the engine never sends one. A
+  connection that receives nothing is closed after ~15 s (close 1000); 100 ms of zero PCM every 10 s keeps it open, and
+  150 s of silence or room noise invents no speech. A refused key still upgrades (101), then sends `auth_error` and
+  closes 1000; an unknown model sends `invalid_request` and closes 1008; every error is
+  `{"message_type":<type>,"error":<text>}` (also `quota_exceeded`, `commit_throttled`, `unaccepted_terms`,
+  `rate_limited`, `chunk_size_exceeded`, `insufficient_audio_activity`, `transcriber_error`, `input_error`,
+  `session_time_limit_exceeded`). On one continuous connection a short Turkish sentence after an Arabic one was mangled
+  (10 of 12 runs); on a new connection per sentence it was right every time (60 of 60), so the engine opens a new
+  connection per utterance; billing follows audio seconds only, and 70 connections in 2 minutes were accepted. A new
+  connection that starts from the audio right after the last committed word (replayed as one burst) lost, added and
+  changed no word over a 75 s Arabic text on 4 connections. `exp(logprob)` is 0.35–0.76 for correct words and
+  0.01–0.25 for garbled ones (hence `FLAG_CONFIDENCE` 0.3 for this vendor). Arabic comes back in Arabic script, Turkish
+  and English in Latin script; the per-commit `language_code` is null or wrong, so the engine takes each word's
+  language from its script. Known limits: (a) in automatic mode the commit alone takes ~0.8 s of silence, so the first
+  translated text comes ~0.3–0.5 s later than the 1000 ms target; push-to-talk meets it; (b) speech with no 0.8 s pause
+  is translated at the pause, or at ~35 s when the vendor commits by itself; (c) a reply that starts less than 0.8 s
+  after the other speaker stays on the same connection and the same commit; (d) a commit that arrives between a release
+  and the answer to its finalize ends that link, so speech that restarted in that fraction of a second is lost.
