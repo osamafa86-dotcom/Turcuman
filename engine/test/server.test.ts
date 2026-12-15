@@ -335,6 +335,44 @@ describe("server", () => {
     expect(again.ws.readyState).toBe(WebSocket.OPEN);
   });
 
+  test("R55: past IP_CONNECT_LIMIT per window, upgrades and /dev get plain 429 before anything else runs; /healthz is exempt", async () => {
+    const clock = { t: 5_000_000 };
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: () => clock.t });
+    const tryOpen = vi.spyOn(limiter, "tryOpen");
+    const rig = await start({ config: config({ IP_CONNECT_LIMIT: "3", IP_CONNECT_WINDOW_S: "60", DEV_PAGE: "1" }), limiter, now: () => clock.t });
+    expect(await status(rig, "/v1/session", auth())).toBe(101); // 1
+    expect((await fetch(`${rig.http}/dev?token=${TOKEN}`)).status).toBe(200); // 2
+    for (let i = 0; i < 5; i++) expect((await fetch(`${rig.http}/healthz`)).status).toBe(200); // not counted
+    expect(await turnedAway(rig, "/v1/session", auth(OTHER, "wrong"))).toEqual(UNAUTHORIZED); // 3
+    tryOpen.mockClear();
+    const sessions = rig.sessions.length;
+
+    expect(await status(rig, "/v1/session", auth(OTHER))).toBe(429); // 4
+    expect(await status(rig, "/v1/session", auth(OTHER, "wrong"))).toBe(429); // 5: no token comparison, no handshake
+    expect(await status(rig, "/elsewhere")).toBe(429); // 6: the very first check of an upgrade
+    expect((await fetch(`${rig.http}/dev?token=${TOKEN}`)).status).toBe(429); // 7
+    expect((await fetch(`${rig.http}/healthz`)).status).toBe(200);
+    expect(tryOpen).not.toHaveBeenCalled();
+    expect(rig.sessions).toHaveLength(sessions);
+    expect(rig.logs.filter(l => l.event === "ip_limited")).toEqual([4, 5, 6, 7].map(count => ({ event: "ip_limited", fields: { count } })));
+    expect(JSON.stringify(rig.logs)).not.toMatch(/127\.0\.0\.1|::/); // addresses are never logged
+
+    clock.t += 60_000; // a new window
+    expect(await status(rig, "/v1/session", auth(OTHER))).toBe(101);
+  });
+
+  test("R55: behind TRUSTED_PROXY_HOPS proxies the client is the n-th X-Forwarded-For entry from the right; the left-most is not trusted", async () => {
+    const rig = await start({ config: config({ IP_CONNECT_LIMIT: "1", TRUSTED_PROXY_HOPS: "1", DEV_PAGE: "1" }) });
+    const dev = async (forwardedFor: string): Promise<number> =>
+      (await fetch(`${rig.http}/dev?token=${TOKEN}`, { headers: { "X-Forwarded-For": forwardedFor } })).status;
+    expect(await dev("9.9.9.9, 1.1.1.1")).toBe(200);
+    expect(await dev("9.9.9.9, 1.1.1.1")).toBe(429);
+    expect(await dev("1.1.1.1, 2.2.2.2")).toBe(200); // another client behind the proxy
+    expect(await dev("8.8.8.8, 2.2.2.2")).toBe(429); // a forged left-most entry changes nothing
+    expect(await status(rig, "/v1/session", { ...auth(), "X-Forwarded-For": "::ffff:2.2.2.2" })).toBe(429); // the same client, IPv4-mapped
+    expect(await status(rig, "/v1/session", { ...auth(), "X-Forwarded-For": "3.3.3.3" })).toBe(101);
+  });
+
   test("R41: a client that used up its daily minutes is accepted, then error limit_reached and close 4429", async () => {
     const limiter = new UsageLimiter({ dailyMinutes: 120, now: Date.now });
     limiter.tryOpen(INSTALL);

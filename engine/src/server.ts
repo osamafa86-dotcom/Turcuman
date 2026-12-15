@@ -7,6 +7,8 @@ import WebSocket, { WebSocketServer, type RawData } from "ws";
 import type { Config } from "./config.js";
 import { errorCode } from "./crash.js";
 import { InboundAudioRate } from "./limits/audio-rate.js";
+import { clientKey } from "./limits/client-address.js";
+import { ConnectLimiter } from "./limits/connect-limit.js";
 import { encodeServerMsg, parseClientMsg, type ClientMsg, type ServerMsg } from "./protocol.js";
 import { errorMsg, type ErrorCode } from "./session/errors.js";
 import type { UsageLimiter } from "./session/limits.js";
@@ -64,6 +66,7 @@ export function createServer(o: ServerOptions): Server {
   const byInstall = new Map<string, Conn>();
   /** Sockets turned away after the upgrade (R41), until they have closed. */
   const turnedAway = new Set<WebSocket>();
+  const connects = new ConnectLimiter({ limit: cfg.ipConnectLimit, windowMs: cfg.ipConnectWindowS * 1000, now });
   let closing: Promise<void> | undefined;
 
   // maxPayload is the larger frame limit, so neither kind is cut by ws before the server sees it;
@@ -74,7 +77,7 @@ export function createServer(o: ServerOptions): Server {
     const url = requestUrl(req);
     if (url === undefined) return reply(res, 400);
     if (url.pathname === "/healthz") return reply(res, 200, JSON.stringify({ ok: true }), "application/json");
-    if (url.pathname === "/dev") return serveDevPage(res, url);
+    if (url.pathname === "/dev") return serveDevPage(req, res, url);
     // Server's choice: a plain GET of the session path is told to upgrade rather than "not found".
     if (url.pathname === SESSION_PATH) return reply(res, 426);
     return reply(res, 404);
@@ -83,7 +86,19 @@ export function createServer(o: ServerOptions): Server {
   // crash the process and drop every session. It is logged and the server goes on.
   http.on("error", err => log("server_error", { code: errorCode(err) }));
 
-  function serveDevPage(res: ServerResponse, url: URL): void {
+  /**
+   * R55: counts the request against its client address; true once the address is past its limit
+   * in this window. Addresses are personal data: only the count is logged.
+   */
+  function overConnectLimit(req: IncomingMessage): boolean {
+    const key = clientKey({ remoteAddress: req.socket.remoteAddress, forwardedFor: req.headers["x-forwarded-for"], hops: cfg.trustedProxyHops });
+    const { ok, count } = connects.hit(key);
+    if (!ok) log("ip_limited", { count });
+    return !ok;
+  }
+
+  function serveDevPage(req: IncomingMessage, res: ServerResponse, url: URL): void {
+    if (overConnectLimit(req)) return reply(res, 429);
     if (devPage === undefined) return reply(res, 404);
     const token = url.searchParams.get("token");
     if (token === null || !sameSecret(token, cfg.appToken)) return reply(res, 401);
@@ -100,6 +115,8 @@ export function createServer(o: ServerOptions): Server {
   http.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on("error", () => { /* a reset during the handshake is the client's business */ });
     if (closing !== undefined) return refuse(socket, 503);
+    // R55: the first check, so a client over its limit costs no token comparison and no handshake.
+    if (overConnectLimit(req)) return refuse(socket, 429);
     const url = requestUrl(req);
     if (url === undefined) return refuse(socket, 400);
     // R41 (amends rule 3): client bugs keep their HTTP status (404 path, 400 install id); states the

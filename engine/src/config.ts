@@ -44,6 +44,11 @@ export interface Config {
   maxPendingReplays: number;
   /** R54: connections on the session path at once, server-wide. */
   maxSessions: number;
+  /** R55: session-path upgrades and /dev requests per client address per window. */
+  ipConnectLimit: number;
+  ipConnectWindowS: number;
+  /** R55: proxies in front of the server whose X-Forwarded-For entries are trusted; 0 uses the socket address. */
+  trustedProxyHops: number;
 }
 
 const SECRETS = ["SONIOX_API_KEY", "ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"] as const;
@@ -136,5 +141,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     audioBurstMs: int("AUDIO_BURST_MS", 2000, 200, 10000),
     maxPendingReplays: int("MAX_PENDING_REPLAYS", 3, 1, 20),
     maxSessions: int("MAX_SESSIONS", 50, 1, 10000),
+    ipConnectLimit: int("IP_CONNECT_LIMIT", 30, 1, 10000),
+    ipConnectWindowS: int("IP_CONNECT_WINDOW_S", 60, 1, 3600),
+    trustedProxyHops: int("TRUSTED_PROXY_HOPS", 0, 0, 5),
   };
 }
