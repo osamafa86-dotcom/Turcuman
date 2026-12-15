@@ -699,6 +699,16 @@ describe("Session", () => {
     expect(h.out.some(o => o.type === "state" && o !== h.out[1])).toBe(false); // replays never change the phase
   });
 
+  test("B5: a replay id that does not match ^r[\\w-]{1,32}$ is a bad message, never echoed back or voiced", async () => {
+    await h.hello();
+    for (const id of ["x1", "r", "r 1", `r${"a".repeat(33)}`]) {
+      await h.session.handle({ type: "speak", id, text: "Merhaba", lang: "tr" });
+      expect(h.out.at(-1)).toEqual({ type: "error", code: "bad_message", message: "bad message", fatal: false });
+    }
+    await h.settle();
+    expect(h.tts.requests).toEqual([]);
+  });
+
   test("a replay queues behind a running utterance and its echo is registered", async () => {
     const tts = new GatedTts();
     const x = harness({ tts });

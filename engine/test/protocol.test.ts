@@ -22,6 +22,13 @@ test("rejects bad input", () => {
     '{"type":"speak","id":"u9","text":"x","lang":"ar"}'])           // speak ids must start with "r"
     expect(() => parseClientMsg(raw)).toThrow(ProtocolError);
 });
+test("B5: a replay id matches ^r[\\w-]{1,32}$; anything else is a bad message", () => {
+  const speak = (id: string) => JSON.stringify({ type: "speak", id, text: "Merhaba", lang: "tr" });
+  for (const id of ["r1", "r-12_a", `r${"a".repeat(32)}`])
+    expect(parseClientMsg(speak(id))).toEqual({ type: "speak", id, text: "Merhaba", lang: "tr" });
+  for (const id of ["x1", "r", `r${"a".repeat(33)}`, "r 1", "r1\n", "rü"])
+    expect(() => parseClientMsg(speak(id)), id).toThrow(ProtocolError);
+});
 test("unknown fields are dropped, not rejected", () => {
   expect(parseClientMsg('{"type":"pause","extra":1}')).toEqual({ type: "pause" });
 });

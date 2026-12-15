@@ -82,7 +82,7 @@ and equal `n` links a flagged source word to its flagged translation.
 | `playback` | `id, state:"started"\|"ended"` | the client's speaker really started / finished utterance `id` |
 | `fix` | `id, flag:number, replacement:string` | replace the flagged source word and re-translate |
 | `keep` | `id, flag:number` | the flagged word was correct |
-| `speak` | `id, text, lang:Lang` | replay: synthesise `text`; `id` is client-chosen and starts with `r` |
+| `speak` | `id, text, lang:Lang` | replay: synthesise `text`; `id` is client-chosen and matches `^r[\w-]{1,32}$` |
 | `bye` | — | |
 
 ### Server → client

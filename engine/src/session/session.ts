@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Config } from "../config.js";
 import { EchoGuard } from "../echo/guard.js";
-import type { ClientMsg, Flag, Lang, ServerMsg, Who } from "../protocol.js";
+import { REPLAY_ID, type ClientMsg, type Flag, type Lang, type ServerMsg, type Who } from "../protocol.js";
 import { Segmenter, type SegEvent } from "../segment/segmenter.js";
 import { SttError, type SttFactory, type SttToken } from "../stt/types.js";
 import { MarkerStream, wrapFlag } from "../text/markers.js";
@@ -329,7 +329,9 @@ export class Session {
   /** Rule 13: queued like any job so it never interleaves; no translation messages, timing or phase. */
   private onSpeak(id: string, text: string, lang: Lang): void {
     const clean = stripMarkers(text);
-    if (this.paused || !id.startsWith("r") || !hasLetters(clean)) { this.emitError("bad_message", false, id); return; }
+    // B5: an id of the wrong shape is not echoed back (the protocol schema refuses it before this).
+    if (!REPLAY_ID.test(id)) { this.emitError("bad_message", false); return; }
+    if (this.paused || !hasLetters(clean)) { this.emitError("bad_message", false, id); return; }
     this.jobs.push({ ...jobBase(id, lang, clean), kind: "replay" });
   }
 

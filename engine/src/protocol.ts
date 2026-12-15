@@ -10,6 +10,8 @@ const id = z.string().min(1);
 const index = z.number().int().nonnegative();
 const flag = z.object({ n: index, start: index, end: index });
 const flags = z.array(flag);
+/** A replay id (spec §3 `speak`): client-chosen, so its shape is fixed here; it is echoed and logged. */
+export const REPLAY_ID = /^r[\w-]{1,32}$/;
 
 export const clientMsgSchema = z.discriminatedUnion("type", [
   z.object({
@@ -36,7 +38,7 @@ export const clientMsgSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("playback"), id, state: z.enum(["started", "ended"]) }),
   z.object({ type: z.literal("fix"), id, flag: index, replacement: z.string().min(1).max(200) }),
   z.object({ type: z.literal("keep"), id, flag: index }),
-  z.object({ type: z.literal("speak"), id: z.string().regex(/^r/), text: z.string().min(1).max(600), lang }),
+  z.object({ type: z.literal("speak"), id: z.string().regex(REPLAY_ID), text: z.string().min(1).max(600), lang }),
   z.object({ type: z.literal("bye") }),
 ]);
 
