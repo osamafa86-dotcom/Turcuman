@@ -25,6 +25,12 @@ export interface SessionDeps {
   log: (event: string, fields: Record<string, string | number | boolean>) => void;
   /** Sent in `ready.session`; defaults to "s-" + a random UUID. */
   sessionId?: string;
+  /**
+   * Seconds of today's minutes this install had left when the connection opened. Once the
+   * session's unpaused time since it was created reaches them, it ends with `limit_reached`
+   * (R42, M-f). Undefined: no daily limit.
+   */
+  dailyRemainingS?: number;
 }
 
 type Phase = Extract<ServerMsg, { type: "state" }>["phase"];
@@ -38,6 +44,8 @@ const MAX_BUFFER_BYTES = 96_000; // 3 s of 16 kHz s16le mono
 const DROP_WINDOW_MS = 10_000;
 const TICK_MS = 1_000;
 const LOST_REPORT_MS = 2_000;
+/** R42: once a time cap is reached, the session waits this long at most for phase idle or paused. */
+const CAP_GRACE_MS = 30_000;
 const BYTES_PER_MS = 48; // 24 kHz s16le mono
 const MARKERS = /[⟦⟧]/gu;
 const HAS_MARKER = /[⟦⟧]/u;
@@ -77,8 +85,14 @@ export class Session {
   private pressed: Who | null = null;
   private forced: Who | null = null;
 
+  private readonly createdAt: number;
   private startedAt = 0;
   private lastAudioAt = 0;
+  /** M-f: time spent paused, and when the pause in progress began. */
+  private pausedTotal = 0;
+  private pausedSince: number | undefined;
+  /** R42: when a time cap (session length or the daily remainder) was reached. */
+  private capSince: number | undefined;
   private lastDropAt: number | undefined;
   private interval: ReturnType<typeof setInterval> | undefined;
   private sttClosed: Promise<void> = Promise.resolve();
@@ -90,6 +104,7 @@ export class Session {
     this.id = deps.sessionId ?? `s-${randomUUID()}`;
     this.ended = new Promise(r => { this.resolveEnded = r; });
     const now = (): number => this.deps.now();
+    this.createdAt = now();
     this.echo = new EchoGuard({ threshold: this.cfg.echoThreshold, tailMs: this.cfg.echoTailMs, now });
     this.context = new ConversationContext(this.cfg.contextExchanges);
     this.seg = this.newSegmenter();
@@ -132,6 +147,15 @@ export class Session {
   close(): Promise<void> {
     this.finish(1000, "closed");
     return this.sttClosed;
+  }
+
+  /** Milliseconds spent paused so far, frozen when the session ends (M-f: the server charges the rest). Never throws. */
+  pausedMs(): number {
+    try {
+      return this.pausedTotal + (this.pausedSince === undefined ? 0 : this.deps.now() - this.pausedSince);
+    } catch {
+      return this.pausedTotal;
+    }
   }
 
   /**
@@ -250,13 +274,17 @@ export class Session {
     // so the echo windows its `started` reports left open close now (an `ended` may never come).
     for (const id of [...this.playback.clear(), ...this.replays.clear()]) this.echo.playback(id, "ended");
     this.paused = true;
+    this.pausedSince = this.deps.now();
     this.phase();
   }
 
   private onResume(): void {
     if (!this.paused) return;
+    const now = this.deps.now();
     this.paused = false;
-    this.lastAudioAt = this.deps.now(); // R34: the idle clock restarts at resume
+    this.pausedTotal += now - (this.pausedSince ?? now);
+    this.pausedSince = undefined;
+    this.lastAudioAt = now; // R34: the idle clock restarts at resume
     this.phase();
   }
 
@@ -326,13 +354,17 @@ export class Session {
     if (this.paused) return;
     // Marker characters belong to the translator; whatever the recogniser hears, they never pass.
     const clean = tokens.map(t => (HAS_MARKER.test(t.text) ? { ...t, text: stripMarkers(t.text) } : t));
-    for (const ev of this.seg.push(clean)) this.onSegEvent(ev);
+    for (const ev of this.seg.push(clean)) {
+      if (this.done) return; // an event can end the session (R42); the rest are not handled
+      this.onSegEvent(ev);
+    }
   }
 
   /** Rule 4: flush what was heard, reopen silently once, a second drop within 10 s is fatal. */
   private onDrop(err: unknown): void {
     this.log("stt_drop", sttFields(err));
     for (const ev of this.seg.flush()) this.onSegEvent(ev);
+    if (this.done) return;
     const now = this.deps.now();
     if (this.lastDropAt !== undefined && now - this.lastDropAt <= DROP_WINDOW_MS) {
       this.fatal("stt_unavailable", 1011, "stt unavailable");
@@ -560,9 +592,12 @@ export class Session {
     if (this.done || !this.greeted) return;
     const { phase, who } = this.currentPhase();
     const key = `${phase}|${who ?? ""}`;
-    if (key === this.lastPhase) return;
-    this.lastPhase = key;
-    this.emit(who === undefined ? { type: "state", phase } : { type: "state", phase, who });
+    if (key !== this.lastPhase) {
+      this.lastPhase = key;
+      this.emit(who === undefined ? { type: "state", phase } : { type: "state", phase, who });
+    }
+    // R42: a time cap that has been reached ends the session as soon as it is quiet.
+    if (this.capSince !== undefined && (phase === "idle" || phase === "paused")) this.timeUp();
   }
 
   private currentPhase(): { phase: Phase; who?: Who } {
@@ -578,17 +613,44 @@ export class Session {
 
   // ---------------------------------------------------------------- limits, ending, plumbing
 
+  /**
+   * R42: IDLE_S without audio while not paused (R34) ends the session at once. A time cap —
+   * SESSION_MAX_S from hello (paused or not), or the daily remainder in unpaused time — does not
+   * cut a sentence: the session waits for phase idle or paused, at most CAP_GRACE_MS more.
+   */
   private tick(): void {
     const now = this.deps.now();
-    if (now - this.startedAt >= this.cfg.sessionMaxS * 1000) { this.limit("session_max"); return; }
-    // R34: SESSION_MAX_S runs always; IDLE_S only while not paused.
-    if (!this.paused && now - this.lastAudioAt >= this.cfg.idleS * 1000) { this.limit("idle"); return; }
+    if (!this.paused && now - this.lastAudioAt >= this.cfg.idleS * 1000) {
+      this.log("limit", { code: "idle" });
+      this.timeUp();
+      return;
+    }
+    if (this.capSince === undefined) {
+      const cap = this.dailyReached(now) ? "daily" : now - this.startedAt >= this.cfg.sessionMaxS * 1000 ? "session_max" : undefined;
+      if (cap !== undefined) {
+        this.capSince = now;
+        this.log("limit", { code: cap });
+      }
+    }
+    if (this.capSince !== undefined) {
+      const { phase } = this.currentPhase();
+      if (phase === "idle" || phase === "paused" || now - this.capSince >= CAP_GRACE_MS) { this.timeUp(); return; }
+    }
     this.rec.tick(now);
   }
 
-  private limit(which: string): void {
-    this.log("limit", { code: which });
-    this.fatal("limit_reached", 4429, "limit reached");
+  /**
+   * R42: the daily limit ends with `error{limit_reached}` and 4429 (the client stays offline);
+   * anything else that is time (session length, idle) ends with 4408 and no error (it reconnects).
+   */
+  private timeUp(): void {
+    if (this.dailyReached(this.deps.now())) this.fatal("limit_reached", 4429, "limit reached");
+    else this.finish(4408, "session over");
+  }
+
+  private dailyReached(now: number): boolean {
+    const left = this.deps.dailyRemainingS;
+    return left !== undefined && now - this.createdAt - this.pausedMs() >= left * 1000;
   }
 
   /** The fatal error goes out first, then the session ends (rule 3). */
@@ -606,6 +668,11 @@ export class Session {
       (): void => { for (const u of this.utts.all()) u.options?.cancel(); },
       (): void => { this.playback.clear(); this.replays.clear(); },
       (): void => clearInterval(this.interval),
+      (): void => { // M-f: a pause still running ends with the session
+        if (this.pausedSince === undefined) return;
+        this.pausedTotal += this.deps.now() - this.pausedSince;
+        this.pausedSince = undefined;
+      },
       (): void => { this.sttClosed = this.rec.close(); },
       (): void => this.log("end", { code }),
     ]) {

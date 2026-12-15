@@ -1,12 +1,12 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createServer as createHttpServer, STATUS_CODES, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer as createHttpServer, STATUS_CODES, type IncomingMessage, type Server as HttpServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import WebSocket, { WebSocketServer, type RawData } from "ws";
 import type { Config } from "./config.js";
 import { encodeServerMsg, parseClientMsg, type ClientMsg, type ServerMsg } from "./protocol.js";
-import { errorMsg } from "./session/errors.js";
+import { errorMsg, type ErrorCode } from "./session/errors.js";
 import type { UsageLimiter } from "./session/limits.js";
 import type { Session, SessionDeps } from "./session/session.js";
 
@@ -16,14 +16,19 @@ const BEARER = /^Bearer +(.+)$/i;
 const PING_INTERVAL_MS = 15_000;
 /** Server's choice: on shutdown, sockets that have not finished the close handshake by then are cut. */
 const SHUTDOWN_GRACE_MS = 3_000;
+/** Server's choice: a socket turned away after the upgrade (R41) that has not closed by then is cut. */
+const TURN_AWAY_GRACE_MS = 3_000;
 
 /** Ids, sizes, durations and codes only — never text or audio. */
 export type LogFn = (event: string, fields: Record<string, string | number | boolean>) => void;
 
 export interface ServerOptions {
   config: Config;
-  /** Builds the session for one socket; `sessionId` is the id the server logs the connection under. */
-  makeSession: (deps: Pick<SessionDeps, "send" | "sendAudio" | "sessionId">) => Session;
+  /**
+   * Builds the session for one socket; `sessionId` is the id the server logs the connection under,
+   * `dailyRemainingS` what is left of the install's minutes today (R42).
+   */
+  makeSession: (deps: Pick<SessionDeps, "send" | "sendAudio" | "sessionId" | "dailyRemainingS">) => Session;
   limiter: UsageLimiter;
   log?: LogFn;
   /** Clock for the seconds a session uses (task-11 rulings, rule 7). */
@@ -37,6 +42,8 @@ export interface Server {
   listen(port: number): Promise<number>;
   /** Stops accepting, says 1001 "going away" to every live socket, and resolves once the HTTP server has closed. */
   close(): Promise<void>;
+  /** The underlying HTTP server, for operations and tests. */
+  readonly http: HttpServer;
 }
 
 /**
@@ -53,6 +60,8 @@ export function createServer(o: ServerOptions): Server {
   const conns = new Set<Conn>();
   /** The live connection of each install id (R33); a replaced one leaves at once, before its socket has closed. */
   const byInstall = new Map<string, Conn>();
+  /** Sockets turned away after the upgrade (R41), until they have closed. */
+  const turnedAway = new Set<WebSocket>();
   let closing: Promise<void> | undefined;
 
   // maxPayload is the larger frame limit, so neither kind is cut by ws before the server sees it;
@@ -68,6 +77,9 @@ export function createServer(o: ServerOptions): Server {
     if (url.pathname === SESSION_PATH) return reply(res, 426);
     return reply(res, 404);
   });
+  // After listen, an accept failure (EMFILE, ENFILE, …) is emitted here; without a listener it would
+  // crash the process and drop every session. It is logged and the server goes on.
+  http.on("error", err => log("server_error", { code: errorCode(err) }));
 
   function serveDevPage(res: ServerResponse, url: URL): void {
     if (devPage === undefined) return reply(res, 404);
@@ -88,11 +100,14 @@ export function createServer(o: ServerOptions): Server {
     if (closing !== undefined) return refuse(socket, 503);
     const url = requestUrl(req);
     if (url === undefined) return refuse(socket, 400);
-    // Rule 3: 404, 401, 400, 429 in that order; nothing reaches the limiter before auth passes.
+    // R41 (amends rule 3): client bugs keep their HTTP status (404 path, 400 install id); states the
+    // app must show arrive as close codes after the upgrade (4401 token, 4429 day used up). Server's
+    // choice: the install id is checked before the token, so a malformed request costs no handshake.
+    // Nothing reaches the limiter before the token passes.
     if (url.pathname !== SESSION_PATH) return refuse(socket, 404);
     const { token, install } = credentials(req, url, cfg.devPage);
-    if (token === undefined || !sameSecret(token, cfg.appToken)) return refuse(socket, 401);
     if (install === undefined || !INSTALL_ID.test(install)) return refuse(socket, 400);
+    if (token === undefined || !sameSecret(token, cfg.appToken)) return turnAway(req, socket, head, 4401, "unauthorized", "unauthorized");
     // Server's choice: the id is case-folded, so one install cannot hold two sessions by changing case.
     const installId = install.toLowerCase();
     // R33: a newer connection of the same install replaces the live one. Its usage is accounted now,
@@ -105,7 +120,9 @@ export function createServer(o: ServerOptions): Server {
       old.replace();
     }
     const verdict = o.limiter.tryOpen(installId);
-    if (verdict !== "ok") return refuse(socket, 429, verdict);
+    if (verdict === "exhausted") return turnAway(req, socket, head, 4429, "limit reached", "limit_reached");
+    // `busy` cannot follow a replace; as a safety net it stays a plain HTTP 429 (retry later).
+    if (verdict === "busy") return refuse(socket, 429, verdict);
 
     // If ws gives up on the handshake (bad key or version) the callback never runs: free the id again.
     let upgraded = false;
@@ -132,6 +149,19 @@ export function createServer(o: ServerOptions): Server {
     socket.end(`HTTP/1.1 ${status} ${STATUS_CODES[status] ?? ""}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
   }
 
+  /** R41: completes the upgrade, sends the fatal error and closes with `close`; no session is made. */
+  function turnAway(req: IncomingMessage, socket: Duplex, head: Buffer, close: 4401 | 4429, reason: string, code: ErrorCode): void {
+    log("refused", { close, code });
+    wss.handleUpgrade(req, socket, head, ws => {
+      turnedAway.add(ws);
+      ws.on("error", () => { /* the client's business */ });
+      const cut = setTimeout(() => ws.terminate(), TURN_AWAY_GRACE_MS);
+      ws.once("close", () => { clearTimeout(cut); turnedAway.delete(ws); });
+      ws.send(encodeServerMsg(errorMsg(code, true)));
+      ws.close(close, reason);
+    });
+  }
+
   return {
     listen(port: number): Promise<number> {
       return new Promise((resolve, reject) => {
@@ -142,9 +172,11 @@ export function createServer(o: ServerOptions): Server {
         });
       });
     },
+    http,
     close(): Promise<void> {
       closing ??= (async () => {
         const stopped = new Promise<void>(resolve => { http.close(() => resolve()); });
+        for (const ws of turnedAway) ws.terminate();
         const live = [...conns];
         const cut = setTimeout(() => { for (const c of live) c.terminate(); }, SHUTDOWN_GRACE_MS);
         await Promise.all(live.map(c => c.shutdown()));
@@ -177,7 +209,6 @@ class Conn {
   private accounted = false;
   private alive = true;
   private readonly helloTimer: ReturnType<typeof setTimeout>;
-  private readonly limitTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly pingTimer: ReturnType<typeof setInterval>;
   private resolveFinished!: () => void;
   /** Resolves once the socket has closed and the session's close has settled. */
@@ -193,7 +224,10 @@ class Conn {
 
     let session: Session | undefined;
     try {
-      session = x.makeSession({ sessionId: this.id, send: msg => this.send(msg), sendAudio: pcm => this.sendAudio(pcm) });
+      // R42: the session ends itself when today's minutes run out (rule 8 moved there, so that it
+      // waits for quiet like the session length does, and counts only unpaused time).
+      const dailyRemainingS = x.limiter.remainingSeconds(installId);
+      session = x.makeSession({ sessionId: this.id, send: msg => this.send(msg), sendAudio: pcm => this.sendAudio(pcm), dailyRemainingS });
       session.ended.then(({ code, reason }) => this.closeSocket(code, reason), () => this.closeSocket(1011, "internal error"));
     } catch (err) {
       this.log("session_failed", { code: errorCode(err) });
@@ -203,9 +237,6 @@ class Conn {
 
     // Rule 5: the first text frame must come within HELLO_TIMEOUT_MS.
     this.helloTimer = setTimeout(() => { this.log("no_hello", {}); this.end(4400, "no hello"); }, cfg.helloTimeoutMs);
-    // Rule 8: what is left of today's minutes ends the session if it comes before SESSION_MAX_S.
-    const remaining = x.limiter.remainingSeconds(installId);
-    this.limitTimer = remaining < cfg.sessionMaxS ? setTimeout(() => this.dailyLimit(), remaining * 1000) : undefined;
     // Rule 9: a ping every interval; no pong since the last one means the connection is gone.
     this.pingTimer = setInterval(() => this.ping(), x.pingIntervalMs);
     this.log("open", {});
@@ -293,13 +324,6 @@ class Conn {
 
   // ---------------------------------------------------------------- limits, liveness, end
 
-  /** Rule 8: the fatal error, close 4429, and the session closes. */
-  private dailyLimit(): void {
-    this.log("limit", { code: "daily" });
-    this.send(errorMsg("limit_reached", true));
-    this.end(4429, "limit reached");
-  }
-
   private ping(): void {
     if (!this.alive) { this.log("no_pong", {}); this.ws.terminate(); return; }
     this.alive = false;
@@ -315,9 +339,8 @@ class Conn {
   private closeSocket(code: number, reason: string): void {
     if (this.closingSocket) return;
     this.closingSocket = true;
-    // The session is ending already: neither the hello nor the daily limit may end it again.
+    // The session is ending already: the hello timeout may not end it again.
     clearTimeout(this.helloTimer);
-    clearTimeout(this.limitTimer);
     if (this.ws.readyState === WebSocket.OPEN) this.ws.close(code, reason);
   }
 
@@ -329,7 +352,6 @@ class Conn {
 
   private onClose(code: number): void {
     clearTimeout(this.helloTimer);
-    clearTimeout(this.limitTimer);
     clearInterval(this.pingTimer);
     this.closingSocket = true;
     this.closeSession();
@@ -339,11 +361,16 @@ class Conn {
     void this.sessionClosed!.then(() => this.resolveFinished());
   }
 
-  /** Rule 7: the session's seconds go to the limiter exactly once, at replace (R33) or at close. */
+  /**
+   * Rule 7: the session's seconds go to the limiter exactly once, at replace (R33) or at close.
+   * M-f: the time the session spent paused does not count. Accounting follows the session's close,
+   * so its pause is already frozen.
+   */
   private account(): void {
     if (this.accounted) return;
     this.accounted = true;
-    this.x.limiter.close(this.installId, Math.ceil((this.x.now() - this.openedAt) / 1000));
+    const paused = this.session?.pausedMs() ?? 0;
+    this.x.limiter.close(this.installId, Math.ceil(Math.max(0, this.x.now() - this.openedAt - paused) / 1000));
   }
 
   private log(event: string, fields: Record<string, string | number | boolean>): void {

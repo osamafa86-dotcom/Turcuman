@@ -315,6 +315,10 @@ class FrameChunker(private val frameBytes: Int = 1280) { fun push(bytes: ByteArr
 @Test fun `timing goes to onTiming and leaves the state unchanged`() { /* … */ }
 @Test fun `after reconnect the back-off starts again from 500 ms`() { /* … */ }
 @Test fun `close codes 4400, 4401, 4409 and 4429 end in offline with no retry`() { /* advance 60 s, no new transport */ }
+@Test fun `close code 4408 reconnects at once (delay 0) and archives the screen`() {
+    /* u1 final; close 4408 → a new transport with no virtual time passing, a hello on it; ids ["1/u1"] */ }
+@Test fun `a close event from a socket the client already abandoned is ignored`() {
+    /* the client gives up on transport A and opens B; after B's ready, A reports close 4409 → still online, no Stop, no retry */ }
 @Test fun `binary frames become AudioEvent Chunk for the id of the last audio start`() { /* Start(u1), Chunk(u1), End(u1) */ }
 @Test fun `revised for the playing id emits Stop`() { /* … */ }
 @Test fun `send returns false and sendAudio is ignored while offline`() { /* … */ }

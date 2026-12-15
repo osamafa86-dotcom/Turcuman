@@ -108,8 +108,10 @@ Utterance ids are `u1`, `u2`, … in order of first appearance.
 
 Error codes: `unauthorized`, `unsupported_pair`, `bad_message`, `limit_reached`, `stt_unavailable`,
 `translation_failed`, `translation_declined`, `tts_failed`, `internal`.
-Close codes: 4400 bad or missing `hello`, 4401 unauthorized, 4409 replaced by a newer connection of the same install,
-4429 limit reached, 1011 internal / STT unavailable.
+Close codes: 4400 bad or missing `hello`, 4401 unauthorized, 4408 session over (time limit or idle; reconnect),
+4409 replaced by a newer connection of the same install, 4429 limit reached, 1011 internal / STT unavailable.
+A bad token (4401) and a used-up day (4429) arrive as close codes after the upgrade, each after its fatal `error`; a
+wrong path (404), a missing or malformed `X-Install-Id` (400) and a request that is not an upgrade keep their HTTP status.
 Clients ignore unknown message types and unknown fields.
 
 ### Example (fixture `fix-a-word`)
@@ -219,8 +221,11 @@ recogniser, `state{paused}`. Resume → `state{idle}`; the recogniser reopens on
 before anything else in the queue.
 
 **Limits.** One session per install id at a time, enforced by replacing the older connection: it is closed with 4409.
-A session ends after 1800 s, or after 120 s without audio while not paused, with `limit_reached`. 120 minutes per
-install id per day. The engine stores nothing and never logs transcript text or audio.
+A session ends after 1800 s, or after 120 s without audio while not paused, with close 4408 and no `error`. Each
+install id has 120 minutes a day; paused time does not count. When they run out, at connect or mid-session, the engine
+sends `error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes first)
+does not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more, then
+closes. The engine stores nothing and never logs transcript text or audio.
 
 ## 5. Client behaviour (shared by Android and iOS)
 
@@ -304,9 +309,11 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 
 ### Connection
 
-Reconnect with delays 0.5, 1, 2, 4, 8, 8 … seconds, each ±20 % jitter; send `hello` again. After close code 4400,
-4401, 4409 or 4429 (bad `hello`, unauthorized, replaced by a newer connection, limit reached) the client does not
-reconnect and stays `offline`.
+Reconnect with delays 0.5, 1, 2, 4, 8, 8 … seconds, each ±20 % jitter; send `hello` again. After close code 4408
+(session over) the client reconnects at once, with no back-off, archiving the screen as on any drop. After close code
+4400, 4401, 4409 or 4429 (bad `hello`, unauthorized, replaced by a newer connection, limit reached) the client does not
+reconnect and stays `offline`. A close event from a socket the client has already abandoned (replaced by its own
+reconnect) is ignored.
 
 A new session numbers its utterances from `u1` again, so when the socket drops the client **archives** what is on
 screen before it reconnects: an utterance that is not `final` is removed; every other utterance keeps its texts and

@@ -26,6 +26,7 @@ interface HarnessOpts {
   tts?: Tts;
   alternatives?: AlternativesProvider;
   failConnect?: number;
+  dailyRemainingS?: number;
 }
 
 const live: Harness[] = [];
@@ -44,6 +45,7 @@ class Harness {
   readonly invalid: string[] = [];
   readonly session: Session;
   private greeted = false;
+  private endedWith: { code: number; reason: string } | undefined;
 
   constructor(o: HarnessOpts = {}) {
     const stt = scriptedFactory({ failConnect: o.failConnect ?? 0 });
@@ -75,6 +77,7 @@ class Harness {
       config,
       now: o.now ?? (() => this.clock.t),
       sessionId: "s-test",
+      ...(o.dailyRemainingS !== undefined ? { dailyRemainingS: o.dailyRemainingS } : {}),
       send: msg => {
         try { encodeServerMsg(msg); } catch (e) { this.invalid.push(`${msg.type}: ${(e as Error).message}`); }
         if (msg.type === "audio.start") {
@@ -94,6 +97,7 @@ class Harness {
       },
       log: (event, fields) => { this.logs.push({ event, fields }); },
     });
+    void this.session.ended.then(e => { this.endedWith = e; });
     live.push(this);
   }
 
@@ -133,6 +137,8 @@ class Harness {
   }
 
   types(): (string | undefined)[] { return this.out.map(o => (o.binary ? "binary" : o.type)); }
+  /** Whether `ended` has resolved. */
+  done(): boolean { return this.endedWith !== undefined; }
   ofId(id: string): (string | undefined)[] {
     return this.out.filter(o => o.id === id || o.binaryOf === id).map(o => (o.binary ? "binary" : o.type));
   }
@@ -895,57 +901,142 @@ describe("Session", () => {
     expect(x.stt.streams[0]!.keepAlives).toBe(2);
   });
 
-  test("idle 120 s and total 1800 s end the session with limit_reached and close 4429", async () => {
+  test("R42: IDLE_S without audio ends the session with 4408 and no error; audio restarts the idle clock", async () => {
     vi.useFakeTimers();
     const a = harness({ now: () => Date.now() });
     await a.hello();
     await vi.advanceTimersByTimeAsync(100_000);
     a.session.audio(frame()); // audio restarts the idle clock
     await vi.advanceTimersByTimeAsync(119_000);
-    expect(a.out.some(o => o.type === "error")).toBe(false);
+    const n = a.out.length;
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(a.out.at(-1)).toEqual({ type: "error", code: "limit_reached", message: "limit reached", fatal: true });
-    expect(await a.session.ended).toEqual({ code: 4429, reason: "limit reached" });
+    expect(await a.session.ended).toEqual({ code: 4408, reason: "session over" });
+    expect(a.out).toHaveLength(n); // no error before a 4408
+    expect(a.out.some(o => o.type === "error")).toBe(false);
+    expect(a.stt.streams.every(s => s.closed)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
+  test("R42: SESSION_MAX_S reached while idle ends the session at once with 4408 and no error", async () => {
+    vi.useFakeTimers();
     const b = harness({ now: () => Date.now() });
     await b.hello();
     for (let i = 0; i < 29; i++) { b.session.audio(frame()); await vi.advanceTimersByTimeAsync(60_000); }
     b.session.audio(frame());
     await vi.advanceTimersByTimeAsync(59_000);
-    expect(b.out.some(o => o.type === "error")).toBe(false);
+    expect(b.done()).toBe(false);
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(b.out.at(-1)).toEqual({ type: "error", code: "limit_reached", message: "limit reached", fatal: true });
-    expect(await b.session.ended).toEqual({ code: 4429, reason: "limit reached" });
+    expect(await b.session.ended).toEqual({ code: 4408, reason: "session over" });
+    expect(b.out.some(o => o.type === "error")).toBe(false);
     expect(b.stt.streams.every(s => s.closed)).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  test("R34: a pause stops the idle clock and resume restarts it; SESSION_MAX_S still runs while paused", async () => {
+  test("R42: SESSION_MAX_S reached while hearing waits for the utterance to be translated and voiced, then 4408", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    await x.hello();
+    for (let i = 0; i < 29; i++) { x.session.audio(frame()); await vi.advanceTimersByTimeAsync(60_000); }
+    x.session.audio(frame()); await vi.advanceTimersByTimeAsync(59_000);
+    x.partial("مرحبا يا", "ar"); // someone is speaking when the session's time is up
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(x.done()).toBe(false);
+    expect(x.out.at(-1)).toEqual({ type: "partial", id: "u1", who: "me", lang: "ar", text: "مرحبا يا" });
+    x.session.audio(frame());
+    x.current()!.emit([...finalTokens("مرحبا يا صديقي", "ar"), END]);
+    await x.settle();
+    // translated and voiced, then idle, then the end: the sentence is not cut
+    expect(x.ofId("u1").filter(t => t !== "binary")).toEqual(["partial", "final", "delta", "delta", "translated", "audio.start", "audio.end", "timing"]);
+    expect(x.out.at(-1)).toEqual({ type: "state", phase: "idle" });
+    expect(await x.session.ended).toEqual({ code: 4408, reason: "session over" });
+    expect(x.out.some(o => o.type === "error")).toBe(false);
+  });
+
+  test("R42: a session whose time is up and that never goes quiet ends 30 s later", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    await x.hello();
+    for (let i = 0; i < 29; i++) { x.session.audio(frame()); await vi.advanceTimersByTimeAsync(60_000); }
+    x.session.audio(frame()); await vi.advanceTimersByTimeAsync(59_000);
+    x.partial("مرحبا", "ar");
+    await vi.advanceTimersByTimeAsync(1_000); // the cap is reached here, while hearing
+    for (let i = 0; i < 29; i++) { x.session.audio(frame()); await vi.advanceTimersByTimeAsync(1_000); }
+    expect(x.done()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await x.session.ended).toEqual({ code: 4408, reason: "session over" });
+    expect(x.out.some(o => o.type === "error")).toBe(false);
+  });
+
+  test("R42: the daily remainder ends the session with error limit_reached and 4429, waiting for quiet like any time cap", async () => {
     vi.useFakeTimers();
     const limit = { type: "error", code: "limit_reached", message: "limit reached", fatal: true };
+    const a = harness({ now: () => Date.now(), dailyRemainingS: 90 });
+    await a.hello();
+    a.session.audio(frame()); await vi.advanceTimersByTimeAsync(89_000);
+    expect(a.done()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(a.out.at(-1)).toEqual(limit);
+    expect(await a.session.ended).toEqual({ code: 4429, reason: "limit reached" });
+
+    // while hearing it waits; paused time does not count against the day (M-f)
+    const b = harness({ now: () => Date.now(), dailyRemainingS: 90 });
+    await b.hello();
+    await b.session.handle({ type: "pause" });
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(b.done()).toBe(false);
+    await b.session.handle({ type: "resume" });
+    b.session.audio(frame()); await b.settle();
+    await vi.advanceTimersByTimeAsync(80_000);
+    b.partial("مرحبا", "ar");
+    b.session.audio(frame());
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(b.done()).toBe(false); // over its 90 s, but someone is speaking
+    b.current()!.emit([...finalTokens("مرحبا يا صديقي", "ar"), END]);
+    await b.settle();
+    expect(b.out.slice(-2)).toEqual([{ type: "state", phase: "idle" }, limit]);
+    expect(await b.session.ended).toEqual({ code: 4429, reason: "limit reached" });
+  });
+
+  test("R34 + R42: a pause stops the idle clock and resume restarts it; SESSION_MAX_S still runs while paused", async () => {
+    vi.useFakeTimers();
     const a = harness({ now: () => Date.now() });
     await a.hello();
     await vi.advanceTimersByTimeAsync(60_000); // 60 s without audio before the pause
     await a.session.handle({ type: "pause" });
     await vi.advanceTimersByTimeAsync(300_000); // a pause far longer than IDLE_S
-    expect(a.out.some(o => o.type === "error")).toBe(false);
+    expect(a.done()).toBe(false);
     await a.session.handle({ type: "resume" });
     expect(a.out.at(-1)).toEqual({ type: "state", phase: "idle" });
     await vi.advanceTimersByTimeAsync(119_000); // the clock starts again at resume: the 60 s before do not count
-    expect(a.out.some(o => o.type === "error")).toBe(false);
+    expect(a.done()).toBe(false);
     await vi.advanceTimersByTimeAsync(1_000); // IDLE_S of silence after resume
-    expect(a.out.at(-1)).toEqual(limit);
-    expect(await a.session.ended).toEqual({ code: 4429, reason: "limit reached" });
+    expect(await a.session.ended).toEqual({ code: 4408, reason: "session over" });
+    expect(a.out.some(o => o.type === "error")).toBe(false);
 
     const b = harness({ now: () => Date.now() });
     await b.hello();
     await b.session.handle({ type: "pause" });
     await vi.advanceTimersByTimeAsync(1_799_000);
+    expect(b.done()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000); // paused is quiet: the end comes at once
+    expect(await b.session.ended).toEqual({ code: 4408, reason: "session over" });
     expect(b.out.some(o => o.type === "error")).toBe(false);
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(b.out.at(-1)).toEqual(limit);
-    expect(await b.session.ended).toEqual({ code: 4429, reason: "limit reached" });
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("M-f: pausedMs counts the time spent paused, also a pause still running at the end", async () => {
+    await h.hello();
+    expect(h.session.pausedMs()).toBe(0);
+    await h.session.handle({ type: "pause" });
+    h.clock.t += 60_000;
+    expect(h.session.pausedMs()).toBe(60_000);
+    await h.session.handle({ type: "resume" });
+    h.clock.t += 40_000;
+    await h.session.handle({ type: "pause" });
+    h.clock.t += 5_000;
+    await h.session.close();
+    h.clock.t += 9_000; // after the end, nothing more counts
+    expect(h.session.pausedMs()).toBe(65_000);
   });
 
   test("logs never contain utterance text", async () => {

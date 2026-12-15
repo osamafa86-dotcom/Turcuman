@@ -29,6 +29,7 @@ function config(over: Record<string, string> = {}): Config {
   });
 }
 
+/** `now` is the clock of the server and of every session; without it the sessions read a fixed clock. */
 interface RigOpts { config?: Config; limiter?: UsageLimiter; now?: () => number; pingIntervalMs?: number }
 
 interface Rig {
@@ -75,7 +76,8 @@ async function start(o: RigOpts = {}): Promise<Rig> {
     makeSession: deps => {
       const s = new Session({
         stt: stt.factory, translator: new ScriptedTranslator(translations), alternatives: new ScriptedAlternatives(alternatives),
-        tts: rig.tts, config: cfg, now: () => clock.t, sessionId: "s-test", log: () => {},
+        tts: rig.tts, config: cfg, now: o.now ?? (() => clock.t), sessionId: "s-test", log: () => {},
+        ...(deps.dailyRemainingS !== undefined ? { dailyRemainingS: deps.dailyRemainingS } : {}),
         send: msg => { rig.sent++; deps.send(msg); },
         sendAudio: pcm => { rig.sent++; deps.sendAudio(pcm); },
       });
@@ -150,6 +152,16 @@ async function greet(rig: Rig, headers?: Record<string, string>): Promise<Client
 const status = (rig: Rig, path: string, headers: Record<string, string> = {}): Promise<number> =>
   new Client(`${rig.ws}${path}`, headers).status;
 
+/** R41: an upgrade that is accepted, answered with one error and closed; resolves with the close and what came before it. */
+async function turnedAway(rig: Rig, path: string, headers: Record<string, string> = {}): Promise<{ code: number; reason: string; msgs: Rec[] }> {
+  const c = new Client(`${rig.ws}${path}`, headers);
+  expect(await c.status).toBe(101);
+  const { code, reason } = await c.closed;
+  return { code, reason, msgs: c.msgs };
+}
+const UNAUTHORIZED = { code: 4401, reason: "unauthorized", msgs: [{ type: "error", code: "unauthorized", message: "unauthorized", fatal: true }] };
+const LIMIT = { code: 4429, reason: "limit reached", msgs: [{ type: "error", code: "limit_reached", message: "limit reached", fatal: true }] };
+
 async function waitFor(cond: () => boolean, label: string, ms = 3000): Promise<void> {
   const end = Date.now() + ms;
   while (!cond()) {
@@ -190,12 +202,18 @@ describe("server", () => {
     expect(await (await fetch(`${rig.http}/healthz`)).json()).toEqual({ ok: true });
   });
 
-  test("upgrade is refused without the app token (401), without a valid install id (400), on other paths (404)", async () => {
+  test("R41: without the app token the upgrade is accepted, then error unauthorized and close 4401; no session is made", async () => {
     const rig = await start();
-    expect(await status(rig, "/v1/session", { "X-Install-Id": INSTALL })).toBe(401);
-    expect(await status(rig, "/v1/session", auth(INSTALL, "wrong-token"))).toBe(401);
-    expect(await status(rig, "/v1/session", auth(INSTALL, `${TOKEN}x`))).toBe(401);
-    expect(await status(rig, "/v1/session", { Authorization: TOKEN, "X-Install-Id": INSTALL })).toBe(401); // no Bearer
+    expect(await turnedAway(rig, "/v1/session", { "X-Install-Id": INSTALL })).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(rig, "/v1/session", auth(INSTALL, "wrong-token"))).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(rig, "/v1/session", auth(INSTALL, `${TOKEN}x`))).toEqual(UNAUTHORIZED);
+    expect(await turnedAway(rig, "/v1/session", { Authorization: TOKEN, "X-Install-Id": INSTALL })).toEqual(UNAUTHORIZED); // no Bearer
+    expect(rig.sessions).toHaveLength(0);
+    expect(rig.logs.filter(l => l.event === "refused")).toEqual(Array.from({ length: 4 }, () => ({ event: "refused", fields: { close: 4401, code: "unauthorized" } })));
+  });
+
+  test("an install id that is missing or malformed (400), another path (404) keep their HTTP status", async () => {
+    const rig = await start();
     expect(await status(rig, "/v1/session", { Authorization: `Bearer ${TOKEN}` })).toBe(400);
     expect(await status(rig, "/v1/session", auth("not-a-uuid"))).toBe(400);
     expect(await status(rig, "/v1/session", auth("0b7c8a3e-5d2f-1c1a-9e6b-2f4d8c1a7e30"))).toBe(400); // version 1, not 4
@@ -204,35 +222,39 @@ describe("server", () => {
     expect(await status(rig, "/v1/session", auth())).toBe(101);
   });
 
-  test("rejections are checked in the order 404, 401, 400, 429; nothing reaches the limiter before auth passes", async () => {
+  test("rejections are checked in the order 404, 400, 4401, then the limiter; nothing reaches the limiter before the token passes", async () => {
     const limiter = new UsageLimiter({ dailyMinutes: 120, now: Date.now });
     const tryOpen = vi.spyOn(limiter, "tryOpen");
     const rig = await start({ limiter });
     expect(await status(rig, "/elsewhere", { "X-Install-Id": "bad" })).toBe(404);
-    expect(await status(rig, "/v1/session", { "X-Install-Id": "bad" })).toBe(401);
-    expect(await status(rig, "/v1/session", { Authorization: `Bearer ${TOKEN}`, "X-Install-Id": "bad" })).toBe(400);
+    expect(await status(rig, "/v1/session", { "X-Install-Id": "bad" })).toBe(400);
+    expect(await turnedAway(rig, "/v1/session", { "X-Install-Id": INSTALL })).toEqual(UNAUTHORIZED);
     expect(tryOpen).not.toHaveBeenCalled();
-    limiter.tryOpen(INSTALL); // busy from now on
+    limiter.tryOpen(OTHER);
+    limiter.close(OTHER, 7200); // OTHER has used up today
     tryOpen.mockClear();
-    expect(await status(rig, "/v1/session", auth(INSTALL, "wrong"))).toBe(401);
+    expect(await turnedAway(rig, "/v1/session", auth(OTHER, "wrong"))).toEqual(UNAUTHORIZED);
     expect(tryOpen).not.toHaveBeenCalled();
-    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(await turnedAway(rig, "/v1/session", auth(OTHER))).toEqual(LIMIT);
     expect(tryOpen).toHaveBeenCalledTimes(1);
+    limiter.tryOpen(INSTALL); // busy, which a replace never leaves (a safety net): plain HTTP 429
+    expect(await status(rig, "/v1/session", auth())).toBe(429);
   });
 
   test("the ?token&install query works only when DEV_PAGE=1, and headers win over it", async () => {
     const query = `/v1/session?token=${TOKEN}&install=${INSTALL}`;
     const off = await start();
-    expect(await status(off, query)).toBe(401);
+    expect(await status(off, query)).toBe(400); // the install id in the query is not read either
+    expect(await turnedAway(off, `/v1/session?token=${TOKEN}`, { "X-Install-Id": INSTALL })).toEqual(UNAUTHORIZED);
 
     const on = await start({ config: config({ DEV_PAGE: "1" }) });
     const c = new Client(`${on.ws}${query}`);
     expect(await c.status).toBe(101);
     c.ws.terminate();
     await waitFor(() => on.closes.length === 1 && on.closes[0]!.mock.calls.length === 1, "first session closed");
-    expect(await status(on, `/v1/session?token=wrong&install=${INSTALL}`)).toBe(401);
+    expect(await turnedAway(on, `/v1/session?token=wrong&install=${INSTALL}`)).toEqual(UNAUTHORIZED);
     expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`)).toBe(400);
-    expect(await status(on, query, { Authorization: "Bearer wrong" })).toBe(401); // the header wins
+    expect(await turnedAway(on, query, { Authorization: "Bearer wrong" })).toEqual(UNAUTHORIZED); // the header wins
     expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`, { "X-Install-Id": OTHER })).toBe(101);
   });
 
@@ -282,16 +304,18 @@ describe("server", () => {
     expect(rig.logs.filter(l => l.event === "refused")).toEqual([]);
   });
 
-  test("a client that exceeded its daily minutes is refused with 429", async () => {
+  test("R41: a client that used up its daily minutes is accepted, then error limit_reached and close 4429", async () => {
     const limiter = new UsageLimiter({ dailyMinutes: 120, now: Date.now });
     limiter.tryOpen(INSTALL);
     limiter.close(INSTALL, 120 * 60);
     const rig = await start({ limiter });
-    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(await turnedAway(rig, "/v1/session", auth())).toEqual(LIMIT);
+    expect(rig.sessions).toHaveLength(0);
+    expect(limiter.tryOpen(INSTALL)).toBe("exhausted"); // nothing was opened for it
     expect(await status(rig, "/v1/session", auth(OTHER))).toBe(101);
   });
 
-  test("a replace still ends in 429 exhausted when the replaced session itself used up the day", async () => {
+  test("a replace still ends in 4429 when the replaced session itself used up the day", async () => {
     // Server's choice (R33): the old connection is replaced and accounted first, then the limiter decides.
     const clock = { t: 5_000_000 };
     const limiter = new UsageLimiter({ dailyMinutes: 0.1, now: () => clock.t }); // 6 s a day
@@ -299,32 +323,58 @@ describe("server", () => {
     const rig = await start({ limiter, now: () => clock.t });
     const first = await greet(rig);
     clock.t += 6_000;
-    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(await turnedAway(rig, "/v1/session", auth())).toEqual(LIMIT);
     expect(await first.closed).toEqual({ code: 4409, reason: "replaced" });
     expect(tryOpen.mock.results.map(r => r.value)).toEqual(["ok", "exhausted"]);
-    expect(rig.logs.filter(l => l.event === "refused")).toEqual([{ event: "refused", fields: { status: 429, code: "exhausted" } }]);
+    expect(rig.logs.filter(l => l.event === "refused")).toEqual([{ event: "refused", fields: { close: 4429, code: "limit_reached" } }]);
   });
 
   test("the daily limit ends a session mid-way: error limit_reached, close 4429, session closed once", async () => {
-    // 0.005 minutes = 300 ms left today, well under SESSION_MAX_S, so the server arms a timer for it.
-    const limiter = new UsageLimiter({ dailyMinutes: 0.005, now: Date.now });
+    // One clock for the server, the limiter and the session: 60 s are left today, and the test moves
+    // the clock past them; the session notices at its next once-a-second check.
+    const clock = { t: Date.UTC(2026, 11, 15, 12) };
+    const limiter = new UsageLimiter({ dailyMinutes: 1, now: () => clock.t });
+    limiter.tryOpen(INSTALL);
+    limiter.close(INSTALL, 0);
     const release = vi.spyOn(limiter, "close");
-    const rig = await start({ limiter });
+    const rig = await start({ limiter, now: () => clock.t });
     const c = await greet(rig);
+    clock.t += 30_000;
+    c.ws.send(frame()); // not idle
+    await waitFor(() => rig.stt.streams.length === 1, "the recogniser to open");
+    clock.t += 30_000;
     expect(await c.closed).toEqual({ code: 4429, reason: "limit reached" });
     expect(c.msgs.at(-1)).toEqual({ type: "error", code: "limit_reached", message: "limit reached", fatal: true });
     await waitFor(() => release.mock.calls.length === 1, "the limiter to be told");
     expect(rig.closes[0]).toHaveBeenCalledTimes(1);
-    expect(release).toHaveBeenCalledWith(INSTALL, 1);
+    expect(release).toHaveBeenCalledWith(INSTALL, 60);
     expect(limiter.tryOpen(INSTALL)).toBe("exhausted");
+  });
+
+  test("M-f: the daily minutes are charged without the time spent paused", async () => {
+    const clock = { t: Date.UTC(2026, 11, 15, 12) };
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: () => clock.t });
+    const release = vi.spyOn(limiter, "close");
+    const rig = await start({ limiter, now: () => clock.t });
+    const c = await greet(rig);
+    c.send({ type: "pause" });
+    await waitFor(() => c.msgs.some(m => m.type === "state" && m.phase === "paused"), "state paused");
+    clock.t += 60_000;
+    c.send({ type: "resume" });
+    await waitFor(() => c.msgs.filter(m => m.type === "state" && m.phase === "idle").length === 2, "state idle again");
+    clock.t += 40_000;
+    c.ws.close();
+    await waitFor(() => release.mock.calls.length === 1, "the limiter to be told");
+    expect(release).toHaveBeenCalledWith(INSTALL, 40); // 100 s, 60 of them paused
+    expect(limiter.remainingSeconds(INSTALL)).toBe(7200 - 40);
   });
 
   test("no hello within 5 s → close 4400; binary before hello → close 4400; bad JSON after hello → error bad_message, not fatal", async () => {
     const quick = await start({ config: config({ HELLO_TIMEOUT_MS: "100" }) });
+    const t0 = Date.now(); // before the upgrade, so the server's timer cannot have started earlier
     const silent = await connect(quick);
-    const t0 = Date.now();
     expect(await silent.closed).toEqual({ code: 4400, reason: "no hello" });
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(90);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(95); // a timer never fires early; 5 ms for clock rounding
     expect(silent.msgs).toEqual([]);
 
     const rig = await start();
@@ -451,13 +501,26 @@ describe("server", () => {
   });
 
   test("a client that stops answering pings is terminated; one that answers stays", async () => {
-    const rig = await start({ pingIntervalMs: 40 });
+    // 250 ms between pings: a pong late by that much on a loaded machine is not a real risk.
+    const rig = await start({ pingIntervalMs: 250 });
     const deaf = await connect(rig, auth(), { autoPong: false });
     const fine = await connect(rig, auth(OTHER));
+    let pings = 0;
+    fine.ws.on("ping", () => { pings++; });
     expect((await deaf.closed).code).toBe(1006);
     await waitFor(() => rig.closes[0]!.mock.calls.length === 1, "the deaf client's session to close");
-    await new Promise(r => setTimeout(r, 150));
+    await waitFor(() => pings >= 4, "four pings to the client that answers", 5000);
     expect(fine.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  test("an error on the HTTP server (an accept failure) is logged and changes nothing else", async () => {
+    const rig = await start();
+    const c = await greet(rig);
+    expect(() => rig.server.http.emit("error", Object.assign(new Error("too many open files"), { code: "EMFILE" }))).not.toThrow();
+    expect(rig.logs.at(-1)).toEqual({ event: "server_error", fields: { code: "EMFILE" } });
+    c.send({ type: "pause" });
+    await waitFor(() => c.msgs.some(m => m.type === "state" && m.phase === "paused"), "the session still answering");
+    expect(await (await fetch(`${rig.http}/healthz`)).json()).toEqual({ ok: true });
   });
 
   test("close() says going away to every live socket, closes each session once and stops listening", async () => {
