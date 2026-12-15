@@ -139,8 +139,24 @@ describe("Segmenter", () => {
     expect(b.push([end()])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
     const c = seg();
     c.push([tok("Merhaba", "tr", false)]);
-    c.push([]);
-    expect(c.push([end()])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
+    expect(c.push([tok("Merhaba", "tr")])).toEqual([]); // the same text, now final: no new partial
+    expect(c.push([end()])).toMatchObject([{ kind: "final", id: "u1", text: "Merhaba" }]);
+  });
+
+  test("R39: a withdrawn hypothesis (no finals, then an empty list) closes the utterance as noise", () => {
+    const s = seg();
+    expect(s.push([tok("hmm", "tr", false)])).toEqual([{ kind: "partial", id: "u1", who: "guest", lang: "tr", text: "hmm" }]);
+    expect(s.push([])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
+    expect(s.push([end()])).toEqual([]); // nothing left open
+    expect(s.push([tok("Evet", "tr", false)])).toMatchObject([{ kind: "partial", id: "u2" }]);
+    expect(s.push([tok(" ", "tr", false)])).toEqual([{ kind: "dropped", id: "u2", reason: "noise" }]); // blank text is empty too
+  });
+
+  test("R39: an empty list leaves an utterance that already has final tokens open", () => {
+    const s = seg();
+    expect(s.push([tok("Merhaba", "tr"), tok(" arkadaşım", "tr")])).toMatchObject([{ kind: "partial", id: "u1", text: "Merhaba arkadaşım" }]);
+    expect(s.push([])).toEqual([]);
+    expect(s.push([end()])).toMatchObject([{ kind: "final", id: "u1", text: "Merhaba arkadaşım" }]);
   });
 
   test("a force-cut remainder keeps its parent's forced speaker", () => {

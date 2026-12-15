@@ -12,6 +12,7 @@ interface Open { id: string; finals: Tok[]; forced: Who | null; lastKey: string 
 
 const SENTENCE_END = /[.?!؟…]$/u;
 const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
+const textOf = (toks: Tok[]): string => toks.map(t => t.text).join("").trim();
 
 export class Segmenter {
   private open: Open | null = null;
@@ -61,8 +62,13 @@ export class Segmenter {
       }
     }
 
-    if (!this.open && this.tail.length > 0) this.openNew([]);
-    if (this.open) {
+    const heard = textOf(this.tail) !== "";
+    if (!this.open && heard) this.openNew([]);
+    if (this.open && this.open.finals.length === 0 && !heard) {
+      // R39: no final tokens and the non-final text is gone: the recogniser withdrew its hypothesis.
+      events.push({ kind: "dropped", id: this.open.id, reason: "noise" });
+      this.open = null;
+    } else if (this.open) {
       const partial = this.partial(this.open);
       if (partial) events.push(partial);
     }
@@ -106,7 +112,7 @@ export class Segmenter {
     const rest = open.finals.slice(at);
     const ev = this.close(open, head, []);
     this.open = null;
-    if (rest.length > 0 || this.tail.length > 0) {
+    if (rest.length > 0 || textOf(this.tail) !== "") {
       this.openNew(rest);
       this.open!.forced = open.forced; // same speech: the remainder keeps its parent's speaker even if forceWho changed since
     }

@@ -458,6 +458,23 @@ describe("Session", () => {
     expect((await f.session.ended).code).toBe(1011);
   });
 
+  test("R39: a withdrawn hypothesis is dropped as noise and the phase goes back to idle; one with finals stays", async () => {
+    await h.hello(); h.session.audio(frame()); await h.settle();
+    h.partial("hmm", "tr");
+    expect(h.out.slice(-2)).toEqual([{ type: "state", phase: "hearing", who: "guest" }, { type: "partial", id: "u1", who: "guest", lang: "tr", text: "hmm" }]);
+    h.current()!.emit([]);
+    expect(h.out.slice(-2)).toEqual([{ type: "dropped", id: "u1", reason: "noise" }, { type: "state", phase: "idle" }]);
+    const n = h.out.length;
+    h.current()!.emit(finalTokens("Merhaba arkadaşım", "tr"));
+    h.current()!.emit([]);
+    expect(h.out.slice(n)).toEqual([
+      { type: "state", phase: "hearing", who: "guest" },
+      { type: "partial", id: "u2", who: "guest", lang: "tr", text: "Merhaba arkadaşım" },
+    ]);
+    h.current()!.emit([END]); await h.settle();
+    expect(h.ofId("u2")).toContain("translated");
+  });
+
   test("a drop closes the open utterance with what was heard; it is translated as usual", async () => {
     await h.hello(); h.session.audio(frame()); await h.settle();
     h.partial("مرحبا يا صديقي", "ar");

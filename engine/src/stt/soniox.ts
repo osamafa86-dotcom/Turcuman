@@ -100,7 +100,9 @@ class SonioxStream implements SttStream {
       return;
     }
     const tokens = msg["tokens"];
-    if (Array.isArray(tokens) && tokens.length > 0) this.tokensCb?.(tokens.map(mapToken));
+    // R39: an empty list is delivered too. Every response carries the whole current non-final
+    // hypothesis, so an empty one means the recogniser withdrew what it had heard.
+    if (Array.isArray(tokens)) this.tokensCb?.(tokens.map(mapToken));
     if (msg["finished"] === true) { this.finished = true; this.markFinished(); }
   }
 

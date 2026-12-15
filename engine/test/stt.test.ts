@@ -85,16 +85,17 @@ test("maps vendor tokens", async () => {
   expect(tokens[0]).toEqual([{ text: "مرحبا", isFinal: true, language: "ar", confidence: 0.91 }, { text: "", isFinal: true, endpoint: true }]);
 });
 
-test("maps <fin>, omits absent optional keys, ignores empty token arrays", async () => {
+test("maps <fin>, omits absent optional keys, delivers empty token arrays (R39), ignores frames without tokens", async () => {
   const s = await open(); const { tokens } = collect(s);
-  conn!.send(JSON.stringify({ tokens: [] }));
+  conn!.send(JSON.stringify({ tokens: [] })); // the hypothesis was withdrawn: the listener must hear it
   conn!.send(JSON.stringify({ final_audio_proc_ms: 5 }));
   conn!.send(Buffer.from([1, 2, 3]));
   conn!.send(JSON.stringify({ tokens: [{ text: "a" }, { text: "<fin>", is_final: true }] }));
-  await until(() => tokens.length === 1);
-  expect(tokens[0]).toEqual([{ text: "a", isFinal: false }, { text: "", isFinal: true, endpoint: true }]);
-  expect(Object.keys(tokens[0]![0]!)).toEqual(["text", "isFinal"]);
-  expect(tokens).toHaveLength(1);
+  await until(() => tokens.length === 2);
+  expect(tokens[0]).toEqual([]);
+  expect(tokens[1]).toEqual([{ text: "a", isFinal: false }, { text: "", isFinal: true, endpoint: true }]);
+  expect(Object.keys(tokens[1]![0]!)).toEqual(["text", "isFinal"]);
+  expect(tokens).toHaveLength(2);
 });
 
 test("audio is forwarded as binary; finalize, keepAlive and close send the control frames", async () => {
