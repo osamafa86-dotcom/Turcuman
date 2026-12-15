@@ -28,3 +28,7 @@ test("unknown fields are dropped, not rejected", () => {
 test("encode refuses marker characters", () => {
   expect(() => encodeServerMsg({ type: "delta", id: "u1", text: "a ⟦b⟧" })).toThrow();
 });
+test("ready carries a configurable session length", () => {
+  const msg = { type: "ready", v: 1, session: "s-1", maxSeconds: 600 } as const;
+  expect(serverMsgSchema.parse(JSON.parse(encodeServerMsg(msg)))).toEqual(msg);
+});

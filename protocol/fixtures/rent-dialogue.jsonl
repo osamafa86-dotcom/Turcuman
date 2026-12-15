@@ -30,11 +30,11 @@
 {"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
 {"dir":"s2c","msg":{"type":"partial","id":"u3","who":"me","lang":"ar","text":"ممكن"}}
 {"dir":"s2c","msg":{"type":"partial","id":"u3","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد"}}
-{"dir":"s2c","msg":{"type":"final","id":"u3","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد القصر؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"final","id":"u3","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد العصر؟","flags":[]}}
 {"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
-{"dir":"s2c","msg":{"type":"delta","id":"u3","text":"Bugün saraydan sonra "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u3","text":"Bugün ikindiden sonra "}}
 {"dir":"s2c","msg":{"type":"delta","id":"u3","text":"görebilir miyim?"}}
-{"dir":"s2c","msg":{"type":"translated","id":"u3","lang":"tr","text":"Bugün saraydan sonra görebilir miyim?","flags":[]}}
+{"dir":"s2c","msg":{"type":"translated","id":"u3","lang":"tr","text":"Bugün ikindiden sonra görebilir miyim?","flags":[]}}
 {"dir":"s2c","msg":{"type":"audio.start","id":"u3","sampleRate":24000}}
 {"dir":"s2c","binary":9600}
 {"dir":"s2c","binary":9600}

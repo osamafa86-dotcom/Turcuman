@@ -41,7 +41,7 @@ export const clientMsgSchema = z.discriminatedUnion("type", [
 ]);
 
 export const serverMsgSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("ready"), v: z.literal(1), session: z.string(), maxSeconds: z.literal(1800) }),
+  z.object({ type: z.literal("ready"), v: z.literal(1), session: z.string(), maxSeconds: z.number().int().positive() }),
   z.object({
     type: z.literal("state"),
     phase: z.enum(["idle", "hearing", "translating", "speaking", "paused"]),
