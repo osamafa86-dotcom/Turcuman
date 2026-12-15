@@ -42,8 +42,8 @@ const MARKER = /[⟦⟧]/;
 
 /**
  * What both Gemini stages send besides their own output settings: the thinking level from the
- * settings (never a thinking budget, which the lite models refuse), safety filters off, and the
- * abort signal. No sampling parameters, as for Claude.
+ * settings (never a thinking budget, which the lite models refuse), safety filters off, the abort
+ * signal and no automatic continuation. No sampling parameters, as for Claude.
  */
 function baseConfig(cfg: Config, systemInstruction: string, abortSignal: AbortSignal): GenerateContentConfig {
   return {
@@ -51,6 +51,9 @@ function baseConfig(cfg: Config, systemInstruction: string, abortSignal: AbortSi
     thinkingConfig: { thinkingLevel: THINKING_LEVELS[cfg.geminiThinkingLevel] },
     safetySettings: SAFETY_SETTINGS,
     abortSignal,
+    // R81: one request per call. Left on, the SDK would resend on a CONTINUATION finish reason,
+    // each time with its own timeout, retry and bill; here CONTINUATION is an ordinary failure.
+    automaticContinuation: false,
   };
 }
 

@@ -164,6 +164,7 @@ test("one streamed request with the system prompt, the mapped turns, the thinkin
       safetySettings: SAFETY_OFF,
       maxOutputTokens: 2048,
       abortSignal: expect.any(AbortSignal),
+      automaticContinuation: false,
     },
   });
   // toEqual above lists every key; these say why the absent ones matter.
@@ -275,6 +276,22 @@ test.each([FinishReason.MAX_TOKENS, FinishReason.OTHER, FinishReason.LANGUAGE, F
     expect(e).toBeInstanceOf(TranslationError);
     expect(e).toMatchObject({ code: "translation_failed" });
   });
+
+test("R81: the translator turns off automatic continuation, so one utterance is one request", async () => {
+  const client = fakeGemini({ chunks: [text("x", FinishReason.STOP)] });
+  await drain(new GeminiTranslator(client, cfg).translate(plain, new AbortController().signal));
+  expect(client.lastRequest?.config?.automaticContinuation).toBe(false);
+});
+
+test("R81: a last finish reason CONTINUATION after text → translation_failed, one request only", async () => {
+  const client = fakeGemini({ chunks: [text("Bugün "), text("ikindiden", FinishReason.CONTINUATION)] });
+  const out: string[] = [];
+  const e = await rejection(new GeminiTranslator(client, cfg).translate(plain, new AbortController().signal), out);
+  expect(out).toEqual(["Bugün ", "ikindiden"]);
+  expect(e).toBeInstanceOf(TranslationError);
+  expect(e).toMatchObject({ code: "translation_failed" });
+  expect(client.calls).toBe(1);
+});
 
 test("a stream that ends with no finish reason → translation_failed", async () => {
   const client = fakeGemini({ chunks: [text("Bugün "), text("ikindiden")] });
@@ -421,6 +438,7 @@ test("alternatives: one JSON request with the shared prompt, user text and schem
       responseMimeType: "application/json",
       responseJsonSchema: { type: "object", properties: { options: { type: "array", items: { type: "string" } } }, required: ["options"], additionalProperties: false },
       abortSignal: sig,
+      automaticContinuation: false,
     },
   });
   expect(client.lastRequest?.config?.responseJsonSchema).toBe(OPTIONS_SCHEMA);
@@ -445,6 +463,14 @@ test("alternatives: JSON split over two text parts is joined", async () => {
 test.each([FinishReason.MAX_TOKENS, FinishReason.SAFETY, FinishReason.OTHER])("alternatives: finish reason %s rejects", async (finishReason) => {
   const e = await failure(new GeminiAlternatives(fakeGemini({ chunks: [] }, json(["a", "b"], finishReason)), cfg).alternatives(heard, sig));
   expect(e.message).toBe(`alternatives stopped: ${finishReason}`);
+});
+
+test("R81: alternatives turn off automatic continuation; CONTINUATION rejects as a stop", async () => {
+  const client = fakeGemini({ chunks: [] }, json(["a", "b"], FinishReason.CONTINUATION));
+  const e = await failure(new GeminiAlternatives(client, cfg).alternatives(heard, sig));
+  expect(e.message).toBe("alternatives stopped: CONTINUATION");
+  expect(client.lastRequest?.config?.automaticContinuation).toBe(false);
+  expect(client.calls).toBe(1);
 });
 
 test("alternatives: no finish reason rejects", async () => {

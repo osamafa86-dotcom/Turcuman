@@ -496,4 +496,6 @@ Translation and word alternatives default to Gemini; Claude stays selectable wit
   a part with `thought: true` is not translation text; the last chunk carries `finishReason` and `usageMetadata`; a
   blocked prompt comes back with `promptFeedback.blockReason` and no candidates. Errors: 429 `RESOURCE_EXHAUSTED` (rate
   limit), 503 `UNAVAILABLE` (model overloaded), 400 `INVALID_ARGUMENT`, 404 `NOT_FOUND`. The SDK's `abortSignal` is
-  client-side only: an aborted request is still billed.
+  client-side only: an aborted request is still billed. The SDK's `automaticContinuation` (default on) resends a request
+  that ends with finish reason `CONTINUATION`, each time with its own timeout, retry and bill; the engine turns it off,
+  so one utterance is one request and `CONTINUATION` counts as a failure.
