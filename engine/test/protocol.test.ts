@@ -29,6 +29,11 @@ test("B5: a replay id matches ^r[\\w-]{1,32}$; anything else is a bad message", 
   for (const id of ["x1", "r", `r${"a".repeat(33)}`, "r 1", "r1\n", "rü"])
     expect(() => parseClientMsg(speak(id)), id).toThrow(ProtocolError);
 });
+test("R93: speak.text takes up to 2000 characters; 2001 is a bad message", () => {
+  const speak = (text: string) => JSON.stringify({ type: "speak", id: "r1", text, lang: "tr" });
+  expect(parseClientMsg(speak("ç".repeat(2000)))).toEqual({ type: "speak", id: "r1", text: "ç".repeat(2000), lang: "tr" });
+  expect(() => parseClientMsg(speak("ç".repeat(2001)))).toThrow(ProtocolError);
+});
 test("unknown fields are dropped, not rejected", () => {
   expect(parseClientMsg('{"type":"pause","extra":1}')).toEqual({ type: "pause" });
 });

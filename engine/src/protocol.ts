@@ -38,7 +38,7 @@ export const clientMsgSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("playback"), id, state: z.enum(["started", "ended"]) }),
   z.object({ type: z.literal("fix"), id, flag: index, replacement: z.string().min(1).max(200) }),
   z.object({ type: z.literal("keep"), id, flag: index }),
-  z.object({ type: z.literal("speak"), id: z.string().regex(REPLAY_ID), text: z.string().min(1).max(600), lang }),
+  z.object({ type: z.literal("speak"), id: z.string().regex(REPLAY_ID), text: z.string().min(1).max(2000), lang }),
   z.object({ type: z.literal("bye") }),
 ]);
 
