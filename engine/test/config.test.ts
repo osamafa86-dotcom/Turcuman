@@ -22,6 +22,7 @@ test("every default from the global constraints", () => {
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", anthropicApiKey: "b", elevenLabsApiKey: "c", appToken: "d", voiceCalmId: "e", voiceClearId: "f",
     port: 8080, devPage: false,
+    maxAudioRate: 1.5, audioBurstMs: 2000,
   });
 });
 
@@ -131,4 +132,24 @@ test("error messages never echo values", () => {
     expect(() => loadConfig(env)).toThrow();
     try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toMatch(/SECRET|98765/); }
   }
+});
+
+// R57: the abuse limits of Task 13 step 1 — default, override, range (errors name the variable).
+const RANGES = [
+  ["MAX_AUDIO_RATE", "maxAudioRate", 1, 4],
+  ["AUDIO_BURST_MS", "audioBurstMs", 200, 10000],
+] as const;
+
+test.each(RANGES)("R57: %s overrides %s within %d–%d and refuses values outside", (name, key, min, max) => {
+  expect(loadConfig({ ...SECRETS, [name]: String(min) })[key]).toBe(min);
+  expect(loadConfig({ ...SECRETS, [name]: String(max) })[key]).toBe(max);
+  for (const bad of [min - 1, max + 1]) {
+    expect(() => loadConfig({ ...SECRETS, [name]: String(bad) }), `${name}=${bad}`).toThrow(new RegExp(`^${name} must be from ${min} to ${max}$`));
+  }
+});
+
+test("R57: MAX_AUDIO_RATE may be fractional; the whole-number limits may not", () => {
+  expect(loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "2.25" }).maxAudioRate).toBe(2.25);
+  expect(() => loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "fast" })).toThrow(/^MAX_AUDIO_RATE /);
+  expect(() => loadConfig({ ...SECRETS, AUDIO_BURST_MS: "500.5" })).toThrow(/^AUDIO_BURST_MS must be an integer/);
 });

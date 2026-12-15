@@ -6,6 +6,7 @@ import type { Duplex } from "node:stream";
 import WebSocket, { WebSocketServer, type RawData } from "ws";
 import type { Config } from "./config.js";
 import { errorCode } from "./crash.js";
+import { InboundAudioRate } from "./limits/audio-rate.js";
 import { encodeServerMsg, parseClientMsg, type ClientMsg, type ServerMsg } from "./protocol.js";
 import { errorMsg, type ErrorCode } from "./session/errors.js";
 import type { UsageLimiter } from "./session/limits.js";
@@ -204,6 +205,7 @@ class Conn {
   private readonly id = `s-${randomUUID()}`;
   private readonly openedAt: number;
   private readonly session: Session | undefined;
+  private readonly audioRate: InboundAudioRate;
   private sawText = false;
   private closingSocket = false;
   private sessionClosed: Promise<void> | undefined;
@@ -218,6 +220,10 @@ class Conn {
   constructor(private readonly ws: WebSocket, private readonly installId: string, private readonly x: ConnContext) {
     const { cfg } = x;
     this.openedAt = x.now();
+    this.audioRate = new InboundAudioRate({
+      rate: cfg.maxAudioRate, burstMs: cfg.audioBurstMs, now: x.now,
+      report: ({ frames, bytes }) => this.log("audio_over_rate", { frames, bytes }),
+    });
     ws.on("error", err => this.log("socket_error", { code: errorCode(err) }));
     ws.on("close", code => this.onClose(code));
     ws.on("pong", () => { this.alive = true; });
@@ -276,6 +282,8 @@ class Conn {
         this.send(errorMsg("bad_message", false));
         return;
       }
+      // R52: above the rate the frame is dropped whole and the client is told nothing.
+      if (!this.audioRate.admit(buf.length)) return;
       session.audio(buf);
       return;
     }

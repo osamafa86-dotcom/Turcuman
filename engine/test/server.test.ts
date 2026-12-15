@@ -440,6 +440,33 @@ describe("server", () => {
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 
+  test("R52: audio faster than the rate is dropped whole, silently, after the size and odd-length checks", async () => {
+    // 1× real time with a 200 ms burst: the bucket holds one 6400-byte frame and refills 32 bytes a ms.
+    const clock = { t: 5_000_000 };
+    const rig = await start({ config: config({ MAX_AUDIO_RATE: "1", AUDIO_BURST_MS: "200" }), now: () => clock.t });
+    const c = await greet(rig);
+    const handled = rig.handled;
+    let audioIn = 0;
+    /** A text message after the frames: ws keeps order, so once it is handled every frame before it was seen. */
+    const marker = async (n: number): Promise<void> => {
+      c.send({ type: n % 2 === 1 ? "pause" : "resume" });
+      await waitFor(() => rig.handled === handled + n + audioIn, `message ${n} to reach the session`);
+    };
+    c.ws.send(Buffer.alloc(6400)); audioIn++;
+    c.ws.send(Buffer.alloc(6400)); // over the rate: dropped
+    c.ws.send(Buffer.alloc(1279)); // odd: still a bad_message, the rate is not asked
+    await marker(1);
+    expect(rig.logs.filter(l => l.event === "audio_over_rate")).toEqual([{ event: "audio_over_rate", fields: { session: expect.any(String), frames: 1, bytes: 6400 } }]);
+    expect(c.msgs.filter(m => m.type === "error")).toEqual([{ type: "error", code: "bad_message", message: "bad message", fatal: false }]);
+    clock.t += 100; // 3200 bytes back: a whole frame of 3200 passes, one more byte pair does not
+    c.ws.send(Buffer.alloc(3200)); audioIn++;
+    c.ws.send(Buffer.alloc(2));
+    await marker(2);
+    expect(rig.handled).toBe(handled + 2 + audioIn);
+    expect(rig.logs.filter(l => l.event === "audio_over_rate")).toHaveLength(1); // within 5 s of the last line
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
   test("end to end with fakes: fixture rent-dialogue over a real socket", async () => {
     const rig = await start();
     const fixture = loadFixture("rent-dialogue", rig.cfg.ttsMinChunk);

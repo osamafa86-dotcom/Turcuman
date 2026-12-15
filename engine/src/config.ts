@@ -35,6 +35,11 @@ export interface Config {
 
   port: number;
   devPage: boolean;
+
+  /** R52: inbound audio may run at most this many times real time (fractional allowed). */
+  maxAudioRate: number;
+  /** R52: how much audio above the rate a client may send at once, in ms of speech at the rate. */
+  audioBurstMs: number;
 }
 
 const SECRETS = ["SONIOX_API_KEY", "ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"] as const;
@@ -62,6 +67,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const ratio = (name: string, fallback: number): number => {
     const n = num(name, fallback);
     if (n < 0 || n > 1) throw new Error(`${name} must be between 0 and 1`);
+    return n;
+  };
+  /** A number in [min, max], fractions allowed. */
+  const range = (name: string, fallback: number, min: number, max: number): number => {
+    const n = num(name, fallback);
+    if (n < min || n > max) throw new Error(`${name} must be from ${min} to ${max}`);
     return n;
   };
   /** A whole number in [min, max]: counts, sizes, milliseconds and seconds (B9). */
@@ -116,5 +127,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 
     port: int("PORT", 8080, 1, 65535),
     devPage: env.DEV_PAGE === "1",
+
+    maxAudioRate: range("MAX_AUDIO_RATE", 1.5, 1, 4),
+    audioBurstMs: int("AUDIO_BURST_MS", 2000, 200, 10000),
   };
 }
