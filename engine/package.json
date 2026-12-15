@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/devpage.html', 'dist/devpage.html')\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

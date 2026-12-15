@@ -1,0 +1,439 @@
+import { once } from "node:events";
+import { connect as tcp } from "node:net";
+import WebSocket from "ws";
+import { afterEach, describe, expect, test, vi, type MockInstance } from "vitest";
+import { loadConfig, type Config } from "../src/config.js";
+import type { ClientMsg } from "../src/protocol.js";
+import { createServer } from "../src/server.js";
+import { UsageLimiter } from "../src/session/limits.js";
+import { Session } from "../src/session/session.js";
+import { scriptedFactory } from "../src/stt/fake.js";
+import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
+import { ScriptedTts } from "../src/tts/fake.js";
+import { frame, loadFixture, normalize, type Rec } from "./fixtures.js";
+
+// ---------------------------------------------------------------------------------------------
+// Rig: a real server on an ephemeral port, sessions built from the fakes, real `ws` clients.
+
+const TOKEN = "app-token-for-tests";
+const INSTALL = "0b7c8a3e-5d2f-4c1a-9e6b-2f4d8c1a7e30";
+const OTHER = "6f1e2d3c-4b5a-4987-a6b5-c4d3e2f1a0b9";
+const HELLO: ClientMsg = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
+const auth = (install = INSTALL, token = TOKEN): Record<string, string> => ({ Authorization: `Bearer ${token}`, "X-Install-Id": install });
+
+/** Dummy secrets: loadConfig insists on every one being set; nothing here talks to a vendor. */
+function config(over: Record<string, string> = {}): Config {
+  return loadConfig({
+    SONIOX_API_KEY: "test", ANTHROPIC_API_KEY: "test", ELEVENLABS_API_KEY: "test",
+    APP_TOKEN: TOKEN, VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear", ...over,
+  });
+}
+
+interface RigOpts { config?: Config; limiter?: UsageLimiter; now?: () => number; pingIntervalMs?: number }
+
+interface Rig {
+  http: string;
+  ws: string;
+  cfg: Config;
+  server: ReturnType<typeof createServer>;
+  limiter: UsageLimiter;
+  sessions: Session[];
+  /** One spy on `close` per session, in creation order. */
+  closes: MockInstance[];
+  stt: ReturnType<typeof scriptedFactory>;
+  translations: Record<string, (string | Error)[] | Error>;
+  alternatives: Record<string, string[]>;
+  tts: ScriptedTts;
+  /** Messages and binary frames the sessions handed to the server. */
+  sent: number;
+  /** Client messages and audio frames the server handed to the sessions. */
+  handled: number;
+}
+
+const rigs: Rig[] = [];
+const clients: Client[] = [];
+
+async function start(o: RigOpts = {}): Promise<Rig> {
+  const cfg = o.config ?? config();
+  const limiter = o.limiter ?? new UsageLimiter({ dailyMinutes: cfg.dailyMinutes, now: Date.now });
+  const stt = scriptedFactory();
+  const translations: Record<string, (string | Error)[] | Error> = {};
+  const alternatives: Record<string, string[]> = {};
+  const clock = { t: 1_000_000 };
+  const rig = {
+    cfg, limiter, stt, translations, alternatives, tts: new ScriptedTts(),
+    sessions: [] as Session[], closes: [] as MockInstance[], sent: 0, handled: 0,
+  } as Partial<Rig> as Rig;
+  rig.server = createServer({
+    config: cfg,
+    limiter,
+    ...(o.now !== undefined ? { now: o.now } : {}),
+    ...(o.pingIntervalMs !== undefined ? { pingIntervalMs: o.pingIntervalMs } : {}),
+    makeSession: deps => {
+      const s = new Session({
+        stt: stt.factory, translator: new ScriptedTranslator(translations), alternatives: new ScriptedAlternatives(alternatives),
+        tts: rig.tts, config: cfg, now: () => clock.t, sessionId: "s-test", log: () => {},
+        send: msg => { rig.sent++; deps.send(msg); },
+        sendAudio: pcm => { rig.sent++; deps.sendAudio(pcm); },
+      });
+      const handle = s.handle.bind(s);
+      s.handle = async msg => { rig.handled++; return handle(msg); };
+      const audio = s.audio.bind(s);
+      s.audio = pcm => { rig.handled++; audio(pcm); };
+      rig.closes.push(vi.spyOn(s, "close"));
+      rig.sessions.push(s);
+      return s;
+    },
+  });
+  const port = await rig.server.listen(0);
+  rig.http = `http://127.0.0.1:${port}`;
+  rig.ws = `ws://127.0.0.1:${port}`;
+  rigs.push(rig);
+  return rig;
+}
+
+class Client {
+  readonly ws: WebSocket;
+  readonly msgs: Rec[] = [];
+  received = 0;
+  binaryBytes = 0;
+  readonly closed: Promise<{ code: number; reason: string }>;
+  /** 101 once open, or the HTTP status the upgrade was refused with. */
+  readonly status: Promise<number>;
+
+  constructor(url: string, headers: Record<string, string> = {}, opts: { autoPong?: boolean } = {}) {
+    this.ws = new WebSocket(url, { headers, ...opts });
+    this.ws.on("error", () => {});
+    this.status = new Promise(resolve => {
+      this.ws.once("open", () => resolve(101));
+      this.ws.once("unexpected-response", (req, res) => { res.resume(); req.destroy(); resolve(res.statusCode ?? 0); });
+    });
+    this.closed = new Promise(resolve => this.ws.once("close", (code, reason) => resolve({ code, reason: reason.toString() })));
+    this.ws.on("message", (data, isBinary) => {
+      this.received++;
+      const buf = Buffer.isBuffer(data) ? data : Buffer.concat(Array.isArray(data) ? data : [Buffer.from(data)]);
+      if (isBinary) {
+        this.binaryBytes += buf.length;
+        this.msgs.push({ binary: true, bytes: buf.length });
+      } else {
+        this.msgs.push(JSON.parse(buf.toString("utf8")) as Rec);
+      }
+    });
+    clients.push(this);
+  }
+
+  send(msg: ClientMsg | string): void { this.ws.send(typeof msg === "string" ? msg : JSON.stringify(msg)); }
+  types(): (string | undefined)[] { return this.msgs.map(m => (m.binary ? "binary" : m.type)); }
+  async next(type: string): Promise<Rec> {
+    await waitFor(() => this.msgs.some(m => m.type === type), `a ${type} message`);
+    return this.msgs.find(m => m.type === type)!;
+  }
+}
+
+/** Opens a client with the app's headers and waits for the upgrade to complete. */
+async function connect(rig: Rig, headers: Record<string, string> = auth(), opts: { autoPong?: boolean } = {}): Promise<Client> {
+  const c = new Client(`${rig.ws}/v1/session`, headers, opts);
+  expect(await c.status).toBe(101);
+  return c;
+}
+
+async function greet(rig: Rig, headers?: Record<string, string>): Promise<Client> {
+  const c = await connect(rig, headers);
+  c.send(HELLO);
+  await c.next("ready");
+  return c;
+}
+
+const status = (rig: Rig, path: string, headers: Record<string, string> = {}): Promise<number> =>
+  new Client(`${rig.ws}${path}`, headers).status;
+
+async function waitFor(cond: () => boolean, label: string, ms = 3000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error(`timed out waiting for ${label}`);
+    await new Promise(r => setTimeout(r, 2));
+  }
+}
+
+afterEach(async () => {
+  for (const c of clients.splice(0)) c.ws.terminate();
+  for (const r of rigs.splice(0)) await r.server.close();
+});
+
+// ---------------------------------------------------------------------------------------------
+
+describe("server", () => {
+  test("healthz", async () => {
+    const rig = await start();
+    const http = rig.http;
+    expect(await (await fetch(`${http}/healthz`)).json()).toEqual({ ok: true });
+  });
+
+  test("a request target that is not a valid URL gets 400 and does not bring the server down", async () => {
+    const rig = await start();
+    const port = Number(new URL(rig.http).port);
+    const raw = async (request: string): Promise<string> => {
+      const sock = tcp(port, "127.0.0.1");
+      sock.on("error", () => {});
+      await once(sock, "connect");
+      sock.end(request);
+      let data = "";
+      sock.on("data", b => { data += String(b); });
+      await once(sock, "close");
+      return data.split("\r\n")[0] ?? "";
+    };
+    expect(await raw("GET http://[ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")).toBe("HTTP/1.1 400 Bad Request");
+    expect(await raw("GET http://[ HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")).toBe("HTTP/1.1 400 Bad Request");
+    expect(await (await fetch(`${rig.http}/healthz`)).json()).toEqual({ ok: true });
+  });
+
+  test("upgrade is refused without the app token (401), without a valid install id (400), on other paths (404)", async () => {
+    const rig = await start();
+    expect(await status(rig, "/v1/session", { "X-Install-Id": INSTALL })).toBe(401);
+    expect(await status(rig, "/v1/session", auth(INSTALL, "wrong-token"))).toBe(401);
+    expect(await status(rig, "/v1/session", auth(INSTALL, `${TOKEN}x`))).toBe(401);
+    expect(await status(rig, "/v1/session", { Authorization: TOKEN, "X-Install-Id": INSTALL })).toBe(401); // no Bearer
+    expect(await status(rig, "/v1/session", { Authorization: `Bearer ${TOKEN}` })).toBe(400);
+    expect(await status(rig, "/v1/session", auth("not-a-uuid"))).toBe(400);
+    expect(await status(rig, "/v1/session", auth("0b7c8a3e-5d2f-1c1a-9e6b-2f4d8c1a7e30"))).toBe(400); // version 1, not 4
+    expect(await status(rig, "/v1/other", auth())).toBe(404);
+    expect(await status(rig, "/", auth())).toBe(404);
+    expect(await status(rig, "/v1/session", auth())).toBe(101);
+  });
+
+  test("rejections are checked in the order 404, 401, 400, 429; nothing reaches the limiter before auth passes", async () => {
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: Date.now });
+    const tryOpen = vi.spyOn(limiter, "tryOpen");
+    const rig = await start({ limiter });
+    expect(await status(rig, "/elsewhere", { "X-Install-Id": "bad" })).toBe(404);
+    expect(await status(rig, "/v1/session", { "X-Install-Id": "bad" })).toBe(401);
+    expect(await status(rig, "/v1/session", { Authorization: `Bearer ${TOKEN}`, "X-Install-Id": "bad" })).toBe(400);
+    expect(tryOpen).not.toHaveBeenCalled();
+    limiter.tryOpen(INSTALL); // busy from now on
+    tryOpen.mockClear();
+    expect(await status(rig, "/v1/session", auth(INSTALL, "wrong"))).toBe(401);
+    expect(tryOpen).not.toHaveBeenCalled();
+    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(tryOpen).toHaveBeenCalledTimes(1);
+  });
+
+  test("the ?token&install query works only when DEV_PAGE=1, and headers win over it", async () => {
+    const query = `/v1/session?token=${TOKEN}&install=${INSTALL}`;
+    const off = await start();
+    expect(await status(off, query)).toBe(401);
+
+    const on = await start({ config: config({ DEV_PAGE: "1" }) });
+    const c = new Client(`${on.ws}${query}`);
+    expect(await c.status).toBe(101);
+    c.ws.terminate();
+    await waitFor(() => on.closes.length === 1 && on.closes[0]!.mock.calls.length === 1, "first session closed");
+    expect(await status(on, `/v1/session?token=wrong&install=${INSTALL}`)).toBe(401);
+    expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`)).toBe(400);
+    expect(await status(on, query, { Authorization: "Bearer wrong" })).toBe(401); // the header wins
+    expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`, { "X-Install-Id": OTHER })).toBe(101);
+  });
+
+  test("second concurrent session for the same install id is refused with 429; allowed again after the first closes", async () => {
+    const rig = await start();
+    const first = await greet(rig);
+    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(await status(rig, "/v1/session", auth(INSTALL.toUpperCase()))).toBe(429); // the same id in capitals
+    expect(await status(rig, "/v1/session", auth(OTHER))).toBe(101);
+    first.ws.close();
+    await first.closed;
+    await waitFor(() => rig.closes[0]!.mock.calls.length === 1, "the first session to close");
+    await connect(rig);
+  });
+
+  test("a client that exceeded its daily minutes is refused with 429", async () => {
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: Date.now });
+    limiter.tryOpen(INSTALL);
+    limiter.close(INSTALL, 120 * 60);
+    const rig = await start({ limiter });
+    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(await status(rig, "/v1/session", auth(OTHER))).toBe(101);
+  });
+
+  test("the daily limit ends a session mid-way: error limit_reached, close 4429, session closed once", async () => {
+    // 0.005 minutes = 300 ms left today, well under SESSION_MAX_S, so the server arms a timer for it.
+    const limiter = new UsageLimiter({ dailyMinutes: 0.005, now: Date.now });
+    const release = vi.spyOn(limiter, "close");
+    const rig = await start({ limiter });
+    const c = await greet(rig);
+    expect(await c.closed).toEqual({ code: 4429, reason: "limit reached" });
+    expect(c.msgs.at(-1)).toEqual({ type: "error", code: "limit_reached", message: "limit reached", fatal: true });
+    await waitFor(() => release.mock.calls.length === 1, "the limiter to be told");
+    expect(rig.closes[0]).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledWith(INSTALL, 1);
+    expect(limiter.tryOpen(INSTALL)).toBe("exhausted");
+  });
+
+  test("no hello within 5 s → close 4400; binary before hello → close 4400; bad JSON after hello → error bad_message, not fatal", async () => {
+    const quick = await start({ config: config({ HELLO_TIMEOUT_MS: "100" }) });
+    const silent = await connect(quick);
+    const t0 = Date.now();
+    expect(await silent.closed).toEqual({ code: 4400, reason: "no hello" });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(90);
+    expect(silent.msgs).toEqual([]);
+
+    const rig = await start();
+    const early = await connect(rig);
+    early.ws.send(frame());
+    expect((await early.closed).code).toBe(4400);
+    expect(early.msgs).toEqual([{ type: "error", code: "bad_message", message: "bad message", fatal: true }]);
+    expect(rig.stt.streams).toHaveLength(0);
+
+    const garbled = await connect(rig, auth(OTHER));
+    garbled.send("{not json");
+    expect((await garbled.closed).code).toBe(4400);
+    expect(garbled.msgs).toEqual([{ type: "error", code: "bad_message", message: "bad message", fatal: true }]);
+
+    await waitFor(() => rig.closes.length === 2 && rig.closes.every(c => c.mock.calls.length === 1), "both sessions closed");
+    const c = await greet(rig);
+    const handled = rig.handled;
+    c.send("{not json");
+    c.send(JSON.stringify({ type: "dance" }));
+    c.send(JSON.stringify({ type: "ptt", who: "nobody", down: true }));
+    c.send({ type: "pause" });
+    await waitFor(() => c.msgs.some(m => m.type === "state" && m.phase === "paused"), "state paused");
+    const errors = c.msgs.filter(m => m.type === "error");
+    expect(errors).toEqual(Array.from({ length: 3 }, () => ({ type: "error", code: "bad_message", message: "bad message", fatal: false })));
+    expect(rig.handled).toBe(handled + 1); // only the pause reached the session
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  test("frames over 8192 text bytes or 6400 audio bytes close the socket", async () => {
+    const rig = await start();
+    const text = await greet(rig);
+    // A pause padded to an exact size; the unknown field is ignored.
+    const padded = (bytes: number): string => {
+      const base = JSON.stringify({ type: "pause", pad: "" });
+      return JSON.stringify({ type: "pause", pad: "x".repeat(bytes - base.length) });
+    };
+    expect(Buffer.byteLength(padded(8192))).toBe(8192);
+    text.send(padded(8192));
+    await waitFor(() => text.msgs.some(m => m.type === "state" && m.phase === "paused"), "state paused");
+    text.send(padded(8193));
+    expect((await text.closed).code).toBe(1009);
+
+    const audio = await greet(rig, auth(OTHER));
+    audio.ws.send(Buffer.alloc(6400));
+    audio.ws.send(Buffer.alloc(6402));
+    expect(await audio.closed).toEqual({ code: 1009, reason: "frame too big" });
+    expect(rig.stt.streams[0]?.audioBytes ?? 0).toBeLessThanOrEqual(6400);
+  });
+
+  test("an odd-length audio frame is dropped with a non-fatal bad_message and never reaches the session", async () => {
+    const rig = await start();
+    const c = await greet(rig);
+    const handled = rig.handled;
+    c.ws.send(Buffer.alloc(1279));
+    await c.next("error");
+    expect(c.msgs.at(-1)).toEqual({ type: "error", code: "bad_message", message: "bad message", fatal: false });
+    expect(rig.handled).toBe(handled);
+    c.ws.send(frame());
+    await waitFor(() => rig.stt.streams.length === 1, "the recogniser to open");
+    await rig.sessions[0]!.whenIdle();
+    expect(rig.stt.streams[0]!.audioBytes).toBe(1280);
+    expect(c.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  test("end to end with fakes: fixture rent-dialogue over a real socket", async () => {
+    const rig = await start();
+    const fixture = loadFixture("rent-dialogue", rig.cfg.ttsMinChunk);
+    Object.assign(rig.translations, fixture.translations);
+    Object.assign(rig.alternatives, fixture.alternatives);
+    Object.assign(rig.tts.failures, fixture.ttsFailures);
+    const c = await connect(rig);
+    const delivered = async (send: () => void, label: string): Promise<void> => {
+      const n = rig.handled;
+      send();
+      await waitFor(() => rig.handled > n, label);
+    };
+    await fixture.play({
+      client: msg => delivered(() => c.send(msg), `${msg.type} to reach the session`),
+      audio: () => delivered(() => c.ws.send(frame()), "audio to reach the session"),
+      tokens: tokens => {
+        const s = rig.stt.streams.at(-1);
+        if (s === undefined || s.closed) throw new Error("no open recogniser stream");
+        s.emit(tokens);
+      },
+      settle: async () => {
+        await rig.sessions[0]!.whenIdle();
+        await waitFor(() => c.received === rig.sent, "the client to receive everything sent");
+      },
+    });
+    const got = { messages: normalize(c.msgs), binaryBytes: c.binaryBytes };
+    expect(got.messages).toEqual(fixture.serverLines);
+    expect(got.binaryBytes).toBeGreaterThan(0);
+    expect(got.binaryBytes % 2).toBe(0);
+    expect(c.msgs.filter(m => m.binary).every(m => (m.bytes ?? 1) % 2 === 0)).toBe(true);
+  });
+
+  test("the session's end closes the socket with its code and reason", async () => {
+    const rig = await start();
+    const c = await greet(rig);
+    c.send({ type: "bye" });
+    expect(await c.closed).toEqual({ code: 1000, reason: "bye" });
+    await waitFor(() => rig.closes[0]!.mock.calls.length === 1, "session closed");
+
+    const pair = await connect(rig, auth(OTHER));
+    pair.send({ ...HELLO, guest: "en", mine: "tr" } as ClientMsg);
+    expect((await pair.closed).code).toBe(4400);
+    expect(pair.msgs).toEqual([{ type: "error", code: "unsupported_pair", message: "unsupported language pair", fatal: true }]);
+  });
+
+  test("client disconnect closes the session", async () => {
+    const clock = { t: 5_000_000 };
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: () => clock.t });
+    const release = vi.spyOn(limiter, "close");
+    const rig = await start({ limiter, now: () => clock.t });
+    const c = await greet(rig);
+    clock.t += 2_500;
+    c.ws.terminate();
+    await waitFor(() => release.mock.calls.length === 1, "the limiter to be told");
+    expect(rig.closes[0]).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledWith(INSTALL, 3); // ceil(2.5 s)
+    expect(limiter.remainingSeconds(INSTALL)).toBe(7200 - 3);
+    await new Promise(r => setTimeout(r, 20));
+    expect(rig.closes[0]).toHaveBeenCalledTimes(1);
+  });
+
+  test("a client that stops answering pings is terminated; one that answers stays", async () => {
+    const rig = await start({ pingIntervalMs: 40 });
+    const deaf = await connect(rig, auth(), { autoPong: false });
+    const fine = await connect(rig, auth(OTHER));
+    expect((await deaf.closed).code).toBe(1006);
+    await waitFor(() => rig.closes[0]!.mock.calls.length === 1, "the deaf client's session to close");
+    await new Promise(r => setTimeout(r, 150));
+    expect(fine.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  test("close() says going away to every live socket, closes each session once and stops listening", async () => {
+    const rig = await start();
+    const a = await greet(rig);
+    const b = await greet(rig, auth(OTHER));
+    await rig.server.close();
+    expect(await a.closed).toEqual({ code: 1001, reason: "going away" });
+    expect(await b.closed).toEqual({ code: 1001, reason: "going away" });
+    expect(rig.closes.map(c => c.mock.calls.length)).toEqual([1, 1]);
+    await expect(fetch(`${rig.http}/healthz`)).rejects.toThrow();
+  });
+
+  test("dev page is served at /dev only when DEV_PAGE=1 and only with ?token=<APP_TOKEN>", async () => {
+    const off = await start();
+    expect((await fetch(`${off.http}/dev?token=${TOKEN}`)).status).toBe(404);
+
+    const on = await start({ config: config({ DEV_PAGE: "1" }) });
+    expect((await fetch(`${on.http}/dev`)).status).toBe(401);
+    expect((await fetch(`${on.http}/dev?token=wrong`)).status).toBe(401);
+    const res = await fetch(`${on.http}/dev?token=${TOKEN}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const html = await res.text();
+    expect(html).toMatch(/^<!DOCTYPE html>/i);
+    expect(html).toContain("AudioWorklet");
+    expect(html).not.toMatch(/(src|href)=["']https?:/i); // no external requests
+  });
+});

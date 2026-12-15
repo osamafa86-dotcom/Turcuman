@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Tercüman · dev</title>
+<style>
+  /* Brand colours from design/tokens.json: porcelain (light) and ink (dark). */
+  :root {
+    --base: #F4F1E9; --raised: #FFFFFF; --sunken: #E9E4D8;
+    --text: #0B1423; --text2: #4B576E; --text3: #7E8798;
+    --border: #DCD6C8; --strong: #0B1423;
+    --me: #E4472B; --me-text: #C2371E; --me-soft: #FADFD8;
+    --guest: #0FA596; --guest-text: #0A7A70; --guest-soft: #D5EEEA;
+    --flag: #D8901F; --flag-text: #8F5C07; --flag-soft: #F8E9CC;
+    --radius: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --base: #0B1423; --raised: #142038; --sunken: #070D18;
+      --text: #F4F1E9; --text2: #A5AFC2; --text3: #647089;
+      --border: #1E2B45; --strong: #F4F1E9;
+      --me: #FF6A4D; --me-text: #FF8A72; --me-soft: #3B1C19;
+      --guest: #2FD0BD; --guest-text: #5CDCCB; --guest-soft: #0E2E33;
+      --flag: #F2B54E; --flag-text: #F5C674; --flag-soft: #3A2B0D;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--base); color: var(--text); }
+  body { padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); max-width: 980px; margin: 0 auto; font-size: 16px; line-height: 1.6; }
+  h1, h2 { margin: 0; font-weight: 600; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 15px; color: var(--text2); }
+  [lang="ar"] { font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", system-ui, sans-serif; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--guest); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 8px; }
+  .brand span { color: var(--text3); font-size: 14px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text3); flex: none; }
+  .status[data-phase="hearing"][data-who="me"] .dot, .status[data-phase="speaking"][data-who="me"] .dot { background: var(--me); }
+  .status[data-phase="hearing"][data-who="guest"] .dot, .status[data-phase="speaking"][data-who="guest"] .dot { background: var(--guest); }
+  .status[data-phase="translating"] .dot { background: var(--flag); }
+  .status[data-phase="hearing"] .dot, .status[data-phase="speaking"] .dot { animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .35; } }
+  .level { width: 48px; height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
+  .level i { display: block; height: 100%; width: 0; background: var(--guest); transition: width 80ms linear; }
+
+  .note { margin: 8px 0 12px; font-size: 13px; color: var(--text2); }
+  .note b { color: var(--text); font-weight: 500; }
+  .alert { margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: var(--me-soft); color: var(--me-text); font-size: 14px; }
+
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 12px; align-items: end; padding: 12px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius); }
+  .controls label { display: grid; gap: 2px; font-size: 13px; color: var(--text2); }
+  select { width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--base); }
+  .buttons { display: flex; gap: 8px; grid-column: 1 / -1; }
+  .btn { flex: 1; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--strong); background: transparent; font-weight: 500; }
+  .btn.primary { background: var(--strong); color: var(--base); }
+  .btn:disabled { opacity: .4; cursor: default; }
+
+  .ptt { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; direction: rtl; } /* me on the right, as in the columns */
+  .ptt[hidden] { display: none; }
+  .hold { min-height: 88px; border-radius: var(--radius); border: 2px solid; font-size: 18px; font-weight: 600; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .hold.me { border-color: var(--me); color: var(--me-text); background: var(--me-soft); }
+  .hold.guest { border-color: var(--guest); color: var(--guest-text); background: var(--guest-soft); }
+  .hold[aria-pressed="true"].me { background: var(--me); color: #fff; }
+  .hold[aria-pressed="true"].guest { background: var(--guest); color: #fff; }
+  .hold:disabled { opacity: .4; }
+
+  .conversation { margin-top: 16px; }
+  /* Columns run right to left: Arabic (me) on the right, the guest's language on the left. */
+  .heads, .utt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; direction: rtl; }
+  .heads { position: sticky; top: 0; padding: 8px 0; background: var(--base); z-index: 1; font-size: 14px; font-weight: 600; }
+  .heads .me { color: var(--me-text); text-align: right; }
+  .heads .guest { color: var(--guest-text); text-align: left; }
+  .rows { display: grid; gap: 8px; }
+  .empty { color: var(--text3); text-align: center; padding: 24px 8px; margin: 0; }
+  .cell { padding: 10px 12px; border-radius: var(--radius); background: var(--raised); border: 1px solid var(--border); min-height: 48px; }
+  .cell.me { text-align: right; }
+  .cell.src.me { background: var(--me-soft); border-color: transparent; }
+  .cell.src.guest { background: var(--guest-soft); border-color: transparent; }
+  .cell .tag { display: block; font-size: 11px; letter-spacing: .02em; color: var(--text3); direction: ltr; text-align: inherit; }
+  .cell p { margin: 0; font-size: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cell.partial p { color: var(--text2); font-style: italic; }
+  .cell.waiting p::after { content: "…"; color: var(--text3); }
+  .cell .err { display: block; margin-top: 4px; font-size: 13px; color: var(--me-text); }
+  .flag { padding: 0; border: 0; background: var(--flag-soft); color: inherit; text-decoration: underline wavy var(--flag); text-underline-offset: 4px; border-radius: 4px; }
+  .flag.has-options { box-shadow: inset 0 -2px 0 var(--flag); }
+
+  .sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: 520px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); background: var(--raised); border: 1px solid var(--border); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(0,0,0,.18); z-index: 10; }
+  .sheet[hidden] { display: none; }
+  .sheet .heard { font-size: 22px; margin: 4px 0 12px; }
+  .sheet .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .sheet .opts button { min-height: 48px; border-radius: 12px; border: 1px solid var(--flag); background: var(--flag-soft); font-size: 18px; }
+  .sheet .row { display: flex; gap: 8px; margin-top: 8px; }
+  .sheet input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--base); }
+  .sheet .hint { font-size: 13px; color: var(--text3); }
+
+  .panel { margin-top: 20px; padding: 12px; background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius); }
+  .panel header { margin-bottom: 8px; }
+  .median { font-size: 14px; color: var(--text2); }
+  .median b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text2); font-weight: 500; }
+  td.delta { font-weight: 600; }
+  .log { margin: 0; padding: 0; list-style: none; font-size: 13px; max-height: 180px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .log li { padding: 2px 0; color: var(--text2); border-bottom: 1px dashed var(--border); }
+  .log li.bad { color: var(--me-text); }
+  .stats { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+  @media (max-width: 560px) {
+    .cell p { font-size: 16px; }
+    th, td { padding: 4px 6px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>Tercüman</h1><span>engine dev page</span></div>
+  <div id="status" class="status" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span><span id="statusText">Not connected</span>
+    <span class="level" title="Microphone level" aria-hidden="true"><i id="level"></i></span>
+  </div>
+</header>
+<p class="note">The microphone works only over <b>HTTPS</b>, or on <b>localhost</b>: on a phone, open this page through an https:// address.
+Each page keeps its own install id, and one install id can hold one session at a time.</p>
+<div id="alert" class="alert" role="alert" hidden></div>
+
+<section class="controls" aria-label="Session settings">
+  <label>Guest speaks
+    <select id="guest"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+  <label>Mode
+    <select id="mode"><option value="auto">Automatic</option><option value="ptt">Push to talk</option></select></label>
+  <label>Speak translations
+    <select id="speak"><option value="true">On</option><option value="false">Off</option></select></label>
+  <label>Voice
+    <select id="voice"><option value="calm">Calm</option><option value="clear">Clear</option></select></label>
+  <div class="buttons">
+    <button id="connect" class="btn primary" type="button">Connect</button>
+    <button id="pause" class="btn" type="button" disabled>Pause</button>
+  </div>
+</section>
+
+<section id="ptt" class="ptt" aria-label="Push to talk" hidden>
+  <button class="hold me" type="button" data-who="me" aria-pressed="false" disabled><span lang="ar" dir="rtl">اضغط · أنا</span></button>
+  <button class="hold guest" type="button" data-who="guest" aria-pressed="false" dir="ltr" disabled>Hold · Guest</button>
+</section>
+
+<main class="conversation">
+  <div class="heads" aria-hidden="true">
+    <div class="me" lang="ar" dir="rtl">أنا · العربية</div>
+    <div class="guest" id="guestHead" dir="ltr">Guest · Türkçe</div>
+  </div>
+  <div id="rows" class="rows" aria-live="polite"></div>
+  <p id="empty" class="empty">Connect, allow the microphone and start talking. Arabic appears on the right, the guest's language on the left. Tap an underlined word to check it.</p>
+</main>
+
+<section class="panel" aria-label="Timing">
+  <header><h2>Timing (ms since session start)</h2>
+    <div class="median">Median first audio after endpoint: <b id="median">—</b> <span id="medianN"></span></div></header>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th>endpoint</th><th>final</th><th>first text</th><th>first audio</th><th>audio − endpoint</th></tr></thead>
+    <tbody id="timings"></tbody>
+  </table></div>
+</section>
+
+<section class="panel" aria-label="Events">
+  <header><h2>Events</h2></header>
+  <ol id="log" class="log"></ol>
+  <div class="stats" id="stats"></div>
+</section>
+
+<div id="sheet" class="sheet" role="dialog" aria-modal="false" aria-labelledby="sheetTitle" hidden>
+  <h2 id="sheetTitle">Was this word right?</h2>
+  <p class="heard" id="sheetWord"></p>
+  <div class="opts" id="sheetOpts"></div>
+  <p class="hint" id="sheetHint"></p>
+  <div class="row">
+    <input id="sheetInput" maxlength="200" placeholder="Or type the right word" autocomplete="off">
+    <button class="btn" type="button" id="sheetFix">Fix</button>
+  </div>
+  <div class="row">
+    <button class="btn" type="button" id="sheetKeep">Keep as heard</button>
+    <button class="btn" type="button" id="sheetClose">Close</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+// One self-contained page: no external requests. The engine's wire protocol is spec §3.
+
+// ------------------------------------------------------------------ microphone worklet
+// Downmix to mono, low-pass (two biquads, 7 kHz) when the device rate is above 16 kHz, resample
+// to 16 kHz by linear interpolation, convert to s16le and post 1280-byte (40 ms) frames.
+const WORKLET = `
+class TercumanMic extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.ratio = sampleRate / 16000;
+    this.filter = sampleRate > 16000;
+    const w = 2 * Math.PI * 7000 / sampleRate, cos = Math.cos(w), alpha = Math.sin(w) / (2 * Math.SQRT1_2), a0 = 1 + alpha;
+    this.b0 = (1 - cos) / 2 / a0; this.b1 = (1 - cos) / a0; this.b2 = this.b0;
+    this.a1 = -2 * cos / a0; this.a2 = (1 - alpha) / a0;
+    this.s = [0, 0, 0, 0];
+    this.prev = 0; this.phase = 0;
+    this.fresh();
+  }
+  fresh() { this.buf = new ArrayBuffer(1280); this.view = new DataView(this.buf); this.n = 0; }
+  biquad(x, i) {
+    const s = this.s, y = this.b0 * x + s[i];
+    s[i] = this.b1 * x - this.a1 * y + s[i + 1];
+    s[i + 1] = this.b2 * x - this.a2 * y;
+    return y;
+  }
+  out(v) {
+    const c = v > 1 ? 1 : v < -1 ? -1 : v;
+    this.view.setInt16(this.n * 2, c < 0 ? c * 0x8000 : c * 0x7fff, true);
+    if (++this.n === 640) { this.port.postMessage(this.buf, [this.buf]); this.fresh(); }
+  }
+  process(inputs) {
+    const input = inputs[0];
+    if (!input || input.length === 0 || !input[0]) return true;
+    const len = input[0].length, ch = input.length;
+    for (let i = 0; i < len; i++) {
+      let x = 0;
+      for (let c = 0; c < ch; c++) x += input[c][i];
+      x /= ch;
+      if (this.filter) x = this.biquad(this.biquad(x, 0), 2);
+      while (this.phase <= 1) { this.out(this.prev + (x - this.prev) * this.phase); this.phase += this.ratio; }
+      this.phase -= 1;
+      this.prev = x;
+    }
+    return true;
+  }
+}
+registerProcessor("tercuman-mic", TercumanMic);
+`;
+
+// ------------------------------------------------------------------ page state
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const token = params.get("token") || "";
+const LANG_NAMES = { tr: "Türkçe", en: "English", ar: "العربية" };
+
+let ws = null;            // the socket while connecting or connected
+let ready = false;        // `ready` received
+let paused = false;       // local: no audio leaves the page while paused
+let pressed = null;       // "me" | "guest" while a push-to-talk button is held
+let ctx = null, stream = null, micNode = null, workletLoaded = false;
+let framesSent = 0, bytesHeard = 0;
+const utts = new Map();   // id → utterance view state
+const deltas = [];        // firstAudioMs − endpointMs per utterance
+let sheetFor = null;      // { id, n } while the flag sheet is open
+
+const settings = () => ({
+  guest: $("guest").value,
+  mode: $("mode").value,
+  speak: $("speak").value === "true",
+  voice: $("voice").value,
+});
+
+function installId() {
+  let id = localStorage.getItem("tercuman.dev.install");
+  if (!id) {
+    // crypto.randomUUID needs a secure context; getRandomValues does not.
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+    id = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    localStorage.setItem("tercuman.dev.install", id);
+  }
+  return id;
+}
+
+// ------------------------------------------------------------------ status, alerts, log
+function setStatus(text, phase = "", who = "") {
+  $("statusText").textContent = text;
+  $("status").dataset.phase = phase;
+  $("status").dataset.who = who;
+}
+function alertMsg(text) { const a = $("alert"); a.textContent = text; a.hidden = !text; }
+function logEvent(text, bad = false) {
+  const li = document.createElement("li");
+  li.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+  if (bad) li.className = "bad";
+  $("log").prepend(li);
+  while ($("log").children.length > 60) $("log").lastChild.remove();
+}
+function updateStats() { $("stats").textContent = `frames sent: ${framesSent} · speech received: ${(bytesHeard / 48000).toFixed(1)} s`; }
+
+const PHASE_TEXT = { idle: "Listening", hearing: "Hearing", translating: "Translating", speaking: "Speaking", paused: "Paused" };
+
+// ------------------------------------------------------------------ controls
+function syncControls() {
+  const connected = ws !== null;
+  $("connect").textContent = connected ? "Disconnect" : "Connect";
+  $("connect").classList.toggle("primary", !connected);
+  $("pause").disabled = !ready;
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  const ptt = settings().mode === "ptt";
+  $("ptt").hidden = !ptt;
+  for (const b of document.querySelectorAll(".hold")) b.disabled = !ready || paused;
+  $("guestHead").textContent = `Guest · ${LANG_NAMES[settings().guest]}`;
+}
+
+$("connect").addEventListener("click", () => { if (ws) disconnect(); else void connect(); });
+$("pause").addEventListener("click", () => {
+  if (!ready) return;
+  if (!paused) releasePtt(); // the press ends before the pause, so the server finalises it first
+  paused = !paused;
+  send({ type: paused ? "pause" : "resume" });
+  if (paused) player.stopAll(); // the speaker stops too; nothing counts as playing after a pause
+  syncControls();
+});
+for (const id of ["guest", "mode", "speak", "voice"]) {
+  $(id).addEventListener("change", () => {
+    if (ready) {
+      const s = settings();
+      send({ type: "config", [id]: s[id] });
+      if (id === "guest") for (const u of utts.values()) render(u); // the guest column changes language
+    }
+    if (id === "mode") releasePtt();
+    syncControls();
+  });
+}
+
+for (const b of document.querySelectorAll(".hold")) {
+  const who = b.dataset.who;
+  const down = e => {
+    e.preventDefault();
+    if (!ready || paused || pressed) return;
+    b.setPointerCapture?.(e.pointerId);
+    pressed = who;
+    b.setAttribute("aria-pressed", "true");
+    send({ type: "ptt", who, down: true });
+  };
+  const up = () => { if (pressed === who) releasePtt(); };
+  b.addEventListener("pointerdown", down);
+  b.addEventListener("pointerup", up);
+  b.addEventListener("pointercancel", up);
+  b.addEventListener("lostpointercapture", up);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+}
+function releasePtt() {
+  if (!pressed) return;
+  const who = pressed;
+  pressed = null;
+  for (const b of document.querySelectorAll(".hold")) b.setAttribute("aria-pressed", "false");
+  if (ready) send({ type: "ptt", who, down: false });
+}
+
+// ------------------------------------------------------------------ connection
+function send(msg) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); }
+
+async function connect() {
+  alertMsg("");
+  if (!token) { alertMsg("Open this page as /dev?token=<APP_TOKEN>."); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof AudioWorkletNode === "undefined") {
+    alertMsg("This browser gives no microphone here. On a phone the page needs HTTPS (or localhost).");
+    return;
+  }
+  setStatus("Starting microphone…");
+  try {
+    ctx = ctx || new AudioContext();
+    await ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    if (!workletLoaded) {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+      try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+      workletLoaded = true;
+    }
+    const source = ctx.createMediaStreamSource(stream);
+    micNode = new AudioWorkletNode(ctx, "tercuman-mic", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+    const mute = ctx.createGain();
+    mute.gain.value = 0; // keeps the worklet pulled without playing the microphone back
+    source.connect(micNode).connect(mute).connect(ctx.destination);
+    micNode.port.onmessage = e => onFrame(e.data);
+  } catch (err) {
+    alertMsg(`Microphone unavailable (${err && err.name ? err.name : "error"}). On a phone the page needs HTTPS.`);
+    stopMic();
+    setStatus("Not connected");
+    return;
+  }
+
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  const url = `${scheme}://${location.host}/v1/session?token=${encodeURIComponent(token)}&install=${installId()}`;
+  setStatus("Connecting…");
+  ws = new WebSocket(url);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => {
+    const s = settings();
+    send({ type: "hello", v: 1, mine: "ar", guest: s.guest, mode: s.mode, speak: s.speak, voice: s.voice, rate: 1 });
+    logEvent("connected, hello sent");
+  };
+  ws.onmessage = e => {
+    if (typeof e.data === "string") onMessage(JSON.parse(e.data));
+    else player.chunk(e.data);
+  };
+  ws.onerror = () => logEvent("socket error", true);
+  ws.onclose = e => {
+    logEvent(`closed ${e.code}${e.reason ? ` ${e.reason}` : ""}`, e.code !== 1000);
+    if (e.code === 4429) alertMsg("Limit reached for now.");
+    else if (e.code === 1006 && !ready) alertMsg("Could not connect: check the token, or close the other tab using this install id.");
+    teardown();
+    setStatus(`Closed (${e.code})`);
+  };
+  syncControls();
+}
+
+function disconnect() {
+  if (ws && ws.readyState === WebSocket.OPEN && ready) send({ type: "bye" });
+  else if (ws) ws.close();
+}
+
+function stopMic() {
+  if (micNode) { micNode.port.onmessage = null; micNode.disconnect(); micNode = null; }
+  if (stream) { for (const t of stream.getTracks()) t.stop(); stream = null; }
+  $("level").style.width = "0";
+}
+
+function teardown() {
+  ws = null;
+  ready = false;
+  paused = false;
+  pressed = null;
+  for (const b of document.querySelectorAll(".hold")) b.setAttribute("aria-pressed", "false");
+  stopMic();
+  player.stopAll();
+  closeSheet();
+  syncControls();
+}
+
+/** One 40 ms frame from the worklet: sent while ready, not paused, and (push-to-talk) while a button is held. */
+function onFrame(buf) {
+  const v = new DataView(buf);
+  let sum = 0;
+  for (let i = 0; i < 640; i += 4) { const s = v.getInt16(i * 2, true) / 32768; sum += s * s; }
+  $("level").style.width = `${Math.min(100, Math.sqrt(sum / 160) * 400)}%`;
+  if (!ready || paused || !ws || ws.readyState !== WebSocket.OPEN) return;
+  if (settings().mode === "ptt" && !pressed) return;
+  ws.send(buf);
+  framesSent++;
+  if (framesSent % 25 === 0) updateStats();
+}
+
+// ------------------------------------------------------------------ messages
+function onMessage(m) {
+  switch (m.type) {
+    case "ready":
+      ready = true;
+      utts.clear();
+      $("rows").textContent = "";
+      $("timings").textContent = "";
+      deltas.length = 0;
+      showMedian();
+      $("empty").hidden = false;
+      logEvent(`ready, session ${m.session}, up to ${Math.round(m.maxSeconds / 60)} min`);
+      syncControls();
+      break;
+    case "state": {
+      const label = PHASE_TEXT[m.phase] || m.phase;
+      // `paused` stays the user's own choice: a state sent before the server saw the pause must not undo it.
+      setStatus(m.who ? `${label} · ${m.who}` : label, m.phase, m.who || "");
+      break;
+    }
+    case "partial": {
+      const u = utt(m.id);
+      Object.assign(u, { who: m.who, lang: m.lang, src: m.text, srcFlags: [], partial: true });
+      render(u);
+      break;
+    }
+    case "final": {
+      const u = utt(m.id);
+      Object.assign(u, { who: m.who, lang: m.lang, src: m.text, srcFlags: m.flags, partial: false, waiting: true });
+      render(u);
+      break;
+    }
+    case "delta": {
+      const u = utts.get(m.id);
+      if (!u) break;
+      u.dst += m.text;
+      render(u);
+      break;
+    }
+    case "translated": {
+      const u = utts.get(m.id);
+      if (!u) break;
+      Object.assign(u, { dst: m.text, dstLang: m.lang, dstFlags: m.flags, waiting: false });
+      render(u);
+      break;
+    }
+    case "options": {
+      const u = utts.get(m.id);
+      if (!u) break;
+      u.options[m.flag] = m.options;
+      render(u);
+      if (sheetFor && sheetFor.id === m.id && sheetFor.n === m.flag) openSheet(m.id, m.flag);
+      break;
+    }
+    case "revised": {
+      const u = utts.get(m.id);
+      if (!u) break;
+      Object.assign(u, { src: m.text, srcFlags: m.flags, dst: "", dstFlags: [], options: {}, error: "", waiting: true });
+      render(u);
+      break;
+    }
+    case "unflagged": {
+      const u = utts.get(m.id);
+      if (!u) break;
+      Object.assign(u, { srcFlags: [], dstFlags: [], options: {} });
+      render(u);
+      if (sheetFor && sheetFor.id === m.id) closeSheet();
+      break;
+    }
+    case "dropped": {
+      const u = utts.get(m.id);
+      if (u) { u.el.remove(); utts.delete(m.id); }
+      if (sheetFor && sheetFor.id === m.id) closeSheet();
+      $("empty").hidden = utts.size > 0;
+      logEvent(`${m.id} dropped (${m.reason})`);
+      break;
+    }
+    case "audio.start": player.start(m.id); break;
+    case "audio.end": player.end(m.id); break;
+    case "error": {
+      logEvent(`error ${m.code}${m.id ? ` on ${m.id}` : ""}${m.fatal ? " (fatal)" : ""}`, true);
+      const u = m.id ? utts.get(m.id) : undefined;
+      if (u) { u.error = m.message; u.waiting = false; render(u); }
+      if (m.fatal) alertMsg(`Session ended: ${m.message}.`);
+      break;
+    }
+    case "timing": addTiming(m); break;
+    default: break; // clients ignore unknown message types
+  }
+}
+
+function utt(id) {
+  let u = utts.get(id);
+  if (!u) {
+    const el = document.createElement("article");
+    el.className = "utt";
+    el.dataset.id = id;
+    u = { id, el, who: "me", lang: "ar", src: "", srcFlags: [], dst: "", dstLang: "", dstFlags: [], options: {}, partial: true, waiting: false, error: "" };
+    utts.set(id, u);
+    $("rows").append(el);
+    $("empty").hidden = true;
+  }
+  return u;
+}
+
+/** Arabic always on the right (the me column), the guest's language on the left. */
+function render(u) {
+  const mine = u.who === "me";
+  const arCell = cell(mine ? "src" : "dst", "me", "ar", u);
+  const guestCell = cell(mine ? "dst" : "src", "guest", mine ? (u.dstLang || settings().guest) : u.lang, u);
+  u.el.replaceChildren(arCell, guestCell);
+  if (u.el === $("rows").lastElementChild) u.el.scrollIntoView({ block: "nearest" });
+}
+
+function cell(kind, side, lang, u) {
+  const div = document.createElement("div");
+  div.className = `cell ${side} ${kind}`;
+  div.lang = lang;
+  div.dir = lang === "ar" ? "rtl" : "ltr";
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = kind === "src" ? `${u.id} · ${u.who} · ${u.partial ? "hearing" : "heard"}` : `${u.id} · translation`;
+  const p = document.createElement("p");
+  if (kind === "src") {
+    if (u.partial) div.classList.add("partial");
+    flagged(p, u.src, u.srcFlags, u);
+  } else {
+    if (u.waiting && !u.error) div.classList.add("waiting");
+    flagged(p, u.dst, u.dstFlags, u);
+  }
+  div.append(tag, p);
+  if (kind === "dst" && u.error) {
+    const e = document.createElement("span");
+    e.className = "err";
+    e.textContent = u.error;
+    div.append(e);
+  }
+  return div;
+}
+
+/** Text with each flagged range (UTF-16 offsets, end exclusive) as a tappable word. */
+function flagged(p, text, flags, u) {
+  let pos = 0;
+  for (const f of [...flags].sort((a, b) => a.start - b.start)) {
+    if (f.start < pos || f.end > text.length || f.start >= f.end) continue;
+    p.append(text.slice(pos, f.start));
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = u.options[f.n] ? "flag has-options" : "flag";
+    b.textContent = text.slice(f.start, f.end);
+    b.title = "Tap to check this word";
+    b.addEventListener("click", () => openSheet(u.id, f.n));
+    p.append(b);
+    pos = f.end;
+  }
+  p.append(text.slice(pos));
+}
+
+// ------------------------------------------------------------------ flag sheet (fix / keep)
+function openSheet(id, n) {
+  const u = utts.get(id);
+  const f = u && u.srcFlags.find(x => x.n === n);
+  if (!u || !f) return;
+  sheetFor = { id, n };
+  const word = $("sheetWord");
+  word.textContent = u.src.slice(f.start, f.end);
+  word.lang = u.lang;
+  word.dir = u.lang === "ar" ? "rtl" : "ltr";
+  const opts = $("sheetOpts");
+  opts.replaceChildren();
+  const options = u.options[n] || [];
+  for (const o of options) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = o;
+    b.lang = u.lang;
+    b.addEventListener("click", () => fix(o));
+    opts.append(b);
+  }
+  $("sheetHint").textContent = options.length ? "Tap the word that was meant, type it, or keep what was heard." : "Suggestions are on their way. You can type the right word now.";
+  $("sheetInput").lang = u.lang;
+  $("sheetInput").dir = u.lang === "ar" ? "rtl" : "ltr";
+  $("sheet").hidden = false;
+}
+function closeSheet() { sheetFor = null; $("sheet").hidden = true; $("sheetInput").value = ""; }
+function fix(replacement) {
+  const r = replacement.trim();
+  if (!sheetFor || !r) return;
+  send({ type: "fix", id: sheetFor.id, flag: sheetFor.n, replacement: r.slice(0, 200) });
+  closeSheet();
+}
+$("sheetFix").addEventListener("click", () => fix($("sheetInput").value));
+$("sheetInput").addEventListener("keydown", e => { if (e.key === "Enter") fix($("sheetInput").value); });
+$("sheetKeep").addEventListener("click", () => { if (sheetFor) send({ type: "keep", id: sheetFor.id, flag: sheetFor.n }); closeSheet(); });
+$("sheetClose").addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+// ------------------------------------------------------------------ playback (24 kHz s16le)
+// Chunks between audio.start and audio.end are queued back to back on the AudioContext clock;
+// `playback started` goes out when the first chunk really starts, `ended` when the last one ends.
+const player = {
+  next: 0,
+  cur: null,
+  live: new Set(),
+  start(id) {
+    const p = { id, playing: 0, scheduled: false, startedSent: false, endedSent: false, closed: false, sources: [], timers: [] };
+    this.cur = p;
+    this.live.add(p);
+  },
+  chunk(buf) {
+    const p = this.cur;
+    bytesHeard += buf.byteLength;
+    if (!p || !ctx) return; // binary outside audio.start/audio.end is ignored
+    const n = buf.byteLength >> 1;
+    if (n === 0) return;
+    const v = new DataView(buf);
+    const ab = ctx.createBuffer(1, n, 24000);
+    const ch = ab.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = v.getInt16(i * 2, true) / 32768;
+    const src = ctx.createBufferSource();
+    src.buffer = ab;
+    src.connect(ctx.destination);
+    const at = Math.max(this.next, ctx.currentTime + 0.05);
+    src.start(at);
+    this.next = at + ab.duration;
+    p.playing++;
+    p.sources.push(src);
+    if (!p.scheduled) {
+      p.scheduled = true;
+      const go = () => { p.startedSent = true; send({ type: "playback", id: p.id, state: "started" }); };
+      p.timers.push(setTimeout(go, Math.max(0, (at - ctx.currentTime) * 1000)));
+    }
+    src.onended = () => {
+      p.playing--;
+      if (p.closed && p.playing === 0) this.finish(p);
+    };
+  },
+  end(id) {
+    const p = this.cur;
+    if (!p || p.id !== id) return;
+    this.cur = null;
+    p.closed = true;
+    if (p.playing === 0) this.finish(p);
+  },
+  finish(p) {
+    if (p.endedSent) return;
+    p.endedSent = true;
+    this.live.delete(p);
+    if (p.startedSent) send({ type: "playback", id: p.id, state: "ended" });
+    updateStats();
+  },
+  stopAll() {
+    for (const p of [...this.live]) {
+      p.closed = true;
+      for (const t of p.timers) clearTimeout(t);
+      for (const s of p.sources) { try { s.stop(); } catch { /* already stopped */ } }
+    }
+    this.cur = null;
+    this.next = 0;
+  },
+};
+
+// ------------------------------------------------------------------ timing
+function addTiming(m) {
+  const row = document.createElement("tr");
+  const d = m.firstAudioMs === undefined ? undefined : m.firstAudioMs - m.endpointMs;
+  for (const v of [m.id, m.endpointMs, m.finalMs, m.firstTextMs, m.firstAudioMs, d]) {
+    const td = document.createElement("td");
+    td.textContent = v === undefined ? "—" : typeof v === "number" ? String(Math.round(v)) : v;
+    row.append(td);
+  }
+  row.lastChild.className = "delta";
+  $("timings").prepend(row);
+  if (d !== undefined) { deltas.push(d); showMedian(); }
+}
+function showMedian() {
+  if (deltas.length === 0) { $("median").textContent = "—"; $("medianN").textContent = ""; return; }
+  const s = [...deltas].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  const med = s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  $("median").textContent = `${Math.round(med)} ms`;
+  $("medianN").textContent = `over ${s.length}`;
+}
+
+syncControls();
+updateStats();
+if (!token) alertMsg("Open this page as /dev?token=<APP_TOKEN>.");
+</script>
+</body>
+</html>

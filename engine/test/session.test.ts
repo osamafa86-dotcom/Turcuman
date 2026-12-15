@@ -1,51 +1,31 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { loadConfig } from "../src/config.js";
-import { clientMsgSchema, encodeServerMsg, serverMsgSchema, type ClientMsg, type Flag, type Lang, type ServerMsg } from "../src/protocol.js";
+import { encodeServerMsg, type ClientMsg, type Lang } from "../src/protocol.js";
 import { Session } from "../src/session/session.js";
 import { scriptedFactory, type ScriptedStt } from "../src/stt/fake.js";
-import { SttError, type SttFactory, type SttToken } from "../src/stt/types.js";
-import { wrapFlag } from "../src/text/markers.js";
-import { SentenceChunker } from "../src/text/sentences.js";
+import { SttError, type SttFactory } from "../src/stt/types.js";
 import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
 import { TranslationError, type AlternativesProvider, type AlternativesRequest, type TranslateRequest } from "../src/translate/types.js";
 import { ScriptedTts } from "../src/tts/fake.js";
 import type { Tts, TtsRequest } from "../src/tts/types.js";
+import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fixtures.js";
 
 // ---------------------------------------------------------------------------------------------
 // Harness
 
 type Hello = Extract<ClientMsg, { type: "hello" }>;
 const HELLO: Hello = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
-const FRAME = 1280;
-const frame = (fill = 0): Buffer => Buffer.alloc(FRAME, fill);
-const END: SttToken = { text: "", isFinal: true, endpoint: true };
 // Dummy values: loadConfig insists on every secret being set; nothing here talks to a vendor.
 const config = loadConfig({
   SONIOX_API_KEY: "test", ANTHROPIC_API_KEY: "test", ELEVENLABS_API_KEY: "test",
   APP_TOKEN: "test", VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear",
 });
 
-/** One recorded output: a server message, or `{ binary: true }` for a sendAudio call. */
-interface Rec { type?: string; id?: string; binary?: true; bytes?: number; binaryOf?: string; [k: string]: unknown }
-
 interface HarnessOpts {
   now?: () => number;
   tts?: Tts;
   alternatives?: AlternativesProvider;
   failConnect?: number;
-}
-
-/** One word per token with a leading space, as the recogniser sends finals; `flagged` gets confidence 0.3. */
-function finalTokens(text: string, lang: string, flagged?: (start: number, end: number) => boolean): SttToken[] {
-  let pos = 0;
-  return text.split(" ").map((w, i) => {
-    const t = i === 0 ? w : ` ${w}`;
-    const start = pos;
-    pos += t.length;
-    return { text: t, isFinal: true, language: lang, confidence: flagged?.(start, pos) ? 0.3 : 0.95 };
-  });
 }
 
 const live: Harness[] = [];
@@ -216,185 +196,25 @@ afterEach(async () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Fixture replay (task-10 rulings, "Fixture replay")
+// Fixture replay (task-10 rulings, "Fixture replay"): the loader lives in fixtures.ts, shared with
+// the server tests; here it drives the session directly.
 
-type FxLine = { dir: "c2s"; msg: ClientMsg } | { dir: "s2c"; msg: ServerMsg } | { dir: "s2c"; binary: number };
-type Step = { kind: "client"; msg: ClientMsg } | { kind: "audio" } | { kind: "tokens"; tokens: SttToken[] };
-
-function parseLine(raw: unknown): FxLine {
-  const o = raw as { dir?: unknown; msg?: unknown; binary?: unknown };
-  if (o.dir === "c2s") return { dir: "c2s", msg: clientMsgSchema.parse(o.msg) };
-  if (typeof o.binary === "number") return { dir: "s2c", binary: o.binary };
-  return { dir: "s2c", msg: serverMsgSchema.parse(o.msg) };
-}
-
-/** Runs of binary frames become one `{ binary: true }`; `timing` is left out; everything else is compared as is. */
-function normalize(items: Rec[]): unknown[] {
-  const res: unknown[] = [];
-  let lastBinary = false;
-  for (const it of items) {
-    if (it.binary) {
-      if (!lastBinary) res.push({ binary: true });
-      lastBinary = true;
-      continue;
-    }
-    lastBinary = false;
-    if (it.type === "timing") continue;
-    res.push(it);
-  }
-  return res;
-}
-
-/** The fixture deltas with ⟦ ⟧ put back at the translated flag ranges, each marker inside the delta holding it. */
-function withMarkers(deltas: string[], flags: Flag[]): string[] {
-  const offsets: number[] = [];
-  let pos = 0;
-  for (const d of deltas) { offsets.push(pos); pos += d.length; }
-  const inserts: { at: number; ch: string }[][] = deltas.map(() => []);
-  const holder = (p: number, closing: boolean): number => deltas.findIndex((d, i) => {
-    const a = offsets[i]!;
-    return closing ? p > a && p <= a + d.length : p >= a && p < a + d.length;
-  });
-  for (const f of flags) {
-    const a = holder(f.start, false);
-    const b = holder(f.end, true);
-    if (a < 0 || b < 0) throw new Error("flag outside the deltas");
-    inserts[a]!.push({ at: f.start - offsets[a]!, ch: "⟦" });
-    inserts[b]!.push({ at: f.end - offsets[b]!, ch: "⟧" });
-  }
-  return deltas.map((d, i) => inserts[i]!
-    .sort((x, y) => y.at - x.at || (x.ch === "⟦" ? -1 : 1))
-    .reduce((s, x) => s.slice(0, x.at) + x.ch + s.slice(x.at), d));
-}
-
-function loadFixture(name: string) {
-  const path = fileURLToPath(new URL(`../../protocol/fixtures/${name}.jsonl`, import.meta.url));
-  const lines = readFileSync(path, "utf8").split("\n").filter(l => l.trim() !== "").map(l => parseLine(JSON.parse(l)));
-
-  const translations: Record<string, (string | Error)[] | Error> = {};
-  const alternatives: Record<string, string[]> = {};
-  const ttsFailures: Record<string, number> = {};
-  const steps: Step[] = [];
-  interface U { lang: Lang; heard: boolean; lastPartial?: string; text?: string; flags: Flag[]; source?: string; deltas: string[]; spoken?: string[] }
-  const utts = new Map<string, U>();
-  const utt = (id: string, lang?: Lang): U => {
-    let u = utts.get(id);
-    if (u === undefined) { u = { lang: lang ?? "ar", heard: false, flags: [], deltas: [] }; utts.set(id, u); }
-    if (lang !== undefined) u.lang = lang;
-    return u;
-  };
-  // Audio is what opens the recogniser: one frame before an utterance's first token.
-  const heard = (u: U): void => { if (!u.heard) { steps.push({ kind: "audio" }); u.heard = true; } };
-  const script = (u: U, entry: (string | Error)[] | Error): void => {
-    if (u.source === undefined) throw new Error(`${name}: translation without a source`);
-    if (Object.hasOwn(translations, u.source)) throw new Error(`${name}: one source scripted twice`);
-    translations[u.source] = entry;
-  };
-
-  let prev: FxLine | undefined;
-  for (const line of lines) {
-    if (line.dir === "c2s") {
-      steps.push({ kind: "client", msg: line.msg });
-    } else if ("msg" in line) {
-      const m = line.msg;
-      switch (m.type) {
-        case "partial": {
-          const u = utt(m.id, m.lang);
-          heard(u);
-          steps.push({ kind: "tokens", tokens: [{ text: m.text, isFinal: false, language: m.lang }] });
-          u.lastPartial = m.text;
-          break;
-        }
-        case "final": {
-          const u = utt(m.id, m.lang);
-          heard(u);
-          const flag = m.flags[0];
-          steps.push({ kind: "tokens", tokens: [...finalTokens(m.text, m.lang, (a, b) => flag !== undefined && flag.start >= a && flag.start < b), END] });
-          u.text = m.text;
-          u.flags = m.flags;
-          u.source = flag === undefined ? m.text : wrapFlag(m.text, flag);
-          u.deltas = [];
-          break;
-        }
-        case "dropped": {
-          // Right after a client message (pause, guest change) the drop is that message's doing.
-          if (prev?.dir === "c2s") break;
-          const u = utt(m.id);
-          if (u.lastPartial === undefined) throw new Error(`${name}: dropped ${m.id} without a partial`);
-          heard(u);
-          steps.push({ kind: "tokens", tokens: [...finalTokens(u.lastPartial, u.lang), END] });
-          break;
-        }
-        case "revised": {
-          const u = utt(m.id);
-          u.text = m.text;
-          u.flags = m.flags;
-          u.source = m.text;
-          u.deltas = [];
-          break;
-        }
-        case "delta":
-          utt(m.id).deltas.push(m.text);
-          break;
-        case "translated": {
-          const u = utt(m.id);
-          if (u.deltas.join("") !== m.text) throw new Error(`${name}: deltas of ${m.id} do not add up to translated`);
-          script(u, withMarkers(u.deltas, m.flags));
-          u.spoken = [...u.deltas];
-          break;
-        }
-        case "options": {
-          const u = utt(m.id);
-          const f = u.flags.find(x => x.n === m.flag);
-          if (f === undefined || u.text === undefined) throw new Error(`${name}: options for an unflagged word`);
-          alternatives[u.text.slice(f.start, f.end)] = [...m.options];
-          break;
-        }
-        case "error": {
-          if (m.id === undefined) break;
-          const u = utt(m.id);
-          if (m.code === "translation_failed" || m.code === "translation_declined") {
-            const err = new TranslationError(m.code);
-            script(u, u.deltas.length > 0 ? [...u.deltas, err] : err);
-          } else if (m.code === "tts_failed") {
-            // The same chunking the session uses: the first sentence fails before any audio.
-            const chunker = new SentenceChunker(config.ttsMinChunk);
-            const sentences = [...(u.spoken ?? []).flatMap(d => chunker.push(d)), ...chunker.flush()];
-            for (const s of sentences) ttsFailures[s] = 0;
-          }
-          break;
-        }
-        default:
-          break;
-      }
-    }
-    prev = line;
-  }
-
-  const serverLines = normalize(lines.flatMap((l): Rec[] => {
-    if (l.dir === "c2s") return [];
-    return "binary" in l ? [{ binary: true }] : [{ ...l.msg }];
-  }));
-
-  return {
-    serverLines,
-    async run(x: Harness): Promise<unknown[]> {
-      Object.assign(x.translator.script, translations);
-      Object.assign(x.altScript, alternatives);
-      Object.assign(x.tts.failures, ttsFailures);
-      for (const step of steps) {
-        if (step.kind === "client") await x.session.handle(step.msg);
-        else if (step.kind === "audio") x.session.audio(frame());
-        else {
-          const s = x.current();
-          if (s === undefined) throw new Error(`${name}: no open recogniser stream for tokens`);
-          s.emit(step.tokens);
-        }
-        await x.settle();
-      }
-      return normalize(x.out);
+async function runFixture(name: string, x: Harness): Promise<{ got: unknown[]; want: unknown[] }> {
+  const fx = loadFixture(name, config.ttsMinChunk);
+  Object.assign(x.translator.script, fx.translations);
+  Object.assign(x.altScript, fx.alternatives);
+  Object.assign(x.tts.failures, fx.ttsFailures);
+  await fx.play({
+    client: msg => x.session.handle(msg),
+    audio: async () => { x.session.audio(frame()); },
+    tokens: tokens => {
+      const s = x.current();
+      if (s === undefined) throw new Error(`${name}: no open recogniser stream for tokens`);
+      s.emit(tokens);
     },
-  };
+    settle: () => x.settle(),
+  });
+  return { got: normalize(x.out), want: fx.serverLines };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -432,8 +252,8 @@ describe("Session", () => {
 
   test.each(["rent-dialogue", "fix-a-word", "keep-a-word", "ptt", "pause-resume", "echo-and-noise", "failures"])(
     "reproduces fixture %s", async name => {
-      const fx = loadFixture(name);                // drives c2s lines into the session and scripted tokens/errors into the fakes
-      expect(await fx.run(harness())).toEqual(fx.serverLines);   // messages equal; binary lines compared by presence and order
+      const { got, want } = await runFixture(name, harness()); // c2s lines into the session, scripted tokens/errors into the fakes
+      expect(got).toEqual(want);                               // messages equal; binary lines compared by presence and order
     });
 
   test("the recogniser opens on the first audio frame, not at hello", async () => {
