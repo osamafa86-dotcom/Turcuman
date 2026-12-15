@@ -1,0 +1,202 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { loadConfig, type Config } from "../src/config.js";
+import { ElevenLabsTts } from "../src/tts/elevenlabs.js";
+import { SilentTts } from "../src/tts/fake.js";
+import { TtsError, type TtsRequest } from "../src/tts/types.js";
+
+const SECRETS = {
+  SONIOX_API_KEY: "a", ANTHROPIC_API_KEY: "b", ELEVENLABS_API_KEY: "key-c",
+  APP_TOKEN: "d", VOICE_CALM_ID: "calm-voice", VOICE_CLEAR_ID: "clear-voice",
+};
+
+interface Seen { method?: string; url?: string; headers: http.IncomingHttpHeaders; body: any; closed: boolean }
+type Mode =
+  | { kind: "chunks"; chunks: Buffer[] }
+  | { kind: "status"; status: number }
+  | { kind: "hang"; first?: Buffer }
+  | { kind: "destroy"; first: Buffer };
+
+let server: http.Server;
+let cfg: Config;
+let seen: Seen[];
+let mode: Mode;
+let requests = 0;
+
+beforeEach(async () => {
+  seen = [];
+  requests = 0;
+  mode = { kind: "chunks", chunks: [] };
+  server = http.createServer((req, res) => {
+    requests++;
+    const entry: Seen = { method: req.method, url: req.url, headers: req.headers, body: undefined, closed: false };
+    seen.push(entry);
+    res.on("close", () => { entry.closed = true; });
+    const parts: Buffer[] = [];
+    req.on("data", d => parts.push(d));
+    req.on("end", () => {
+      entry.body = JSON.parse(Buffer.concat(parts).toString("utf8"));
+      const m = mode;
+      if (m.kind === "status") { res.writeHead(m.status, { "content-type": "application/json" }); res.end('{"detail":"secret body"}'); return; }
+      res.writeHead(200, { "content-type": "application/octet-stream" });
+      if (m.kind === "chunks") {
+        let i = 0;
+        const next = (): void => {
+          const c = m.chunks[i++];
+          if (c === undefined) { res.end(); return; }
+          res.write(c);
+          setTimeout(next, 10);
+        };
+        next();
+      } else if (m.kind === "hang") {
+        if (m.first) res.write(m.first);
+      } else {
+        res.write(m.first);
+        setTimeout(() => res.socket?.destroy(), 30);
+      }
+    });
+  });
+  await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
+  const port = (server.address() as AddressInfo).port;
+  cfg = loadConfig({ ...SECRETS, ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
+});
+
+afterEach(async () => {
+  server.closeAllConnections();
+  await new Promise<void>(r => server.close(() => r()));
+});
+
+const req: TtsRequest = { text: "Merhaba.", lang: "tr", voice: "calm", rate: 1, };
+const sig = (): AbortSignal => new AbortController().signal;
+
+async function drain(it: AsyncIterable<Buffer>): Promise<Buffer[]> {
+  const out: Buffer[] = [];
+  for await (const c of it) out.push(c);
+  return out;
+}
+async function rejection(p: Promise<unknown>): Promise<unknown> {
+  try { await p; } catch (e) { return e; }
+  throw new Error("expected a rejection");
+}
+async function until(cond: () => boolean, ms = 2000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error("timeout");
+    await new Promise(r => setTimeout(r, 10));
+  }
+}
+
+describe("ElevenLabsTts", () => {
+  test("requests the stream endpoint with the right voice, model, language and speed", async () => {
+    const tts = new ElevenLabsTts(cfg);
+    await drain(tts.synthesize({ text: "Merhaba.", lang: "tr", voice: "calm", rate: 1.15, previousText: "Evet." }, sig()));
+    const s = seen[0]!;
+    expect(s.method).toBe("POST");
+    expect(s.url).toBe(`/v1/text-to-speech/${cfg.voiceCalmId}/stream?output_format=pcm_24000`);
+    expect(s.headers["xi-api-key"]).toBe(cfg.elevenLabsApiKey);
+    expect(s.headers["content-type"]).toBe("application/json");
+    expect(s.body).toEqual({ text: "Merhaba.", model_id: "eleven_flash_v2_5", language_code: "tr",
+      voice_settings: { speed: 1.15 }, previous_text: "Evet." });
+  });
+
+  test("voice clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
+    const tts = new ElevenLabsTts(cfg);
+    await drain(tts.synthesize({ ...req, voice: "clear" }, sig()));
+    await drain(tts.synthesize({ ...req, previousText: "" }, sig()));
+    expect(seen[0]!.url).toContain(`/${cfg.voiceClearId}/`);
+    expect("previous_text" in seen[0]!.body).toBe(false);
+    expect("previous_text" in seen[1]!.body).toBe(false);
+  });
+
+  test("re-chunks odd-sized network chunks into even-length buffers, losing nothing", async () => {
+    mode = { kind: "chunks", chunks: [Buffer.alloc(3, 1), Buffer.alloc(5, 2), Buffer.alloc(2, 3)] };
+    const chunks = await drain(new ElevenLabsTts(cfg).synthesize(req, sig()));
+    expect(chunks.every(c => c.length > 0 && c.length % 2 === 0)).toBe(true);
+    const all = Buffer.concat(chunks);
+    expect(all.length).toBe(10);
+    expect([...all]).toEqual([1, 1, 1, 2, 2, 2, 2, 2, 3, 3]);
+  });
+
+  test("a trailing odd byte is dropped", async () => {
+    mode = { kind: "chunks", chunks: [Buffer.alloc(4, 1), Buffer.alloc(3, 2)] };
+    const all = Buffer.concat(await drain(new ElevenLabsTts(cfg).synthesize(req, sig())));
+    expect(all.length).toBe(6);
+  });
+
+  test("HTTP 500 rejects with TtsError status 500 and no body in the message", async () => {
+    mode = { kind: "status", status: 500 };
+    const e = await rejection(drain(new ElevenLabsTts(cfg).synthesize(req, sig())));
+    expect(e).toBeInstanceOf(TtsError);
+    expect((e as TtsError).status).toBe(500);
+    expect((e as TtsError).message).toBe("tts http 500");
+  });
+
+  test("a connection destroyed mid-stream rejects with TtsError and a cause", async () => {
+    mode = { kind: "destroy", first: Buffer.alloc(4, 1) };
+    const e = await rejection(drain(new ElevenLabsTts(cfg).synthesize(req, sig())));
+    expect(e).toBeInstanceOf(TtsError);
+    expect((e as TtsError).status).toBeUndefined();
+    expect((e as TtsError).cause).toBeDefined();
+  });
+
+  test("a network error rejects with TtsError", async () => {
+    const dead = loadConfig({ ...SECRETS, ELEVENLABS_BASE_URL: "http://127.0.0.1:1" });
+    const e = await rejection(drain(new ElevenLabsTts(dead).synthesize(req, sig())));
+    expect(e).toBeInstanceOf(TtsError);
+    expect((e as TtsError).cause).toBeDefined();
+  });
+
+  test("abort mid-stream ends quietly and the server sees the connection close", async () => {
+    mode = { kind: "hang", first: Buffer.alloc(4, 1) };
+    const ctl = new AbortController();
+    const got: Buffer[] = [];
+    for await (const c of new ElevenLabsTts(cfg).synthesize(req, ctl.signal)) {
+      got.push(c);
+      ctl.abort();
+    }
+    expect(got.length).toBe(1);
+    await until(() => seen[0]!.closed);
+  });
+
+  test("abort while waiting for the response ends quietly", async () => {
+    mode = { kind: "hang" };
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 50);
+    expect(await drain(new ElevenLabsTts(cfg).synthesize(req, ctl.signal))).toEqual([]);
+    await until(() => seen[0]!.closed);
+  });
+
+  test("breaking out of the loop early closes the request", async () => {
+    mode = { kind: "hang", first: Buffer.alloc(4, 1) };
+    for await (const _ of new ElevenLabsTts(cfg).synthesize(req, sig())) break;
+    await until(() => seen[0]!.closed);
+  });
+
+  test("an already-aborted signal makes no request", async () => {
+    const ctl = new AbortController();
+    ctl.abort();
+    expect(await drain(new ElevenLabsTts(cfg).synthesize(req, ctl.signal))).toEqual([]);
+    expect(requests).toBe(0);
+  });
+});
+
+describe("SilentTts", () => {
+  test("produces round(len * msPerChar * 24) samples in even 4800-byte chunks", async () => {
+    const chunks = await drain(new SilentTts(60).synthesize({ ...req, text: "x".repeat(10) }, sig()));
+    const total = Buffer.concat(chunks);
+    expect(total.length).toBe(10 * 60 * 24 * 2);
+    expect(chunks.map(c => c.length)).toEqual([4800, 4800, 4800, 4800, 4800, 4800]);
+    expect(chunks.every(c => c.length % 2 === 0 && c.length <= 4800)).toBe(true);
+    expect(total.every(b => b === 0)).toBe(true);
+  });
+
+  test("last chunk is shorter, and abort stops it", async () => {
+    const chunks = await drain(new SilentTts(1).synthesize({ ...req, text: "x".repeat(250) }, sig()));
+    // 250 chars * 1 ms * 24 = 6000 samples = 12000 bytes
+    expect(chunks.map(c => c.length)).toEqual([4800, 4800, 2400]);
+    const ctl = new AbortController();
+    const out: Buffer[] = [];
+    for await (const c of new SilentTts(60).synthesize(req, ctl.signal)) { out.push(c); ctl.abort(); }
+    expect(out.length).toBe(1);
+  });
+});
