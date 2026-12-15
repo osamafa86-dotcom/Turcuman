@@ -16,9 +16,11 @@ import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fix
 type Hello = Extract<ClientMsg, { type: "hello" }>;
 const HELLO: Hello = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
 // Dummy values: loadConfig insists on every secret being set; nothing here talks to a vendor.
+// The fixtures flag a word with confidence 0.3, so the threshold is set above it (R88: the default
+// now follows the speech-to-text vendor).
 const config = loadConfig({
   SONIOX_API_KEY: "test", GEMINI_API_KEY: "test", ELEVENLABS_API_KEY: "test",
-  APP_TOKEN: "test", VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear",
+  APP_TOKEN: "test", VOICE_CALM_ID: "calm", VOICE_CLEAR_ID: "clear", FLAG_CONFIDENCE: "0.6",
 });
 
 interface HarnessOpts {

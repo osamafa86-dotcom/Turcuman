@@ -1,5 +1,6 @@
 import { inboundAudioCapacity } from "./limits/audio-rate.js";
 
+export type SttVendor = "elevenlabs" | "soniox";
 export type TranslationVendor = "gemini" | "claude";
 export type TranslationEffort = "low" | "medium" | "high" | "xhigh" | "max";
 export type TranslationFallbacks = "default" | "none";
@@ -21,6 +22,13 @@ export interface Config {
   maxTextFrame: number;
   maxAudioFrame: number;
 
+  /** R82: which vendor serves speech-to-text. */
+  sttVendor: SttVendor;
+  /** ElevenLabs only. */
+  elevenLabsSttModel: string;
+  /** R89, ElevenLabs only: the pause that ends an utterance (the vendor's VAD silence threshold). */
+  sttSilenceMs: number;
+  /** Soniox only. */
   sonioxModel: string;
   /** R76: which vendor serves translation and word alternatives. */
   translationVendor: TranslationVendor;
@@ -32,9 +40,11 @@ export interface Config {
   /** Claude only. "default": server-side fallback on a refusal (beta); "none": plain Messages API. */
   translationFallbacks: TranslationFallbacks;
   ttsModel: string;
+  /** Soniox only. */
   sonioxUrl: string;
   elevenLabsBaseUrl: string;
 
+  /** Empty when the speech-to-text vendor is not soniox and the variable is unset. */
   sonioxApiKey: string;
   /** Empty when the vendor is not gemini and the variable is unset. */
   geminiApiKey: string;
@@ -65,6 +75,9 @@ export interface Config {
   maxSendBuffer: number;
 }
 
+const STT_VENDORS: readonly SttVendor[] = ["elevenlabs", "soniox"];
+/** R88: ElevenLabs' word confidences run lower than Soniox's (correct words 0.35–0.76). */
+const STT_FLAG_CONFIDENCE: Record<SttVendor, number> = { elevenlabs: 0.3, soniox: 0.6 };
 const VENDORS: readonly TranslationVendor[] = ["gemini", "claude"];
 /** Each vendor's key; only the chosen vendor's is required (R76). */
 const VENDOR_KEYS = { gemini: "GEMINI_API_KEY", claude: "ANTHROPIC_API_KEY" } as const;
@@ -117,14 +130,17 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     return found;
   };
 
+  const sttVendor = oneOf("STT_VENDOR", STT_VENDORS, "elevenlabs");
   const vendor = oneOf("TRANSLATION_VENDOR", VENDORS, "gemini");
-  const required = ["SONIOX_API_KEY", VENDOR_KEYS[vendor], "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"];
+  // R82: the Soniox key only for soniox; the ElevenLabs key always (speech uses it too).
+  const required = [...(sttVendor === "soniox" ? ["SONIOX_API_KEY"] : []), VENDOR_KEYS[vendor],
+    "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"];
   const missing = required.filter(name => get(name) === undefined);
   if (missing.length > 0) throw new Error(`missing required environment variables: ${missing.join(", ")}`);
   const secret = (name: string): string => get(name) ?? "";
 
   const cfg: Config = {
-    flagConfidence: ratio("FLAG_CONFIDENCE", 0.6),
+    flagConfidence: ratio("FLAG_CONFIDENCE", STT_FLAG_CONFIDENCE[sttVendor]),
     maxUtteranceMs: int("MAX_UTTERANCE_MS", 12000, 1),
     forceCutLookbackMs: int("FORCE_CUT_LOOKBACK_MS", 6000, 1),
     echoThreshold: ratio("ECHO_THRESHOLD", 0.72),
@@ -139,6 +155,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     maxTextFrame: int("MAX_TEXT_FRAME", 8192, 1),
     maxAudioFrame: int("MAX_AUDIO_FRAME", 6400, 1),
 
+    sttVendor,
+    elevenLabsSttModel: str("ELEVENLABS_STT_MODEL", "scribe_v3_live"),
+    sttSilenceMs: int("STT_SILENCE_MS", 800, 500, 3000),
     sonioxModel: str("SONIOX_MODEL", "stt-rt-v5"),
     translationVendor: vendor,
     translationModel: str("TRANSLATION_MODEL", VENDOR_MODELS[vendor]),

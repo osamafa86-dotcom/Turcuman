@@ -12,17 +12,19 @@ const CLAUDE = {
 
 test("loadConfig applies defaults and names missing secrets", () => {
   const c = loadConfig({ SONIOX_API_KEY: "a", GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "c", APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" });
-  expect(c).toMatchObject({ flagConfidence: 0.6, maxUtteranceMs: 12000, echoThreshold: 0.72, ttsMinChunk: 12,
+  expect(c).toMatchObject({ flagConfidence: 0.3, maxUtteranceMs: 12000, echoThreshold: 0.72, ttsMinChunk: 12,
     contextExchanges: 6, sessionMaxS: 1800, translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low", ttsModel: "eleven_flash_v2_5" });
-  expect(() => loadConfig({})).toThrow(/SONIOX_API_KEY.*GEMINI_API_KEY.*ELEVENLABS_API_KEY.*APP_TOKEN/s);
+  expect(() => loadConfig({})).toThrow(/GEMINI_API_KEY.*ELEVENLABS_API_KEY.*APP_TOKEN/s);
+  expect(() => loadConfig({ STT_VENDOR: "soniox" })).toThrow(/SONIOX_API_KEY.*GEMINI_API_KEY.*ELEVENLABS_API_KEY.*APP_TOKEN/s);
 });
 
 test("every default from the global constraints", () => {
   expect(loadConfig(SECRETS)).toEqual({
-    flagConfidence: 0.6, maxUtteranceMs: 12000, forceCutLookbackMs: 6000, echoThreshold: 0.72, echoTailMs: 600,
+    flagConfidence: 0.3, maxUtteranceMs: 12000, forceCutLookbackMs: 6000, echoThreshold: 0.72, echoTailMs: 600,
     ttsMinChunk: 12, contextExchanges: 6, sessionMaxS: 1800, idleS: 120, helloTimeoutMs: 5000, dailyMinutes: 120,
     sttKeepaliveMs: 10000, maxTextFrame: 8192, maxAudioFrame: 6400,
+    sttVendor: "elevenlabs", elevenLabsSttModel: "scribe_v3_live", sttSilenceMs: 800,
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbacks: "default", ttsModel: "eleven_flash_v2_5",
@@ -122,12 +124,16 @@ test("translation fallbacks accepts only default or none", () => {
 
 test("one error lists every missing secret in order, and only the missing ones", () => {
   expect(() => loadConfig({})).toThrow(
-    "missing required environment variables: SONIOX_API_KEY, GEMINI_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
+    "missing required environment variables: GEMINI_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
   expect(() => loadConfig({ TRANSLATION_VENDOR: "claude" })).toThrow(
+    "missing required environment variables: ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
+  expect(() => loadConfig({ STT_VENDOR: "soniox" })).toThrow(
+    "missing required environment variables: SONIOX_API_KEY, GEMINI_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
+  expect(() => loadConfig({ STT_VENDOR: "soniox", TRANSLATION_VENDOR: "claude" })).toThrow(
     "missing required environment variables: SONIOX_API_KEY, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN, VOICE_CALM_ID, VOICE_CLEAR_ID");
   let message = "";
   try {
-    loadConfig({ SONIOX_API_KEY: "sk-soniox-SECRET", ELEVENLABS_API_KEY: " ", APP_TOKEN: "tok-SECRET", VOICE_CLEAR_ID: "voice-SECRET" });
+    loadConfig({ STT_VENDOR: "soniox", SONIOX_API_KEY: "sk-soniox-SECRET", ELEVENLABS_API_KEY: " ", APP_TOKEN: "tok-SECRET", VOICE_CLEAR_ID: "voice-SECRET" });
   } catch (e) {
     message = (e as Error).message;
   }
@@ -179,10 +185,70 @@ test("R76: GEMINI_THINKING_LEVEL is minimal, low, medium or high, default minima
   }
 });
 
+/** SECRETS without the Soniox key: enough for the default speech-to-text vendor. */
+const { SONIOX_API_KEY: _s, ...NO_SONIOX } = SECRETS;
+
+test("R82: STT_VENDOR is elevenlabs or soniox, default elevenlabs; anything else fails naming it", () => {
+  expect(loadConfig(SECRETS).sttVendor).toBe("elevenlabs");
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: " " }).sttVendor).toBe("elevenlabs");
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "elevenlabs" }).sttVendor).toBe("elevenlabs");
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "soniox" }).sttVendor).toBe("soniox");
+  for (const bad of ["ElevenLabs", "Soniox", "eleven", "gemini"]) {
+    expect(() => loadConfig({ ...SECRETS, STT_VENDOR: bad })).toThrow(/^STT_VENDOR must be one of: elevenlabs, soniox$/);
+  }
+});
+
+test("R82: the Soniox key is required only for soniox; the ElevenLabs key always", () => {
+  // elevenlabs (the default): no Soniox key needed, its field is empty.
+  expect(loadConfig(NO_SONIOX)).toMatchObject({ sttVendor: "elevenlabs", sonioxApiKey: "", elevenLabsApiKey: "c" });
+  // When set, it is still read.
+  expect(loadConfig(SECRETS).sonioxApiKey).toBe("a");
+  // soniox: the Soniox key missing names that key only.
+  expect(() => loadConfig({ ...NO_SONIOX, STT_VENDOR: "soniox" })).toThrow(/^missing required environment variables: SONIOX_API_KEY$/);
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "soniox" }).sonioxApiKey).toBe("a");
+  // The ElevenLabs key is required for either vendor (speech uses it too).
+  const { ELEVENLABS_API_KEY: _e, ...noEleven } = SECRETS;
+  expect(() => loadConfig(noEleven)).toThrow(/^missing required environment variables: ELEVENLABS_API_KEY$/);
+  expect(() => loadConfig({ ...noEleven, STT_VENDOR: "soniox" })).toThrow(/^missing required environment variables: ELEVENLABS_API_KEY$/);
+});
+
+test("R82: ELEVENLABS_STT_MODEL defaults to scribe_v3_live and can be set", () => {
+  expect(loadConfig(SECRETS).elevenLabsSttModel).toBe("scribe_v3_live");
+  expect(loadConfig({ ...SECRETS, ELEVENLABS_STT_MODEL: "scribe_v4_live" }).elevenLabsSttModel).toBe("scribe_v4_live");
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "soniox" }).elevenLabsSttModel).toBe("scribe_v3_live");
+});
+
+test("R89: STT_SILENCE_MS is a whole number from 500 to 3000, default 800, checked for either vendor", () => {
+  expect(loadConfig(SECRETS).sttSilenceMs).toBe(800);
+  expect(loadConfig({ ...SECRETS, STT_SILENCE_MS: "500" }).sttSilenceMs).toBe(500);
+  expect(loadConfig({ ...SECRETS, STT_SILENCE_MS: "3000" }).sttSilenceMs).toBe(3000);
+  for (const bad of ["499", "3001", "0"]) {
+    expect(() => loadConfig({ ...SECRETS, STT_SILENCE_MS: bad }), bad).toThrow(/^STT_SILENCE_MS must be from 500 to 3000$/);
+    expect(() => loadConfig({ ...SECRETS, STT_VENDOR: "soniox", STT_SILENCE_MS: bad }), bad).toThrow(/^STT_SILENCE_MS /);
+  }
+  expect(() => loadConfig({ ...SECRETS, STT_SILENCE_MS: "800.5" })).toThrow(/^STT_SILENCE_MS must be an integer/);
+});
+
+test("R88: the FLAG_CONFIDENCE default depends on the speech-to-text vendor; a set value wins for either", () => {
+  expect(loadConfig(SECRETS).flagConfidence).toBe(0.3);
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "elevenlabs" }).flagConfidence).toBe(0.3);
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "soniox" }).flagConfidence).toBe(0.6);
+  expect(loadConfig({ ...SECRETS, FLAG_CONFIDENCE: "0.45" }).flagConfidence).toBe(0.45);
+  expect(loadConfig({ ...SECRETS, STT_VENDOR: "soniox", FLAG_CONFIDENCE: "0.45" }).flagConfidence).toBe(0.45);
+  expect(loadConfig({ ...SECRETS, FLAG_CONFIDENCE: "" }).flagConfidence).toBe(0.3);
+});
+
+test("R82: the Soniox settings keep their names and defaults, and are read whatever the vendor", () => {
+  expect(loadConfig(NO_SONIOX)).toMatchObject({ sonioxModel: "stt-rt-v5", sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket" });
+  expect(loadConfig({ ...NO_SONIOX, SONIOX_MODEL: "stt-x", SONIOX_URL: "ws://127.0.0.1:1/x" }))
+    .toMatchObject({ sonioxModel: "stt-x", sonioxUrl: "ws://127.0.0.1:1/x" });
+});
+
 test("error messages never echo values", () => {
   const values = { ...SECRETS, ANTHROPIC_API_KEY: "sk-ant-SECRET", GEMINI_API_KEY: "gem-SECRET" };
   for (const env of [{ ...values, PORT: "SECRET" }, { ...values, TRANSLATION_EFFORT: "SECRET" }, { ...values, TRANSLATION_FALLBACKS: "SECRET" },
     { ...values, TRANSLATION_VENDOR: "SECRET" }, { ...values, GEMINI_THINKING_LEVEL: "SECRET" },
+    { ...values, STT_VENDOR: "SECRET" }, { ...values, STT_SILENCE_MS: "98765" },
     { ...values, PORT: "98765" }, { ...values, IDLE_S: "0.98765" }]) {
     expect(() => loadConfig(env)).toThrow();
     try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toMatch(/SECRET|98765/); }
