@@ -37,7 +37,8 @@ async function main(): Promise<void> {
     makeSession: deps => new Session({ ...deps, stt, translator, alternatives, tts, config: cfg, now: Date.now, log }),
   });
   const port = await server.listen(cfg.port);
-  log("listening", { port });
+  // M9: what this container runs; vendor names and a switch, never a secret or a URL.
+  log("listening", { port, stt: cfg.sttVendor, translation: cfg.translationVendor, devPage: cfg.devPage });
 
   // Rule 14: a signal closes the server gracefully, then the process exits 0. `once`, so a second
   // signal during shutdown falls back to Node's default and ends the process at once.
