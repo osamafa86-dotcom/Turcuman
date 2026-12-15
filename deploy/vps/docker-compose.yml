@@ -1,7 +1,8 @@
 # The Tercüman engine on the owner's VPS. The infrastructure repository runs, from this
 # repository's clone on the server:
-#   docker compose -p tercuman --env-file /opt/sites/tercuman/.env -f deploy/vps/docker-compose.yml up -d --build
-# TERCUMAN_ENV_FILE must name the server's secrets file (an absolute path).
+#   TERCUMAN_ENV_FILE=/opt/sites/tercuman/.env docker compose -p tercuman -f deploy/vps/docker-compose.yml up -d --build
+# TERCUMAN_ENV_FILE names the server's secrets file (an absolute path). No --env-file: that would make
+# Compose read the secrets file for interpolation, where TERCUMAN_ENV_FILE is not defined.
 services:
   # The service name is also its DNS name on deploy_default, which every site shares, so it is
   # specific to this project. Caddy reaches the engine as tercuman-engine:8080.

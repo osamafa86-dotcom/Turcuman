@@ -17,11 +17,12 @@ them; nothing here is run by hand. The full story is in [`docs/deploy.md`](../..
 From this repository's clone on the server:
 
 ```
-docker compose -p tercuman --env-file /opt/sites/tercuman/.env -f deploy/vps/docker-compose.yml up -d --build
+TERCUMAN_ENV_FILE=/opt/sites/tercuman/.env docker compose -p tercuman -f deploy/vps/docker-compose.yml up -d --build
 ```
 
-`TERCUMAN_ENV_FILE` must be set (in the environment or in the `--env-file`) to the absolute path
-of the secrets file, `/opt/sites/tercuman/.env`. Compose stops with a clear message if it is not.
+`TERCUMAN_ENV_FILE` names the secrets file by its absolute path. Compose stops with a clear message
+if it is not set. There is no `--env-file`: it would make Compose read the secrets file for
+interpolation, where `TERCUMAN_ENV_FILE` is not defined.
 
 ## Secrets
 
@@ -30,9 +31,9 @@ its GitHub Actions secrets. It holds the variables that `engine/.env.example` li
 "Secrets", except `VOICE_CALM_ID` and `VOICE_CLEAR_ID`, which are in `engine.env`. That list is not
 repeated here because the set of vendors is about to change.
 
-It is read after `engine.env`, so a value there overrides one here. Compose expands `$` in
-unquoted and double-quoted values of these files, so a value that contains `$` must be written in
-single quotes (`NAME='value'`).
+It is read after `engine.env`, so a value there overrides one here. In the secrets file each value
+is written in single quotes (`NAME='value'`), so that Compose does not expand a `$` inside a value;
+the infrastructure step refuses a value that holds a single quote or a newline.
 
 ## Roll back
 

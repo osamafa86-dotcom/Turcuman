@@ -30,7 +30,7 @@ The owner's infrastructure repository does every step. No step is done by hand.
 1. It clones this repository on the server.
 2. It writes the secrets file `/opt/sites/tercuman/.env` (mode 600) from its GitHub Actions secrets.
 3. It builds and starts the container:
-   `docker compose -p tercuman --env-file /opt/sites/tercuman/.env -f deploy/vps/docker-compose.yml up -d --build`
+   `TERCUMAN_ENV_FILE=/opt/sites/tercuman/.env docker compose -p tercuman -f deploy/vps/docker-compose.yml up -d --build`
 4. It creates the DNS record in Cloudflare.
 5. It renders `tercuman.caddy.tmpl` into the server's Caddy folder, validates it and reloads Caddy.
    It rolls back if the reload fails.
@@ -49,7 +49,9 @@ Every other setting keeps the default of `engine/src/config.ts`.
 The secrets live only on the server, in `/opt/sites/tercuman/.env`. They are the variables that
 `engine/.env.example` lists under "Secrets", without the two voice ids. Today that is
 `SONIOX_API_KEY`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and `APP_TOKEN`. The vendors change in a
-following task, and the list changes with them. A value that contains `$` must be in single quotes.
+following task, and the list changes with them. In the secrets file each value is written in single
+quotes, so that Compose does not expand a `$` inside a value. The infrastructure step refuses a value
+that holds a single quote or a newline.
 
 ## Limits that matter in production
 
