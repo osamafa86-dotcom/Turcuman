@@ -25,15 +25,53 @@ test("every default from the global constraints", () => {
   });
 });
 
-test.each([
-  ["FLAG_CONFIDENCE", "flagConfidence"], ["MAX_UTTERANCE_MS", "maxUtteranceMs"],
-  ["FORCE_CUT_LOOKBACK_MS", "forceCutLookbackMs"], ["ECHO_THRESHOLD", "echoThreshold"], ["ECHO_TAIL_MS", "echoTailMs"],
+test.each([["FLAG_CONFIDENCE", "flagConfidence"], ["ECHO_THRESHOLD", "echoThreshold"]] as const)("%s overrides %s", (name, key) => {
+  expect(loadConfig({ ...SECRETS, [name]: "0.25" })[key]).toBe(0.25);
+});
+
+const INTEGERS = [
+  ["MAX_UTTERANCE_MS", "maxUtteranceMs"], ["FORCE_CUT_LOOKBACK_MS", "forceCutLookbackMs"], ["ECHO_TAIL_MS", "echoTailMs"],
   ["TTS_MIN_CHUNK", "ttsMinChunk"], ["CONTEXT_EXCHANGES", "contextExchanges"], ["SESSION_MAX_S", "sessionMaxS"],
   ["IDLE_S", "idleS"], ["HELLO_TIMEOUT_MS", "helloTimeoutMs"], ["DAILY_MINUTES", "dailyMinutes"],
   ["STT_KEEPALIVE_MS", "sttKeepaliveMs"], ["MAX_TEXT_FRAME", "maxTextFrame"], ["MAX_AUDIO_FRAME", "maxAudioFrame"],
   ["PORT", "port"],
-] as const)("%s overrides %s", (name, key) => {
-  expect(loadConfig({ ...SECRETS, [name]: "0.25" })[key]).toBe(0.25);
+] as const;
+
+test.each(INTEGERS)("%s overrides %s with an integer", (name, key) => {
+  expect(loadConfig({ ...SECRETS, [name]: "7" })[key]).toBe(7);
+});
+
+test.each(INTEGERS)("B9: %s refuses a fraction, naming the variable", name => {
+  expect(() => loadConfig({ ...SECRETS, [name]: "0.25" })).toThrow(new RegExp(`^${name} must be an integer`));
+});
+
+test("B9: PORT is 1–65535", () => {
+  for (const bad of ["0", "65536", "-80"]) expect(() => loadConfig({ ...SECRETS, PORT: bad }), bad).toThrow(/^PORT /);
+  expect(loadConfig({ ...SECRETS, PORT: "1" }).port).toBe(1);
+  expect(loadConfig({ ...SECRETS, PORT: "65535" }).port).toBe(65535);
+});
+
+test("B9: limits, timeouts and sizes are positive; zero or below fails at start, naming the variable", () => {
+  for (const name of ["SESSION_MAX_S", "IDLE_S", "DAILY_MINUTES", "HELLO_TIMEOUT_MS", "STT_KEEPALIVE_MS",
+    "MAX_UTTERANCE_MS", "FORCE_CUT_LOOKBACK_MS", "MAX_TEXT_FRAME", "MAX_AUDIO_FRAME"]) {
+    for (const bad of ["0", "-1"]) expect(() => loadConfig({ ...SECRETS, [name]: bad }), `${name}=${bad}`).toThrow(new RegExp(`^${name} `));
+  }
+  expect(() => loadConfig({ ...SECRETS, MAX_AUDIO_FRAME: "-6400" })).toThrow(/^MAX_AUDIO_FRAME must be/);
+  expect(() => loadConfig({ ...SECRETS, SESSION_MAX_S: "0" })).toThrow(/^SESSION_MAX_S must be/);
+});
+
+test("B9: an echo tail, a chunk floor and a context of zero are allowed; below zero is not", () => {
+  expect(loadConfig({ ...SECRETS, ECHO_TAIL_MS: "0", TTS_MIN_CHUNK: "0", CONTEXT_EXCHANGES: "0" }))
+    .toMatchObject({ echoTailMs: 0, ttsMinChunk: 0, contextExchanges: 0 });
+  for (const name of ["ECHO_TAIL_MS", "TTS_MIN_CHUNK", "CONTEXT_EXCHANGES"])
+    expect(() => loadConfig({ ...SECRETS, [name]: "-1" }), name).toThrow(new RegExp(`^${name} `));
+});
+
+test("B9: the two thresholds lie in 0–1", () => {
+  for (const name of ["FLAG_CONFIDENCE", "ECHO_THRESHOLD"]) {
+    for (const bad of ["-0.1", "1.5"]) expect(() => loadConfig({ ...SECRETS, [name]: bad }), `${name}=${bad}`).toThrow(new RegExp(`^${name} `));
+    expect(loadConfig({ ...SECRETS, [name]: "1" })).toBeDefined();
+  }
 });
 
 test.each(["abc", "12ms", "NaN", "Infinity", "1/2"])("a numeric variable that is not a finite number throws naming it: %s", (bad) => {
@@ -88,8 +126,9 @@ test("one error lists every missing secret in order, and only the missing ones",
 
 test("error messages never echo values", () => {
   const values = { ...SECRETS, ANTHROPIC_API_KEY: "sk-ant-SECRET" };
-  for (const env of [{ ...values, PORT: "SECRET" }, { ...values, TRANSLATION_EFFORT: "SECRET" }, { ...values, TRANSLATION_FALLBACKS: "SECRET" }]) {
+  for (const env of [{ ...values, PORT: "SECRET" }, { ...values, TRANSLATION_EFFORT: "SECRET" }, { ...values, TRANSLATION_FALLBACKS: "SECRET" },
+    { ...values, PORT: "98765" }, { ...values, IDLE_S: "0.98765" }]) {
     expect(() => loadConfig(env)).toThrow();
-    try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toContain("SECRET"); }
+    try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toMatch(/SECRET|98765/); }
   }
 });

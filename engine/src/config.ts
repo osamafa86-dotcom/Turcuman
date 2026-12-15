@@ -58,6 +58,19 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     if (!Number.isFinite(n)) throw new Error(`${name} must be a finite number`);
     return n;
   };
+  /** A fraction in 0–1 (a confidence or a similarity). */
+  const ratio = (name: string, fallback: number): number => {
+    const n = num(name, fallback);
+    if (n < 0 || n > 1) throw new Error(`${name} must be between 0 and 1`);
+    return n;
+  };
+  /** A whole number in [min, max]: counts, sizes, milliseconds and seconds (B9). */
+  const int = (name: string, fallback: number, min: number, max = Number.MAX_SAFE_INTEGER): number => {
+    const n = num(name, fallback);
+    if (!Number.isInteger(n)) throw new Error(`${name} must be an integer`);
+    if (n < min || n > max) throw new Error(max === Number.MAX_SAFE_INTEGER ? `${name} must be at least ${min}` : `${name} must be from ${min} to ${max}`);
+    return n;
+  };
   const oneOf = <T extends string>(name: string, allowed: readonly T[], fallback: T): T => {
     const v = get(name);
     if (v === undefined) return fallback;
@@ -71,20 +84,20 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const secret = (name: (typeof SECRETS)[number]): string => get(name) ?? "";
 
   return {
-    flagConfidence: num("FLAG_CONFIDENCE", 0.6),
-    maxUtteranceMs: num("MAX_UTTERANCE_MS", 12000),
-    forceCutLookbackMs: num("FORCE_CUT_LOOKBACK_MS", 6000),
-    echoThreshold: num("ECHO_THRESHOLD", 0.72),
-    echoTailMs: num("ECHO_TAIL_MS", 600),
-    ttsMinChunk: num("TTS_MIN_CHUNK", 12),
-    contextExchanges: num("CONTEXT_EXCHANGES", 6),
-    sessionMaxS: num("SESSION_MAX_S", 1800),
-    idleS: num("IDLE_S", 120),
-    helloTimeoutMs: num("HELLO_TIMEOUT_MS", 5000),
-    dailyMinutes: num("DAILY_MINUTES", 120),
-    sttKeepaliveMs: num("STT_KEEPALIVE_MS", 10000),
-    maxTextFrame: num("MAX_TEXT_FRAME", 8192),
-    maxAudioFrame: num("MAX_AUDIO_FRAME", 6400),
+    flagConfidence: ratio("FLAG_CONFIDENCE", 0.6),
+    maxUtteranceMs: int("MAX_UTTERANCE_MS", 12000, 1),
+    forceCutLookbackMs: int("FORCE_CUT_LOOKBACK_MS", 6000, 1),
+    echoThreshold: ratio("ECHO_THRESHOLD", 0.72),
+    echoTailMs: int("ECHO_TAIL_MS", 600, 0),
+    ttsMinChunk: int("TTS_MIN_CHUNK", 12, 0),
+    contextExchanges: int("CONTEXT_EXCHANGES", 6, 0),
+    sessionMaxS: int("SESSION_MAX_S", 1800, 1),
+    idleS: int("IDLE_S", 120, 1),
+    helloTimeoutMs: int("HELLO_TIMEOUT_MS", 5000, 1),
+    dailyMinutes: int("DAILY_MINUTES", 120, 1),
+    sttKeepaliveMs: int("STT_KEEPALIVE_MS", 10000, 1),
+    maxTextFrame: int("MAX_TEXT_FRAME", 8192, 1),
+    maxAudioFrame: int("MAX_AUDIO_FRAME", 6400, 1),
 
     sonioxModel: str("SONIOX_MODEL", "stt-rt-v5"),
     translationModel: str("TRANSLATION_MODEL", "claude-opus-5-5"),
@@ -101,7 +114,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     voiceCalmId: secret("VOICE_CALM_ID"),
     voiceClearId: secret("VOICE_CLEAR_ID"),
 
-    port: num("PORT", 8080),
+    port: int("PORT", 8080, 1, 65535),
     devPage: env.DEV_PAGE === "1",
   };
 }
