@@ -16,6 +16,17 @@ export class TranslationError extends Error {
 }
 
 export interface Translator {
-  /** Yields translation text deltas. Ends quietly when `signal` aborts; throws TranslationError otherwise. */
+  /**
+   * Yields translation text deltas. Ends quietly when `signal` aborts; throws TranslationError otherwise.
+   * Deltas yielded before a throw are an incomplete translation: the caller must discard them,
+   * neither keeping them as context nor speaking them.
+   */
   translate(req: TranslateRequest, signal: AbortSignal): AsyncIterable<string>;
+}
+
+export interface AlternativesRequest { lang: Lang; sentence: string; word: string; context: Exchange[] }
+
+export interface AlternativesProvider {
+  /** Exactly 2 alternatives for `word`, most likely first, or throws. Rejects when `signal` aborts. */
+  alternatives(req: AlternativesRequest, signal: AbortSignal): Promise<string[]>;
 }

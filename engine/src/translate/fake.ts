@@ -1,4 +1,4 @@
-import type { TranslateRequest, Translator } from "./types.js";
+import type { AlternativesProvider, AlternativesRequest, TranslateRequest, Translator } from "./types.js";
 
 /**
  * Test translator: maps a source text to its deltas. An Error value is thrown before any delta;
@@ -18,5 +18,18 @@ export class ScriptedTranslator implements Translator {
       if (item instanceof Error) throw item;
       yield item;
     }
+  }
+}
+
+/** Test alternatives provider: maps a word to its scripted list, returned as is (no filtering). */
+export class ScriptedAlternatives implements AlternativesProvider {
+  constructor(private readonly script: Record<string, string[]>) {}
+
+  async alternatives(req: AlternativesRequest, signal: AbortSignal): Promise<string[]> {
+    await Promise.resolve();
+    if (signal.aborted) throw new Error("aborted");
+    const entry = Object.hasOwn(this.script, req.word) ? this.script[req.word] : undefined;
+    if (entry === undefined) throw new Error("no alternatives scripted");
+    return [...entry];
   }
 }
