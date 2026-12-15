@@ -45,6 +45,9 @@ The owner's infrastructure repository does every step. No step is done by hand.
 - `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: placeholder voices until the owner chooses them.
 - `TRANSLATION_VENDOR=gemini`: translation and word alternatives run on Gemini.
 - `STT_VENDOR=elevenlabs`: speech-to-text runs on ElevenLabs.
+- `MAX_SESSIONS=5`: a small cap for the trial (R94). The vendors' concurrency is not measured yet;
+  a sixth connection gets HTTP 503 at the door instead of a session that dies later. Raise it after
+  measuring.
 
 Every other setting keeps the default of `engine/src/config.ts`.
 
@@ -88,6 +91,16 @@ curl -s https://tercuman.emdatra.org/healthz
 
 The answer must be exactly `{"ok":true}`. While `DEV_PAGE=1`, open the dev page on a phone and
 speak: text should appear on both sides, and the translation should play.
+
+Then check that the engine counts callers one by one behind the proxy (R55). If
+`TRUSTED_PROXY_HOPS` is wrong, every caller shares one counter.
+
+1. From one address, send 35 requests to `/dev` in quick succession (no token is needed), for
+   example `for i in $(seq 35); do curl -s -o /dev/null -w '%{http_code}\n' https://tercuman.emdatra.org/dev; done`.
+   At most 30 get 401 and the rest get 429 (the count starts again each minute, so a run that
+   crosses into a new minute may show a few more 401s).
+2. At that moment, send one request to `/dev` from a second address (another network, such as a
+   phone without Wi-Fi). It must get 401, not 429.
 
 ## Deployment record
 
