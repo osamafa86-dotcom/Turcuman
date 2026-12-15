@@ -1,0 +1,831 @@
+import http from "node:http";
+import net from "node:net";
+import type { AddressInfo } from "node:net";
+import { WebSocketServer, type WebSocket } from "ws";
+import { loadConfig, type Config } from "../src/config.js";
+import { elevenLabsSttFactory, elevenLabsSttUrl } from "../src/stt/elevenlabs.js";
+import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
+
+const KEY = "key-eleven-secret";
+const ENV = { GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: KEY, APP_TOKEN: "d", VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };
+/** Small timeouts so no test waits long. */
+const OPTS = { connectTimeoutMs: 500, closeTimeoutMs: 200, finalizeTimeoutMs: 300 };
+const END = { text: "", isFinal: true, endpoint: true };
+
+/** One connection the test server accepted. */
+interface Conn {
+  ws: WebSocket;
+  url: URL;
+  headers: http.IncomingHttpHeaders;
+  /** Every frame received, in order. */
+  frames: { data: Buffer; binary: boolean }[];
+  /** Set when the socket is gone, with the code the server saw. */
+  closed?: number;
+}
+/** What the server does with the n-th upgrade: send session_started at once (default), stay silent, or refuse. */
+type Plan = "start" | "silent" | { status: number };
+
+let http_: http.Server;
+let wss: WebSocketServer;
+let cfg: Config;
+let port: number;
+let conns: Conn[];
+let upgrades: number;
+let plans: Plan[];
+const hung: net.Socket[] = [];
+
+const until = async (cond: () => boolean, ms = 2000) => {
+  const t0 = Date.now();
+  while (!cond()) { if (Date.now() - t0 > ms) throw new Error("timeout waiting"); await new Promise(r => setTimeout(r, 5)); }
+};
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+const json = (c: Conn) => c.frames.filter(f => !f.binary).map(f => JSON.parse(f.data.toString("utf8")) as Record<string, unknown>);
+const chunks = (c: Conn) => json(c).filter(m => m["message_type"] === "input_audio_chunk");
+/** Every PCM byte a connection received, decoded from its audio messages. */
+const audioOf = (c: Conn) => Buffer.concat(chunks(c).map(m => Buffer.from(String(m["audio_base_64"]), "base64")));
+const send = (c: Conn, msg: unknown) => c.ws.send(JSON.stringify(msg));
+const started = (c: Conn) => send(c, { message_type: "session_started", session_id: "s1", config: {} });
+const partial = (c: Conn, text: string) => send(c, { message_type: "partial_transcript", text });
+interface W { text: string; type?: string; start?: number; end?: number; logprob?: number }
+/** A timestamped commit whose words are joined by spacing items; `end` and `logprob` only where a test gives them. */
+const commit = (c: Conn, words: W[], text = words.map(w => w.text).join(" ")) => {
+  const items: Record<string, unknown>[] = [];
+  words.forEach((w, i) => {
+    if (i > 0) items.push({ text: " ", type: "spacing", speaker_id: "speaker_0", characters: null, channel_index: 0 });
+    items.push({ type: "word", speaker_id: "speaker_0", characters: null, channel_index: 0, ...w });
+  });
+  send(c, { message_type: "committed_transcript_with_timestamps", text, language_code: null, words: items });
+};
+const emptyCommit = (c: Conn) => send(c, { message_type: "committed_transcript_with_timestamps", text: "", language_code: null, words: [] });
+/** PCM whose every byte is its index mod 251, offset by `seed`, so slices are recognisable. */
+const pcm = (n: number, seed = 0) => Buffer.from(Array.from({ length: n }, (_, i) => (i + seed) % 251));
+
+beforeEach(async () => {
+  conns = []; upgrades = 0; plans = [];
+  wss = new WebSocketServer({ noServer: true });
+  http_ = http.createServer();
+  http_.on("upgrade", (req, socket, head) => {
+    const plan = plans[upgrades++] ?? "start";
+    if (typeof plan === "object") {
+      socket.end(`HTTP/1.1 ${plan.status} Nope\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, ws => {
+      const c: Conn = { ws, url: new URL(req.url ?? "/", "http://x"), headers: req.headers, frames: [] };
+      ws.on("message", (data, binary) => { c.frames.push({ data: data as Buffer, binary }); });
+      ws.on("close", code => { c.closed = code; });
+      conns.push(c);
+      if (plan === "start") started(c);
+    });
+  });
+  await new Promise<void>(r => http_.listen(0, "127.0.0.1", r));
+  port = (http_.address() as AddressInfo).port;
+  cfg = loadConfig({ ...ENV, ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
+});
+
+afterEach(async () => {
+  for (const c of wss.clients) c.terminate();
+  for (const s of hung.splice(0)) s.destroy();
+  await new Promise<void>(r => wss.close(() => r()));
+  await new Promise<void>(r => { http_.close(() => r()); http_.closeAllConnections(); });
+});
+
+async function open(languages: ["ar", "tr"] | ["ar", "en"] | ["tr", "ar"] = ["ar", "tr"]): Promise<SttStream> {
+  const s = await elevenLabsSttFactory(cfg, OPTS)({ languages });
+  await until(() => conns.length === 1);
+  return s;
+}
+function collect(s: SttStream) {
+  const tokens: SttToken[][] = []; const errors: Error[] = [];
+  s.onTokens(t => tokens.push(t)); s.onError(e => errors.push(e));
+  return { tokens, errors };
+}
+const leaks = (e: unknown) => { const x = e as SttError; return `${x.message} ${x.detail ?? ""}`.includes(KEY); };
+
+describe("address", () => {
+  test("path, the eight query values and nothing else; https maps to wss and http to ws", () => {
+    const c = loadConfig({ ...ENV, ELEVENLABS_STT_MODEL: "scribe_x", STT_SILENCE_MS: "800" });
+    const u = new URL(elevenLabsSttUrl(c, ["ar", "tr"]));
+    expect(u.protocol).toBe("wss:");
+    expect(u.host).toBe("api.elevenlabs.io");
+    expect(u.pathname).toBe("/v1/speech-to-text/realtime");
+    expect([...u.searchParams]).toEqual([
+      ["model_id", "scribe_x"], ["audio_format", "pcm_16000"], ["commit_strategy", "vad"], ["vad_silence_threshold_secs", "0.8"],
+      ["include_timestamps", "true"], ["language_code", "ar"], ["secondary_languages", "tr"], ["multilang_mode", "true"],
+    ]);
+    expect(elevenLabsSttUrl(c, ["ar", "tr"])).not.toContain(KEY);
+    const local = new URL(elevenLabsSttUrl(loadConfig({ ...ENV, ELEVENLABS_BASE_URL: "http://127.0.0.1:9", STT_SILENCE_MS: "2500" }), ["en", "ar"]));
+    expect(local.protocol).toBe("ws:");
+    expect(local.host).toBe("127.0.0.1:9");
+    expect(local.searchParams.get("vad_silence_threshold_secs")).toBe("2.5");
+    expect(local.searchParams.get("language_code")).toBe("en");
+    expect(local.searchParams.get("secondary_languages")).toBe("ar");
+  });
+
+  test("the server sees the path, the query, the key header, and no frame at opening", async () => {
+    await open();
+    await sleep(30);
+    const c = conns[0]!;
+    expect(c.url.pathname).toBe("/v1/speech-to-text/realtime");
+    expect(c.url.searchParams.get("model_id")).toBe("scribe_v3_live");
+    expect(c.url.searchParams.get("language_code")).toBe("ar");
+    expect(c.headers["xi-api-key"]).toBe(KEY);
+    expect(c.headers.authorization).toBeUndefined();
+    expect(c.frames).toEqual([]);
+  });
+});
+
+describe("opening", () => {
+  test("the factory resolves only after session_started", async () => {
+    plans = ["silent"];
+    let done = false;
+    const p = elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] }).then(s => { done = true; return s; });
+    await until(() => conns.length === 1);
+    await sleep(50);
+    expect(done).toBe(false);
+    started(conns[0]!);
+    const s = await p;
+    expect(done).toBe(true);
+    await s.close();
+  });
+
+  test("an HTTP status other than 101 rejects with stt http <status>", async () => {
+    plans = [{ status: 503 }];
+    const err = await elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] }).catch(e => e);
+    expect(err).toBeInstanceOf(SttError);
+    expect(err.message).toBe("stt http 503");
+    expect(err.status).toBe(503);
+    expect(leaks(err)).toBe(false);
+  });
+
+  test("an error message before session_started rejects with its type; the vendor's text goes in detail only", async () => {
+    plans = ["silent"];
+    const p = elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] }).catch(e => e);
+    await until(() => conns.length === 1);
+    send(conns[0]!, { message_type: "auth_error", error: "Invalid API key" });
+    conns[0]!.ws.close(1000);
+    const err = await p;
+    expect(err).toBeInstanceOf(SttError);
+    expect(err.message).toBe("stt error auth_error");
+    expect(err.code).toBe("auth_error");
+    expect(err.detail).toBe("Invalid API key");
+    expect(leaks(err)).toBe(false);
+  });
+
+  test("a close before session_started rejects with stt connect failed", async () => {
+    plans = ["silent"];
+    const p = elevenLabsSttFactory(cfg, OPTS)({ languages: ["ar", "tr"] }).catch(e => e);
+    await until(() => conns.length === 1);
+    conns[0]!.ws.close(1008);
+    const err = await p;
+    expect(err).toBeInstanceOf(SttError);
+    expect(err.message).toBe("stt connect failed");
+    expect(leaks(err)).toBe(false);
+  });
+
+  test("a refused socket rejects with stt connect failed and a cause", async () => {
+    const dead = http.createServer(); await new Promise<void>(r => dead.listen(0, "127.0.0.1", r));
+    const deadPort = (dead.address() as AddressInfo).port; await new Promise<void>(r => dead.close(() => r()));
+    const c = loadConfig({ ...ENV, ELEVENLABS_BASE_URL: `http://127.0.0.1:${deadPort}` });
+    const err = await elevenLabsSttFactory(c, OPTS)({ languages: ["ar", "tr"] }).catch(e => e);
+    expect(err).toBeInstanceOf(SttError);
+    expect(err.message).toBe("stt connect failed");
+    expect(err.cause).toBeDefined();
+    expect(leaks(err)).toBe(false);
+  });
+
+  test("the timeout covers the upgrade and the wait for session_started", async () => {
+    // The upgrade never answered.
+    const tcp = net.createServer(sock => { hung.push(sock); });
+    await new Promise<void>(r => tcp.listen(0, "127.0.0.1", r));
+    const c = loadConfig({ ...ENV, ELEVENLABS_BASE_URL: `http://127.0.0.1:${(tcp.address() as AddressInfo).port}` });
+    let t0 = Date.now();
+    let err = await elevenLabsSttFactory(c, { connectTimeoutMs: 80 })({ languages: ["ar", "tr"] }).catch(e => e);
+    expect(err).toBeInstanceOf(SttError);
+    expect(err.message).toBe("stt connect timeout");
+    expect(Date.now() - t0).toBeLessThan(1500);
+    for (const s of hung.splice(0)) s.destroy();
+    await new Promise<void>(r => tcp.close(() => r()));
+    // The upgrade answered, session_started never came; the socket is let go.
+    plans = ["silent"];
+    t0 = Date.now();
+    err = await elevenLabsSttFactory(cfg, { connectTimeoutMs: 80 })({ languages: ["ar", "tr"] }).catch(e => e);
+    expect(err.message).toBe("stt connect timeout");
+    expect(leaks(err)).toBe(false);
+    await until(() => conns[0]!.closed !== undefined);
+  });
+});
+
+describe("one link", () => {
+  test("audio goes up as a JSON text frame whose base64 round-trips; commit false, sample_rate 16000", async () => {
+    const s = await open();
+    const a = pcm(1280), b = pcm(640, 7);
+    s.sendAudio(a); s.sendAudio(Buffer.alloc(0)); s.sendAudio(b);
+    await until(() => chunks(conns[0]!).length === 2);
+    const c = conns[0]!;
+    expect(c.frames.every(f => !f.binary)).toBe(true);
+    expect(json(c)).toEqual([
+      { message_type: "input_audio_chunk", audio_base_64: a.toString("base64"), commit: false, sample_rate: 16000 },
+      { message_type: "input_audio_chunk", audio_base_64: b.toString("base64"), commit: false, sample_rate: 16000 },
+    ]);
+    expect(Object.keys(json(c)[0]!)).toEqual(["message_type", "audio_base_64", "commit", "sample_rate"]);
+    expect(audioOf(c).equals(Buffer.concat([a, b]))).toBe(true);
+    await s.close();
+  });
+
+  test("a partial gives non-final tokens with leading spaces and the language of each word's script", async () => {
+    const s = await open(); const { tokens } = collect(s);
+    const c = conns[0]!;
+    partial(c, "  مرحبا  بك ");
+    partial(c, "merhaba nasılsın");
+    partial(c, "مرحبا OK 2024 abcمرحبا");
+    await until(() => tokens.length === 3);
+    expect(tokens[0]).toEqual([{ text: "مرحبا", isFinal: false, language: "ar" }, { text: " بك", isFinal: false, language: "ar" }]);
+    expect(tokens[1]).toEqual([{ text: "merhaba", isFinal: false, language: "tr" }, { text: " nasılsın", isFinal: false, language: "tr" }]);
+    // No letters, or letters of both scripts: no language.
+    expect(tokens[2]).toEqual([{ text: "مرحبا", isFinal: false, language: "ar" }, { text: " OK", isFinal: false, language: "tr" },
+      { text: " 2024", isFinal: false }, { text: " abcمرحبا", isFinal: false }]);
+    expect(Object.keys(tokens[2]![2]!)).toEqual(["text", "isFinal"]);
+    await s.close();
+  });
+
+  test("Latin words take the pair's other language; a pair without Arabic gives none", async () => {
+    const s = await open(["ar", "en"]); const { tokens } = collect(s);
+    partial(conns[0]!, "hello يا");
+    await until(() => tokens.length === 1);
+    expect(tokens[0]).toEqual([{ text: "hello", isFinal: false, language: "en" }, { text: " يا", isFinal: false, language: "ar" }]);
+    await s.close();
+    const t = await elevenLabsSttFactory(cfg, OPTS)({ languages: ["tr", "en"] as never });
+    const got = collect(t);
+    await until(() => conns.length === 2);
+    partial(conns[1]!, "hello يا");
+    await until(() => got.tokens.length === 1);
+    expect(got.tokens[0]).toEqual([{ text: "hello", isFinal: false }, { text: " يا", isFinal: false }]);
+    await t.close();
+  });
+
+  test("an empty partial delivers an empty list (R39); a missing text counts as empty", async () => {
+    const s = await open(); const { tokens } = collect(s);
+    partial(conns[0]!, "  ");
+    send(conns[0]!, { message_type: "partial_transcript" });
+    await until(() => tokens.length === 2);
+    expect(tokens).toEqual([[], []]);
+    await s.close();
+  });
+
+  test("a commit gives finals with spaces, confidence and script languages, then the endpoint, in one call", async () => {
+    const s = await open(); const { tokens } = collect(s);
+    const c = conns[0]!;
+    s.sendAudio(pcm(32000));
+    // The plain committed_transcript is ignored whether it comes first or second.
+    send(c, { message_type: "committed_transcript", text: "مرحبا merhaba" });
+    commit(c, [{ text: "مرحبا", end: 0.5, logprob: Math.log(0.5) }, { text: "merhaba", end: 0.9, logprob: 0.2 }, { text: "x-1", end: 1, logprob: Number.NaN }]);
+    send(c, { message_type: "committed_transcript", text: "مرحبا merhaba x-1" });
+    await until(() => tokens.length === 1);
+    await sleep(30);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]).toEqual([
+      { text: "مرحبا", isFinal: true, language: "ar", confidence: 0.5 },
+      { text: " merhaba", isFinal: true, language: "tr", confidence: 1 },
+      { text: " x-1", isFinal: true, language: "tr" },
+      END,
+    ]);
+    expect(tokens[0]![0]!.confidence).toBeCloseTo(0.5, 12);
+    await s.close();
+  });
+
+  test("items of other types are skipped; a commit whose words yield nothing falls back to its text", async () => {
+    const s = await open(); const { tokens } = collect(s);
+    const c = conns[0]!;
+    s.sendAudio(pcm(3200));
+    send(c, { message_type: "committed_transcript_with_timestamps", text: " İyi  günler ", language_code: "en",
+      words: [{ text: "(laughs)", type: "audio_event", start: 0, end: 0.1 }] });
+    await until(() => tokens.length === 1);
+    expect(tokens[0]).toEqual([{ text: "İyi", isFinal: true, language: "tr" }, { text: " günler", isFinal: true, language: "tr" }, END]);
+    await s.close();
+  });
+
+  test("an empty commit delivers the endpoint alone and opens no second connection", async () => {
+    const s = await open(); const { tokens, errors } = collect(s);
+    s.sendAudio(pcm(3200));
+    emptyCommit(conns[0]!);
+    await until(() => tokens.length === 1);
+    expect(tokens[0]).toEqual([END]);
+    s.sendAudio(pcm(640));
+    await until(() => chunks(conns[0]!).length === 2);
+    await sleep(50);
+    expect(conns).toHaveLength(1);
+    expect(conns[0]!.closed).toBeUndefined();
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test.each([
+    ["a binary frame", (c: Conn) => c.ws.send(Buffer.from([1, 2, 3]))],
+    ["a non-JSON text frame", (c: Conn) => c.ws.send("not json {")],
+    ["a JSON text frame that is not an object", (c: Conn) => c.ws.send("[1,2]")],
+  ])("%s fails the stream with stt bad frame", async (_name, act) => {
+    const s = await open(); const { errors } = collect(s);
+    act(conns[0]!);
+    await until(() => errors.length === 1);
+    expect(errors[0]).toBeInstanceOf(SttError);
+    expect(errors[0]!.message).toBe("stt bad frame");
+    expect((errors[0] as SttError).code).toBe("bad_frame");
+    await s.close();
+  });
+
+  test("messages of other types without an error are ignored", async () => {
+    const s = await open(); const { tokens, errors } = collect(s);
+    send(conns[0]!, { message_type: "something_new", text: "x" });
+    send(conns[0]!, { message_type: "session_started", session_id: "again" });
+    partial(conns[0]!, "a");
+    await until(() => tokens.length === 1);
+    expect(errors).toEqual([]);
+    expect(tokens).toHaveLength(1);
+    await s.close();
+  });
+});
+
+/** A frame of `n` zero bytes. */
+const zeros = (n: number) => Buffer.alloc(n);
+/** Sends `total` bytes of recognisable PCM in `size`-byte chunks; returns what was sent. */
+function feed(s: SttStream, total: number, size = 3200, seed = 0): Buffer {
+  const all = pcm(total, seed);
+  for (let at = 0; at < total; at += size) s.sendAudio(all.subarray(at, Math.min(total, at + size)));
+  return all;
+}
+const toks = (...texts: string[]) => texts.map((t, i) => ({ text: (i === 0 ? "" : " ") + t, isFinal: false }));
+
+describe("rotation: a new link per utterance", () => {
+  test("after a non-empty commit the first link is closed and a second opens; it hears the replay, then the audio sent meanwhile", async () => {
+    plans = ["start", "silent"];
+    const s = await open(); const { tokens, errors } = collect(s);
+    const c0 = conns[0]!;
+    const sent = feed(s, 32000); // one second
+    await until(() => audioOf(c0).length === 32000);
+    commit(c0, [{ text: "bir", end: 0.2 }, { text: "iki", end: 0.6 }]);
+    // Anything more from the finished link is not used.
+    partial(c0, "late");
+    commit(c0, [{ text: "late", end: 0.9 }]);
+    await until(() => conns.length === 2);
+    const framesOfFirst = c0.frames.length;
+    const meanwhile = [pcm(6400, 3), pcm(6400, 5)];
+    for (const m of meanwhile) s.sendAudio(m);
+    started(conns[1]!);
+    const c1 = conns[1]!;
+    await until(() => audioOf(c1).length === 12800 + 12800);
+    // The replay: exactly the bytes sent on the first link from 0.6 s (byte 19 200) on.
+    expect(audioOf(c1).equals(Buffer.concat([sent.subarray(19200), ...meanwhile]))).toBe(true);
+    // The queue went up joined, in messages of at most 32 000 bytes: here one.
+    expect(chunks(c1)).toHaveLength(1);
+    // Audio after the open goes straight to the new link.
+    s.sendAudio(pcm(640, 9));
+    await until(() => chunks(c1).length === 2);
+    await until(() => c0.closed !== undefined);
+    expect(c0.closed).toBe(1000);
+    expect(c0.frames).toHaveLength(framesOfFirst);
+    expect(tokens).toEqual([[{ text: "bir", isFinal: true, language: "tr" }, { text: " iki", isFinal: true, language: "tr" }, END]]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("a last word end older than the ring replays the whole ring: the last 64 000 bytes", async () => {
+    const s = await open(); collect(s);
+    const sent = feed(s, 96000, 6000); // three seconds
+    await until(() => audioOf(conns[0]!).length === 96000);
+    commit(conns[0]!, [{ text: "a", end: 0.5 }]);
+    await until(() => conns.length === 2 && audioOf(conns[1]!).length === 64000);
+    expect(audioOf(conns[1]!).equals(sent.subarray(32000))).toBe(true);
+    expect(chunks(conns[1]!).map(m => Buffer.from(String(m["audio_base_64"]), "base64").length)).toEqual([32000, 32000]);
+    await s.close();
+  });
+
+  test.each([
+    ["no end", {}],
+    ["a negative end", { end: -1 }],
+    ["an end that is not a number", { end: "0.2" as unknown as number }],
+    ["an end at or past the bytes sent", { end: 1 }],
+  ])("%s on the last word: no replay", async (_name, w) => {
+    const s = await open(); collect(s);
+    feed(s, 32000);
+    await until(() => audioOf(conns[0]!).length === 32000);
+    send(conns[0]!, { message_type: "committed_transcript_with_timestamps", text: "a b", words: [
+      { text: "a", type: "word", end: 0.1 }, { text: " ", type: "spacing" }, { text: "b", type: "word", ...w }] });
+    await until(() => conns.length === 2);
+    await sleep(50);
+    expect(conns[1]!.frames).toEqual([]);
+    // Not dirty: a release costs nothing.
+    s.finalize();
+    await sleep(30);
+    expect(conns[1]!.frames).toEqual([]);
+    expect(conns).toHaveLength(2);
+    await s.close();
+  });
+
+  test("keepalive bytes count on the link's clock and go into the ring", async () => {
+    const s = await open(); collect(s);
+    const sent = feed(s, 32000);
+    s.keepAlive();
+    await until(() => audioOf(conns[0]!).length === 35200);
+    commit(conns[0]!, [{ text: "a", end: 0.9 }]);
+    await until(() => conns.length === 2 && audioOf(conns[1]!).length === 6400);
+    expect(audioOf(conns[1]!).equals(Buffer.concat([sent.subarray(28800), zeros(3200)]))).toBe(true);
+    await s.close();
+  });
+
+  test("the pending queue holds at most 160 000 bytes; the oldest whole chunks go first", async () => {
+    plans = ["start", "silent"];
+    const s = await open(); collect(s);
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]); // no end: no replay
+    await until(() => conns.length === 2);
+    const all = Array.from({ length: 30 }, (_, i) => pcm(6400, i));
+    for (const a of all) s.sendAudio(a); // 192 000 bytes
+    started(conns[1]!);
+    await until(() => audioOf(conns[1]!).length === 160000);
+    expect(audioOf(conns[1]!).equals(Buffer.concat(all.slice(5)))).toBe(true);
+    expect(chunks(conns[1]!).map(m => Buffer.from(String(m["audio_base_64"]), "base64").length)).toEqual([32000, 32000, 32000, 32000, 32000]);
+    await s.close();
+  });
+});
+
+describe("finalize and keepAlive", () => {
+  test("finalize on a dirty link: one frame of 12 800 zero bytes with commit true; a new link opens; the retiring link's commit is delivered and it is closed", async () => {
+    const s = await open(); const { tokens, errors } = collect(s);
+    const c0 = conns[0]!;
+    s.sendAudio(pcm(6400));
+    s.finalize();
+    await until(() => chunks(c0).length === 2);
+    expect(json(c0)[1]).toEqual({ message_type: "input_audio_chunk", audio_base_64: zeros(12800).toString("base64"), commit: true, sample_rate: 16000 });
+    await until(() => conns.length === 2);
+    const c1 = conns[1]!;
+    // Audio after the release goes to the new link, not the retiring one; no replay.
+    s.sendAudio(pcm(640, 1));
+    await until(() => chunks(c1).length === 1);
+    expect(audioOf(c1).equals(pcm(640, 1))).toBe(true);
+    // The retiring link's partials are handled as usual.
+    partial(c0, "merhaba");
+    await until(() => tokens.length === 1);
+    // The new link's token lists that arrive before the retiring link's commit come after it.
+    partial(c1, "yeni");
+    await sleep(30);
+    expect(tokens).toHaveLength(1);
+    commit(c0, [{ text: "merhaba", end: 0.2 }]);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([
+      [{ text: "merhaba", isFinal: false, language: "tr" }],
+      [{ text: "merhaba", isFinal: true, language: "tr" }, END],
+      [{ text: "yeni", isFinal: false, language: "tr" }],
+    ]);
+    await until(() => c0.closed !== undefined);
+    expect(c0.closed).toBe(1000);
+    expect(chunks(c0)).toHaveLength(2);
+    // After the retiring link finished, the new link's lists flow at once.
+    partial(c1, "yeni gün");
+    await until(() => tokens.length === 4);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("an empty commit ends a retiring link too: the endpoint alone, then the link is closed", async () => {
+    const s = await open(); const { tokens, errors } = collect(s);
+    s.sendAudio(pcm(6400));
+    s.finalize();
+    await until(() => conns.length === 2);
+    emptyCommit(conns[0]!);
+    await until(() => tokens.length === 1);
+    expect(tokens).toEqual([[END]]);
+    await until(() => conns[0]!.closed !== undefined);
+    expect(conns[0]!.closed).toBe(1000);
+    // The current link is the new one and is not dirty: no third link.
+    s.finalize();
+    await sleep(50);
+    expect(conns).toHaveLength(2);
+    expect(conns[1]!.frames).toEqual([]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("a newer link's commit rotates at once, but its lists wait for the older retiring link's commit", async () => {
+    const s = await open(); const { tokens, errors } = collect(s);
+    const c0 = conns[0]!;
+    s.sendAudio(pcm(6400));
+    s.finalize();
+    await until(() => conns.length === 2);
+    const c1 = conns[1]!;
+    s.sendAudio(pcm(16000, 2));
+    await until(() => audioOf(c1).length === 16000);
+    partial(c1, "p1");
+    commit(c1, [{ text: "c1", end: 0.25 }]);
+    await until(() => conns.length === 3);
+    await until(() => c1.closed !== undefined);
+    // The replay of the newer link reached the third link at once.
+    await until(() => audioOf(conns[2]!).length === 8000);
+    partial(conns[2]!, "p2");
+    await sleep(30);
+    expect(tokens).toEqual([]);
+    commit(c0, [{ text: "c0" }]);
+    await until(() => tokens.length === 4);
+    expect(tokens).toEqual([
+      [{ text: "c0", isFinal: true, language: "tr" }, END],
+      [{ text: "p1", isFinal: false, language: "tr" }],
+      [{ text: "c1", isFinal: true, language: "tr" }, END],
+      [{ text: "p2", isFinal: false, language: "tr" }],
+    ]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("two retiring links: the newer one's commit waits for the older one's", async () => {
+    const s = await open(); const { tokens, errors } = collect(s);
+    s.sendAudio(pcm(6400));
+    s.finalize();
+    await until(() => conns.length === 2);
+    s.sendAudio(pcm(6400, 1));
+    await until(() => chunks(conns[1]!).length === 1);
+    s.finalize();
+    await until(() => conns.length === 3 && chunks(conns[1]!).length === 2);
+    commit(conns[1]!, [{ text: "two" }]);
+    await sleep(30);
+    expect(tokens).toEqual([]);
+    commit(conns[0]!, [{ text: "one" }]);
+    await until(() => tokens.length === 2);
+    expect(tokens.map(t => t[0]!.text)).toEqual(["one", "two"]);
+    // Both finalize timers were cancelled by the commits.
+    await sleep(OPTS.finalizeTimeoutMs + 50);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("finalize on a link that is not dirty sends nothing and opens nothing; a second finalize right after the first does nothing", async () => {
+    const s = await open(); const { errors } = collect(s);
+    s.finalize();
+    await sleep(50);
+    expect(conns).toHaveLength(1);
+    expect(conns[0]!.frames).toEqual([]);
+    s.sendAudio(pcm(3200));
+    s.finalize(); s.finalize();
+    await until(() => conns.length === 2);
+    await sleep(50);
+    expect(chunks(conns[0]!).filter(m => m["commit"] === true)).toHaveLength(1);
+    expect(conns).toHaveLength(2);
+    expect(conns[1]!.frames).toEqual([]);
+    emptyCommit(conns[0]!);
+    await sleep(30);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("an empty commit makes the current link clean: a release after it costs nothing", async () => {
+    const s = await open(); const { tokens } = collect(s);
+    s.sendAudio(pcm(3200));
+    emptyCommit(conns[0]!);
+    await until(() => tokens.length === 1);
+    s.finalize();
+    await sleep(50);
+    expect(chunks(conns[0]!)).toHaveLength(1);
+    expect(conns).toHaveLength(1);
+    await s.close();
+  });
+
+  test("finalize while a link opens with pending audio is applied right after that audio", async () => {
+    plans = ["start", "silent"];
+    const s = await open(); const { errors } = collect(s);
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]); // no replay
+    await until(() => conns.length === 2);
+    s.sendAudio(pcm(6400, 4));
+    s.finalize();
+    s.sendAudio(pcm(640, 8)); // still pending: it goes up before the commit too
+    started(conns[1]!);
+    const c1 = conns[1]!;
+    await until(() => chunks(c1).length === 2);
+    expect(audioOf(c1).subarray(0, 7040).equals(Buffer.concat([pcm(6400, 4), pcm(640, 8)]))).toBe(true);
+    expect(chunks(c1).map(m => m["commit"])).toEqual([false, true]);
+    expect(Buffer.from(String(chunks(c1)[1]!["audio_base_64"]), "base64").equals(zeros(12800))).toBe(true);
+    await until(() => conns.length === 3);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("finalize while a link opens with nothing pending does nothing", async () => {
+    plans = ["start", "silent"];
+    const s = await open(); const { errors } = collect(s);
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]);
+    await until(() => conns.length === 2);
+    s.finalize();
+    started(conns[1]!);
+    await sleep(50);
+    expect(conns[1]!.frames).toEqual([]);
+    expect(conns).toHaveLength(2);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("a retiring link with no commit within finalizeTimeoutMs fails the stream once with stt finalize timeout", async () => {
+    const s = await open(); const { errors, tokens } = collect(s);
+    s.sendAudio(pcm(3200));
+    s.finalize();
+    await until(() => conns.length === 2);
+    await until(() => errors.length === 1, 1000);
+    await sleep(100);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(SttError);
+    expect(errors[0]!.message).toBe("stt finalize timeout");
+    expect((errors[0] as SttError).code).toBe("finalize_timeout");
+    await until(() => conns.every(c => c.closed !== undefined));
+    expect(tokens).toEqual([]);
+    await s.close();
+  });
+
+  test("keepAlive sends 3 200 zero bytes with commit false and does not make the link dirty; without a current link it does nothing", async () => {
+    plans = ["start", "silent"];
+    const s = await open(); const { errors } = collect(s);
+    s.keepAlive();
+    await until(() => chunks(conns[0]!).length === 1);
+    expect(json(conns[0]!)[0]).toEqual({ message_type: "input_audio_chunk", audio_base_64: zeros(3200).toString("base64"), commit: false, sample_rate: 16000 });
+    s.finalize();
+    await sleep(50);
+    expect(chunks(conns[0]!)).toHaveLength(1);
+    expect(conns).toHaveLength(1);
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]);
+    await until(() => conns.length === 2);
+    s.keepAlive(); // the second link is still opening
+    started(conns[1]!);
+    await sleep(50);
+    expect(conns[1]!.frames).toEqual([]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+});
+
+describe("failures", () => {
+  test("a vendor error in mid-stream fails once with its code; every socket is terminated; later calls do nothing", async () => {
+    const s = await open(); const { errors, tokens } = collect(s);
+    s.sendAudio(pcm(3200));
+    s.finalize(); // the first link retires, a second opens
+    await until(() => conns.length === 2);
+    send(conns[1]!, { message_type: "quota_exceeded", error: `Quota exceeded for ${"x".repeat(400)}` });
+    send(conns[1]!, { message_type: "rate_limited", error: "again" });
+    await until(() => errors.length === 1);
+    const e = errors[0] as SttError;
+    expect(e).toBeInstanceOf(SttError);
+    expect(e.message).toBe("stt error quota_exceeded");
+    expect(e.code).toBe("quota_exceeded");
+    expect(e.detail).toHaveLength(300);
+    expect(e.message).not.toContain("Quota");
+    await until(() => conns.every(c => c.closed !== undefined));
+    const before = conns.map(c => c.frames.length);
+    s.sendAudio(pcm(3200)); s.finalize(); s.keepAlive();
+    await sleep(50);
+    expect(conns.map(c => c.frames.length)).toEqual(before);
+    expect(conns).toHaveLength(2);
+    expect(errors).toHaveLength(1);
+    expect(tokens).toEqual([]);
+    await expect(s.close()).resolves.toBeUndefined();
+  });
+
+  test.each([
+    [{ message_type: "Weird-Type", error: 42 }, "error", undefined],
+    [{ message_type: "x".repeat(41), error: "e" }, "error", "e"],
+    [{ error: "e" }, "error", "e"],
+    [{ message_type: "commit_throttled", error: "too soon" }, "commit_throttled", "too soon"],
+  ])("an error message %j gives code %s", async (msg, code, detail) => {
+    const s = await open(); const { errors } = collect(s);
+    send(conns[0]!, msg);
+    await until(() => errors.length === 1);
+    expect(errors[0]!.message).toBe(`stt error ${code}`);
+    expect((errors[0] as SttError).code).toBe(code);
+    expect((errors[0] as SttError).detail).toBe(detail);
+    await s.close();
+  });
+
+  test.each([
+    ["a close", (c: Conn) => c.ws.close(1011), "stt closed 1011", 1011],
+    ["a drop", (c: Conn) => c.ws.terminate(), "stt closed 1006", 1006],
+  ])("%s of the current link fails the stream", async (_name, act, message, closeCode) => {
+    const s = await open(); const { errors } = collect(s);
+    act(conns[0]!);
+    await until(() => errors.length === 1);
+    await sleep(30);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.message).toBe(message);
+    expect((errors[0] as SttError).code).toBe("closed");
+    expect((errors[0] as SttError).closeCode).toBe(closeCode);
+    await s.close();
+  });
+
+  test("a retiring link that closes before its commit fails the stream", async () => {
+    const s = await open(); const { errors } = collect(s);
+    s.sendAudio(pcm(3200));
+    s.finalize();
+    await until(() => conns.length === 2);
+    conns[0]!.ws.close(1000);
+    await until(() => errors.length === 1);
+    expect(errors[0]!.message).toBe("stt closed 1000");
+    await s.close();
+  });
+
+  test("the close of, or an error from, a link the adapter finished is not an error", async () => {
+    const s = await open(); const { errors } = collect(s);
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]);
+    send(conns[0]!, { message_type: "transcriber_error", error: "late" });
+    conns[0]!.ws.close(1011);
+    await until(() => conns.length === 2 && conns[0]!.closed !== undefined);
+    await sleep(50);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test.each([
+    ["refused with HTTP 503", [{ status: 503 }] as Plan[], (_c?: Conn) => {}, "stt http 503"],
+    ["answered with auth_error", ["silent"] as Plan[], (c?: Conn) => { send(c!, { message_type: "auth_error", error: "bad" }); c!.ws.close(1000); }, "stt error auth_error"],
+    ["never started", ["silent"] as Plan[], (_c?: Conn) => {}, "stt connect timeout"],
+  ])("a rotation whose new connection is %s fails the stream once", async (_name, next, act, message) => {
+    plans = ["start", ...next];
+    const s = await open(); const { errors, tokens } = collect(s);
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]);
+    await until(() => upgrades === 2);
+    act(conns[1]);
+    await until(() => errors.length === 1);
+    await sleep(50);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.message).toBe(message);
+    expect(leaks(errors[0])).toBe(false);
+    // The commit before the failure was delivered; nothing after it.
+    expect(tokens).toEqual([[{ text: "a", isFinal: true, language: "tr" }, END]]);
+    await s.close();
+  });
+});
+
+describe("close", () => {
+  test("closes the retiring and the current link with 1000, is idempotent, never rejects, and no callback fires after it", async () => {
+    const s = await open(); const { errors, tokens } = collect(s);
+    s.sendAudio(pcm(3200));
+    s.finalize();
+    await until(() => conns.length === 2);
+    const p1 = s.close(); const p2 = s.close();
+    expect(p2).toBe(p1);
+    for (const c of conns) { partial(c, "x"); commit(c, [{ text: "y" }]); send(c, { message_type: "quota_exceeded", error: "e" }); }
+    await expect(p1).resolves.toBeUndefined();
+    await until(() => conns.every(c => c.closed !== undefined));
+    expect(conns.map(c => c.closed)).toEqual([1000, 1000]);
+    await sleep(OPTS.finalizeTimeoutMs + 50);
+    expect(errors).toEqual([]);
+    expect(tokens).toEqual([]);
+    s.sendAudio(pcm(10)); s.finalize(); s.keepAlive();
+    await expect(s.close()).resolves.toBeUndefined();
+  });
+
+  test("closes a link that is being opened", async () => {
+    plans = ["start", "silent"];
+    const s = await open(); const { errors } = collect(s);
+    s.sendAudio(pcm(3200));
+    s.finalize();
+    await until(() => conns.length === 2);
+    await s.close();
+    await until(() => conns.every(c => c.closed !== undefined));
+    expect(conns.map(c => c.closed)).toEqual([1000, 1000]);
+    await sleep(50);
+    expect(errors).toEqual([]);
+  });
+
+  test("closes a link whose upgrade is still pending, and a rotated link still closing", async () => {
+    let gone = 0;
+    const tcp = net.createServer(sock => { hung.push(sock); sock.resume(); sock.on("close", () => { gone++; }); });
+    await new Promise<void>(r => tcp.listen(0, "127.0.0.1", r));
+    plans = ["start"];
+    const s = await open(); const { errors } = collect(s);
+    // Point later links at a server that never answers the upgrade.
+    (cfg as { elevenLabsBaseUrl: string }).elevenLabsBaseUrl = `http://127.0.0.1:${(tcp.address() as AddressInfo).port}`;
+    s.sendAudio(pcm(3200));
+    commit(conns[0]!, [{ text: "a" }]);
+    await until(() => hung.length === 1);
+    const t0 = Date.now();
+    await s.close();
+    expect(Date.now() - t0).toBeLessThan(1000);
+    await until(() => gone === 1 && conns[0]!.closed !== undefined);
+    expect(errors).toEqual([]);
+    for (const h of hung.splice(0)) h.destroy();
+    await new Promise<void>(r => tcp.close(() => r()));
+  });
+
+  test("resolves within closeTimeoutMs when a socket never answers the close, then terminates it", async () => {
+    const s = await open(); const { errors } = collect(s);
+    const raw = (conns[0]!.ws as unknown as { _socket: net.Socket })._socket;
+    raw.pause(); // the server never reads the close frame, so never answers it
+    const t0 = Date.now();
+    await s.close();
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(OPTS.closeTimeoutMs - 20);
+    expect(Date.now() - t0).toBeLessThan(1500);
+    raw.resume();
+    // The server then reads the queued close frame, so it cannot tell the terminate apart; it is gone.
+    await until(() => conns[0]!.closed !== undefined);
+    expect(errors).toEqual([]);
+  });
+});
