@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStreamParams, MessageCreateParamsNonStreaming as BetaMessageCreateParamsNonStreaming } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { Config } from "../config.js";
-import { normalizeForCompare } from "../text/normalize.js";
-import { buildMessages, buildSystemPrompt, stripMarkers } from "./prompt.js";
+import { alternativesSystemPrompt, alternativesUserText, OPTIONS_SCHEMA, pickAlternatives } from "./alternatives.js";
+import { buildMessages, buildSystemPrompt } from "./prompt.js";
 import { TranslationError, type AlternativesProvider, type AlternativesRequest, type TranslateRequest, type Translator } from "./types.js";
 
 /** The part of the SDK's MessageStream / BetaMessageStream that the translator uses. */
@@ -93,27 +93,7 @@ export interface AlternativesClient {
 }
 
 const ALT_MAX_TOKENS = 1024;
-const LANG_NAMES = { ar: "Arabic", tr: "Turkish", en: "English" } as const;
-const OPTIONS_FORMAT = {
-  type: "json_schema",
-  schema: {
-    type: "object",
-    properties: { options: { type: "array", items: { type: "string" } } },
-    required: ["options"],
-    additionalProperties: false,
-  },
-} as const;
-
-function alternativesSystemPrompt(lang: AlternativesRequest["lang"]): string {
-  const name = LANG_NAMES[lang];
-  return [
-    `The sentence is speech in ${name} as a speech recogniser heard it. The heard word may have been misheard.`,
-    `Give up to 4 words in ${name} that sound like the heard word and would make the sentence natural.`,
-    "Return them in options, most likely first.",
-    `Single words or short names only, in the ${name} script, with no explanations.`,
-    ...(lang === "ar" ? ["For Arabic, write the words without diacritics, as a recogniser writes them."] : []),
-  ].join("\n");
-}
+const OPTIONS_FORMAT = { type: "json_schema", schema: OPTIONS_SCHEMA } as const;
 
 /**
  * One non-streaming Messages API call with a JSON-schema output format ({ options: string[] }).
@@ -134,36 +114,11 @@ export class ClaudeAlternatives implements AlternativesProvider {
     }
     if (signal.aborted) throw new Error("alternatives aborted", { cause: signal.reason });
     if (message.stop_reason !== "end_turn") throw new Error(`alternatives stopped: ${message.stop_reason ?? "none"}`);
-    let options: string[];
-    try {
-      options = parseOptions(message);
-    } catch (err) {
-      throw new Error("alternatives output unparseable", { cause: err });
-    }
-    const key = (text: string): string => normalizeForCompare(stripMarkers(text), req.lang).join(" ");
-    const seen = new Set<string>([key(req.word)]);
-    const kept: string[] = [];
-    for (const raw of options) {
-      const o = raw.trim();
-      const k = key(o);
-      if (k === "" || seen.has(k)) continue;
-      seen.add(k);
-      kept.push(o);
-    }
-    if (kept.length < 2) throw new Error("fewer than two usable alternatives");
-    return kept.slice(0, 2);
+    return pickAlternatives(message.content.flatMap(b => (b.type === "text" ? [b.text] : [])).join(""), req);
   }
 
   private send(req: AlternativesRequest, signal: AbortSignal): PromiseLike<AlternativesMessage> {
-    const lines = req.context
-      .filter(e => e.source.trim() !== "" && e.target.trim() !== "")
-      .slice(-Math.max(0, this.cfg.contextExchanges))
-      .flatMap(e => [stripMarkers(e.source), stripMarkers(e.target)]);
-    const user = [
-      ...(lines.length > 0 ? ["Earlier speech:", ...lines, ""] : []),
-      `Sentence: ${stripMarkers(req.sentence)}`,
-      `Heard word: ${stripMarkers(req.word)}`,
-    ].join("\n");
+    const user = alternativesUserText(req, this.cfg.contextExchanges);
     const body = {
       model: this.cfg.translationModel,
       max_tokens: ALT_MAX_TOKENS,
@@ -176,12 +131,4 @@ export class ClaudeAlternatives implements AlternativesProvider {
     }
     return this.client.messages.create(body, { signal });
   }
-}
-
-function parseOptions(message: AlternativesMessage): string[] {
-  const text = message.content.flatMap(b => (b.type === "text" ? [b.text] : [])).join("");
-  const data: unknown = JSON.parse(text);
-  const options = typeof data === "object" && data !== null ? (data as { options?: unknown }).options : undefined;
-  if (!Array.isArray(options) || !options.every((o): o is string => typeof o === "string")) throw new Error("options is not a string array");
-  return options;
 }
