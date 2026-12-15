@@ -37,10 +37,13 @@ fun reduce(state: ConversationState, msg: ServerMsg, pair: LanguagePair): Conver
     is ServerMsg.Ready -> state.copy(connection = Connection.online)
     is ServerMsg.State -> state.copy(phase = msg.phase, who = msg.who)
     is ServerMsg.Partial -> state.upsertSource(msg.id, msg.who, msg.lang, pair) {
-        it.copy(who = msg.who, sourceLang = msg.lang, source = msg.text, final = false)
+        it.copy(who = msg.who, sourceLang = msg.lang, targetLang = pair.otherThan(msg.who), source = msg.text, final = false)
     }
     is ServerMsg.Final -> state.upsertSource(msg.id, msg.who, msg.lang, pair) {
-        it.copy(who = msg.who, sourceLang = msg.lang, source = msg.text, sourceFlags = msg.flags, final = true)
+        it.copy(
+            who = msg.who, sourceLang = msg.lang, targetLang = pair.otherThan(msg.who),
+            source = msg.text, sourceFlags = msg.flags, final = true,
+        )
     }
     is ServerMsg.Delta -> state.update(msg.id) { it.copy(target = it.target + msg.text) }
     is ServerMsg.Translated -> state.update(msg.id) {
@@ -66,6 +69,9 @@ fun reduce(state: ConversationState, msg: ServerMsg, pair: LanguagePair): Conver
     is ServerMsg.Timing -> state
 }
 
+/** The language an utterance spoken by [who] is translated into. */
+private fun LanguagePair.otherThan(who: Who): Lang = if (who == Who.me) guest else mine
+
 private fun ConversationState.update(id: String, change: (Utterance) -> Utterance): ConversationState =
     if (utterances.none { it.id == id }) this
     else copy(utterances = utterances.map { if (it.id == id) change(it) else it })
@@ -76,7 +82,7 @@ private fun ConversationState.upsertSource(
     if (utterances.any { it.id == id }) return update(id, change)
     val fresh = Utterance(
         id = id, who = who, sourceLang = lang, source = "", sourceFlags = emptyList(), final = false,
-        targetLang = if (who == Who.me) pair.guest else pair.mine, target = "", targetFlags = emptyList(),
+        targetLang = pair.otherThan(who), target = "", targetFlags = emptyList(),
         translated = false, options = emptyMap(), failed = null,
     )
     return copy(utterances = utterances + change(fresh))

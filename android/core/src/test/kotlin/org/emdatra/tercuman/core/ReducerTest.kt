@@ -101,6 +101,22 @@ class ReducerTest {
         assertEquals(Lang.en, en.byId("b").targetLang)
     }
 
+    @Test fun `a later partial that re-attributes the utterance recomputes targetLang`() {
+        val s = run(
+            ServerMsg.Partial("u1", Who.me, Lang.ar, "x"),
+            ServerMsg.Partial("u1", Who.guest, Lang.tr, "y"),
+        )
+        assertEquals(listOf(Who.guest, Lang.tr, Lang.ar), s.byId("u1").let { listOf(it.who, it.sourceLang, it.targetLang) })
+    }
+
+    @Test fun `a final that re-attributes the utterance recomputes targetLang`() {
+        val s = run(
+            ServerMsg.Partial("u1", Who.me, Lang.ar, "x"),
+            ServerMsg.Final("u1", Who.guest, Lang.tr, "y", emptyList()),
+        )
+        assertEquals(listOf(Who.guest, Lang.tr, Lang.ar), s.byId("u1").let { listOf(it.who, it.sourceLang, it.targetLang) })
+    }
+
     @Test fun `partial creates at the end and final adds flags`() {
         val s = run(
             ServerMsg.Partial("a", Who.me, Lang.ar, "x"),
