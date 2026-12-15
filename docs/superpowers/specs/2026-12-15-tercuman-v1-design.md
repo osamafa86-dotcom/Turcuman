@@ -204,10 +204,13 @@ stays on screen with its source text.
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
 N+1. The speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
 
-**Echo.** While utterance X is playing on the client (from `playback started` until 600 ms after `playback ended`;
-without playback reports: from `audio.start` until the audio's own duration plus 600 ms has passed), a recognised
-utterance in X's translation language whose words match a contiguous run of X's translation with similarity ≥ 0.72
-is `dropped{echo}`. The apps additionally use the platform echo canceller.
+**Echo.** A recognised utterance is `dropped{echo}` when it *began* while utterance X was playing on the client or
+within 600 ms after (from `playback started` until 600 ms after `playback ended`; without playback reports: from
+`audio.start` until the audio's own duration, and at least `audio.end`, plus 600 ms), it is in X's translation
+language, and its words match X's translation with similarity ≥ 0.72. An utterance begins when its first heard token
+arrives; its final comes later, so a window is remembered for 5 s after it closes. Three heard words or more match a
+contiguous run of X's translation; one or two heard words must match the whole translation of X or its last sentence.
+The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the
 recogniser, `state{paused}`. Resume → `state{idle}`; the recogniser reopens on the next audio.

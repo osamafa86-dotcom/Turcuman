@@ -729,6 +729,66 @@ describe("Session", () => {
     expect(x.out.filter(o => o.type === "dropped")).toHaveLength(1);
   });
 
+  test("R37: an echo whose final arrives 1.5 s after playback ended is dropped, because it opened during playback", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];
+    await x.say("مرحبا يا صديقي", "ar"); await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await vi.advanceTimersByTimeAsync(800);
+    x.partial("Merhaba arkadaşım", "tr"); // the app's own voice, heard while it plays
+    await vi.advanceTimersByTimeAsync(700);
+    await x.session.handle({ type: "playback", id: "u1", state: "ended" });
+    await vi.advanceTimersByTimeAsync(1500); // endpointing silence and the network
+    x.current()!.emit([...finalTokens("Merhaba arkadaşım nasılsın", "tr"), END]);
+    await x.settle();
+    expect(x.ofId("u2")).toEqual(["partial", "dropped"]);
+    expect(x.out).toContainEqual({ type: "dropped", id: "u2", reason: "echo" });
+    expect(x.translator.requests).toHaveLength(1);
+  });
+
+  test("R37: an utterance that opens 1 s after the echo window closed is translated", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];
+    await x.say("مرحبا يا صديقي", "ar"); await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await vi.advanceTimersByTimeAsync(1500);
+    await x.session.handle({ type: "playback", id: "u1", state: "ended" });
+    await vi.advanceTimersByTimeAsync(config.echoTailMs + 1000);
+    await x.say("Merhaba arkadaşım nasılsın", "tr"); await x.settle();
+    expect(x.ofId("u2")).toContain("translated");
+    expect(x.out.some(o => o.type === "dropped")).toBe(false);
+  });
+
+  test("R37: an echo heard and finished before its audio.end is dropped (the window opens at audio.start)", async () => {
+    const tts = new GatedTts();
+    const x = harness({ tts });
+    x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];
+    await x.say("مرحبا يا صديقي", "ar");
+    await until(() => x.out.some(o => o.binary), "u1 audio");
+    await x.say("Merhaba arkadaşım nasılsın", "tr");
+    expect(x.out).toContainEqual({ type: "dropped", id: "u2", reason: "echo" });
+    tts.open(); await x.settle();
+    expect(x.ofId("u1").at(-1)).toBe("timing");
+    expect(x.translator.requests).toHaveLength(1);
+  });
+
+  test("R38: a one-word translation heard back is echo, so 'Evet' does not ping-pong", async () => {
+    const x = harness();
+    x.translator.script["Evet"] = ["نعم"];
+    await x.say("Evet", "tr"); await x.settle();
+    expect(x.ofId("u1")).toContain("audio.end");
+    await x.say("نعم", "ar"); await x.settle();
+    expect(x.out).toContainEqual({ type: "dropped", id: "u2", reason: "echo" });
+    expect(x.translator.requests).toHaveLength(1);
+    // one heard word that is only part of a longer translation is a real reply
+    h.translator.script["Evet, hâlâ kiralık"] = ["نعم، ما زال للإيجار"];
+    await h.say("Evet, hâlâ kiralık", "tr"); await h.settle();
+    await h.say("نعم", "ar"); await h.settle();
+    expect(h.ofId("u2")).toContain("translated");
+  });
+
   test("pause closes the echo windows of everything reported playing, utterances and replays alike", async () => {
     const x = harness();
     x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];

@@ -357,7 +357,7 @@ export class Session {
       // when the first tokens are already final.
       utt = {
         id, who: ev.who, lang: ev.lang, to: this.other(ev.lang), epoch: this.context.epoch, state: "open",
-        text: "", flags: [], audible: false,
+        openedAt: this.deps.now(), text: "", flags: [], audible: false,
       };
       this.utts.add(utt);
       this.open = utt;
@@ -371,7 +371,7 @@ export class Session {
       return;
     }
     if (this.open === utt) this.open = null;
-    if (this.echo.isEcho(ev.lang, ev.text)) { // rule 6: before anything else
+    if (this.echo.isEcho(ev.lang, ev.text, utt.openedAt)) { // rule 6: before anything else; R37: by its open time
       utt.state = "dropped";
       this.emitDropped(id, "echo");
       this.phase();
@@ -527,19 +527,21 @@ export class Session {
         this.playback.audioStarted(job.utt.id);
       } else this.replays.audioStarted(job.audioId);
       this.emit({ type: "audio.start", id: job.audioId, sampleRate: 24000 });
+      // R37: the echo window opens with the audio, so an echo heard before audio.end is caught too.
+      this.echo.speaking(job.audioId, job.audioLang, job.audioText);
     }
     job.audioBytes += pcm.length;
     if (this.done) return;
     try { this.deps.sendAudio(pcm); } catch { this.log("send_failed", { bytes: pcm.length }); }
   }
 
-  /** Sends audio.end if the job's audio is open, and registers what was spoken with the echo guard. */
+  /** Sends audio.end if the job's audio is open, and tells the echo guard how long the audio lasts. */
   private endAudio(job: Job): void {
     if (!job.audioOpen) return;
     job.audioOpen = false;
     this.emit({ type: "audio.end", id: job.audioId });
     const span: AudioSpan = { endedAt: this.deps.now(), ms: job.audioBytes / BYTES_PER_MS };
-    this.echo.spoke(job.audioId, job.audioLang, job.audioText, span.ms);
+    this.echo.spoke(job.audioId, span.ms);
     this.log("audio", { id: job.audioId, bytes: job.audioBytes, ms: Math.round(span.ms) });
     if (job.kind === "utt") {
       job.utt.lastAudio = span;

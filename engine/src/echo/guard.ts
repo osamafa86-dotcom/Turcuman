@@ -1,107 +1,127 @@
 import type { Lang } from "../protocol.js";
 import { normalizeForCompare } from "../text/normalize.js";
+import { SentenceChunker } from "../text/sentences.js";
 
-interface Report {
-  startedAt?: number;
-  endedAt?: number;
-  seenAt: number;
-}
-
+/** One spoken text: what was said, and the times that make up its window. */
 interface Entry {
   lang: Lang;
+  /** The whole text, normalised. */
   words: string[];
-  spokeAt: number;
-  audioMs: number;
+  /** Its last sentence, normalised. */
+  last: string[];
+  /** audio.start. */
+  audioStart: number;
+  /** audio.end and the audio's duration; undefined while audio is still being sent. */
+  audioEnd?: number;
+  audioMs?: number;
+  /** The client's playback reports. */
+  playStart?: number;
+  playEnd?: number;
 }
 
-/** Playback reports that never meet a spoke() are dropped after this long. */
-const ORPHAN_REPORT_MS = 5 * 60_000;
+/** A closed window is remembered this long, so an utterance that opened inside it is still caught when its final comes late (R37). */
+const CLOSED_KEEP_MS = 5_000;
+/** Heard text shorter than this is echo only when it matches a whole text or its last sentence (R38). */
 const MIN_HEARD_WORDS = 3;
 const FUZZY_MIN_LETTERS = 5;
 
 /**
- * Decides whether a recognised utterance is the app's own spoken translation
- * coming back through the microphone.
+ * Decides whether a recognised utterance is the app's own spoken translation coming back through
+ * the microphone (spec §4 Echo). Each spoken text has a window: from `playback started` until
+ * `playback ended` + tail, or without reports from audio.start until the audio's own duration
+ * (and at least audio.end) + tail. An utterance is tested by the time it OPENED, not by the time
+ * its final arrives (R37).
  */
 export class EchoGuard {
   private entries = new Map<string, Entry>();
-  private reports = new Map<string, Report>();
 
   constructor(
     private o: { threshold: number; tailMs: number; now: () => number },
   ) {}
 
-  /** Called at audio.end for a translation, with the total audio duration. */
-  spoke(id: string, lang: Lang, text: string, audioMs: number): void {
+  /** audio.start of a translation or a replay: `text` is about to be spoken. A new text for the same id replaces the old one and its reports. */
+  speaking(id: string, lang: Lang, text: string): void {
     this.prune();
+    const pieces = new SentenceChunker(0);
+    const last = [...pieces.push(text), ...pieces.flush()].at(-1) ?? text;
     this.entries.set(id, {
       lang,
       words: normalizeForCompare(text, lang),
-      spokeAt: this.o.now(),
-      audioMs,
+      last: normalizeForCompare(last, lang),
+      audioStart: this.o.now(),
     });
   }
 
-  playback(id: string, state: "started" | "ended"): void {
-    this.prune();
-    const now = this.o.now();
-    const r = this.reports.get(id) ?? { seenAt: now };
-    if (state === "started") {
-      r.startedAt = now;
-      delete r.endedAt;
-    } else {
-      r.endedAt = now;
-    }
-    r.seenAt = now;
-    this.reports.set(id, r);
+  /** audio.end of `id`, with the total audio duration. */
+  spoke(id: string, audioMs: number): void {
+    const e = this.entries.get(id);
+    if (e === undefined) return;
+    e.audioEnd = this.o.now();
+    e.audioMs = audioMs;
   }
 
-  isEcho(lang: Lang, text: string): boolean {
+  /** A report for an id that is not (or no longer) remembered is ignored. */
+  playback(id: string, state: "started" | "ended"): void {
+    this.prune();
+    const e = this.entries.get(id);
+    if (e === undefined) return;
+    if (state === "started") {
+      e.playStart = this.o.now();
+      delete e.playEnd;
+    } else {
+      e.playEnd = this.o.now();
+    }
+  }
+
+  /** `openedAt`: when the heard utterance opened (its first heard token). */
+  isEcho(lang: Lang, text: string, openedAt: number): boolean {
     this.prune();
     const heard = normalizeForCompare(text, lang);
-    if (heard.length < MIN_HEARD_WORDS) return false;
-    const now = this.o.now();
-    for (const [id, e] of this.entries) {
-      if (e.lang !== lang || now >= this.windowEnd(id, e)) continue;
-      if (similarity(heard, e.words) >= this.o.threshold) return true;
+    if (heard.length === 0) return false;
+    for (const e of this.entries.values()) {
+      if (e.lang !== lang) continue;
+      const w = this.window(e);
+      if (openedAt < w.start || openedAt >= w.end) continue;
+      if (heard.length < MIN_HEARD_WORDS) {
+        if (wholeSimilarity(heard, e.words) >= this.o.threshold || wholeSimilarity(heard, e.last) >= this.o.threshold) return true;
+      } else if (similarity(heard, e.words) >= this.o.threshold) {
+        return true;
+      }
     }
     return false;
   }
 
-  /** Exclusive end of the entry's window; Infinity while playback is reported running. */
-  private windowEnd(id: string, e: Entry): number {
-    const r = this.reports.get(id);
-    if (r?.endedAt !== undefined) return r.endedAt + this.o.tailMs;
-    if (r?.startedAt !== undefined) return Infinity;
-    return e.spokeAt + e.audioMs + this.o.tailMs;
+  /** Start inclusive, end exclusive; the end is Infinity while playback runs or audio is still being sent. */
+  private window(e: Entry): { start: number; end: number } {
+    const start = e.playStart ?? e.audioStart;
+    if (e.playEnd !== undefined) return { start, end: e.playEnd + this.o.tailMs };
+    if (e.playStart !== undefined || e.audioEnd === undefined) return { start, end: Infinity };
+    // Without reports: the audio's own duration from audio.start, but never before audio.end, since
+    // audio sent slower than it plays is still playing then.
+    return { start, end: Math.max(e.audioStart + (e.audioMs ?? 0), e.audioEnd) + this.o.tailMs };
   }
 
   private prune(): void {
     const now = this.o.now();
     for (const [id, e] of this.entries) {
-      if (now >= this.windowEnd(id, e)) {
-        this.entries.delete(id);
-        this.reports.delete(id);
-      }
-    }
-    for (const [id, r] of this.reports) {
-      if (this.entries.has(id)) continue;
-      // Report without (yet) a spoke(): keep it briefly, since it may arrive first.
-      if (now - r.seenAt >= ORPHAN_REPORT_MS) this.reports.delete(id);
+      if (now >= this.window(e).end + CLOSED_KEEP_MS) this.entries.delete(id);
     }
   }
 }
 
+/** Equality of every heard word against every spoken word, computed once per pair, not per DP cell. */
+function equalities(heard: string[], spoken: string[]): boolean[][] {
+  const hp = heard.map((w) => [...w]);
+  const sp = spoken.map((w) => [...w]);
+  return heard.map((h, i) => spoken.map((s, j) => wordsEqual(h, s, hp[i] as string[], sp[j] as string[])));
+}
+
+/** Best ratio over every contiguous run of the spoken words with the heard length ±1. */
 function similarity(heard: string[], spoken: string[]): number {
   const n = heard.length;
   const m = spoken.length;
   if (m === 0) return 0;
-  // Word equality is computed once per (heard, spoken) pair, not once per DP cell.
-  const hp = heard.map((w) => [...w]);
-  const sp = spoken.map((w) => [...w]);
-  const eq: boolean[][] = heard.map((h, i) =>
-    spoken.map((s, j) => wordsEqual(h, s, hp[i] as string[], sp[j] as string[])),
-  );
+  const eq = equalities(heard, spoken);
   let best = 0;
   for (const len of [n - 1, n, n + 1]) {
     const w = Math.min(Math.max(len, 1), m);
@@ -111,6 +131,13 @@ function similarity(heard: string[], spoken: string[]): number {
     }
   }
   return best;
+}
+
+/** Ratio of the heard words against the whole spoken text, not a run of it (R38). */
+function wholeSimilarity(heard: string[], spoken: string[]): number {
+  if (spoken.length === 0) return 0;
+  const d = wordDistance(heard.length, spoken.length, 0, equalities(heard, spoken));
+  return 1 - d / Math.max(heard.length, spoken.length);
 }
 
 function wordsEqual(a: string, b: string, ca: string[], cb: string[]): boolean {

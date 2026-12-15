@@ -11,6 +11,8 @@ export interface Utt {
   /** Context epoch it was heard in (a guest change starts a new one). */
   epoch: number;
   state: "open" | "final" | "dropped";
+  /** When it opened: its first heard token arrived and `state{hearing}` went out. The echo check tests this time (R37). */
+  openedAt: number;
   text: string;
   flags: Flag[];
   options?: FlagOptions;
