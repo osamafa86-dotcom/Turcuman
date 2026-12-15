@@ -366,7 +366,10 @@ class Conn {
     const bytes = this.ws.bufferedAmount;
     if (this.closingSocket || bytes <= this.x.cfg.maxSendBuffer) return;
     this.log("backpressure", { bytes });
-    this.end(1011, "send buffer full");
+    this.closeSocket(1011, "send buffer full");
+    // Server's choice: the session sent this frame and is still running; it is closed once that
+    // code has returned, not from inside its own send.
+    queueMicrotask(() => this.closeSession());
   }
 
   // ---------------------------------------------------------------- limits, liveness, end
