@@ -13,7 +13,7 @@ import { ConversationContext } from "./context.js";
 import { errorMsg, type ErrorCode } from "./errors.js";
 import { JobQueue, jobBase, type Job, type ReplayJob, type UttJob } from "./jobs.js";
 import { FlagOptions } from "./options.js";
-import { PlaybackTracker, type AudioSpan } from "./playback.js";
+import { PlaybackTracker, ReplayPlayback, type AudioSpan } from "./playback.js";
 import { Recogniser } from "./recogniser.js";
 import { speakInOrder } from "./speech.js";
 import { Utterances, type Utt } from "./utterances.js";
@@ -60,6 +60,7 @@ export class Session {
   private readonly rec: Recogniser;
   private readonly jobs: JobQueue<Job>;
   private readonly playback: PlaybackTracker;
+  private readonly replays: ReplayPlayback;
   private readonly context: ConversationContext;
   private seg: Segmenter;
   private readonly utts = new Utterances();
@@ -112,6 +113,9 @@ export class Session {
         this.echo.playback(id, "ended"); // closes the echo window that `started` left open
         this.phase();
       }),
+    });
+    this.replays = new ReplayPlayback({
+      now, capMs: LOST_REPORT_MS, expired: id => this.guard(() => this.echo.playback(id, "ended")),
     });
   }
 
@@ -240,8 +244,9 @@ export class Session {
     for (const u of this.utts.all()) u.options?.cancel();
     this.dropOpen();
     void this.rec.close();
-    // Session's choice: the client stops playback on pause; nothing counts as playing after resume.
-    this.playback.clear();
+    // Session's choice: the client stops playback on pause; nothing counts as playing after resume,
+    // so the echo windows its `started` reports left open close now (an `ended` may never come).
+    for (const id of [...this.playback.clear(), ...this.replays.clear()]) this.echo.playback(id, "ended");
     this.paused = true;
     this.phase();
   }
@@ -254,8 +259,9 @@ export class Session {
 
   private onPlayback(id: string, state: "started" | "ended"): void {
     this.echo.playback(id, state);
+    if (this.replays.report(id, state)) return; // a replay: capped for the echo guard only, no phase
     const utt = this.utts.get(id);
-    if (utt === undefined || !utt.audible) return; // replays and ids without audio leave the phase alone
+    if (utt === undefined || !utt.audible) return; // ids without audio leave the phase alone
     if (state === "started") this.playback.started(id, utt.lastAudio);
     else this.playback.ended(id);
     this.phase();
@@ -516,7 +522,7 @@ export class Session {
         job.utt.audible = true;
         delete job.utt.lastAudio;
         this.playback.audioStarted(job.utt.id);
-      }
+      } else this.replays.audioStarted(job.audioId);
       this.emit({ type: "audio.start", id: job.audioId, sampleRate: 24000 });
     }
     job.audioBytes += pcm.length;
@@ -535,7 +541,7 @@ export class Session {
     if (job.kind === "utt") {
       job.utt.lastAudio = span;
       this.playback.audioEnded(job.utt.id, span);
-    }
+    } else this.replays.audioEnded(job.audioId, span);
   }
 
   // ---------------------------------------------------------------- phase
@@ -588,7 +594,7 @@ export class Session {
     for (const step of [
       (): void => this.jobs.close(),
       (): void => { for (const u of this.utts.all()) u.options?.cancel(); },
-      (): void => this.playback.clear(),
+      (): void => { this.playback.clear(); this.replays.clear(); },
       (): void => clearInterval(this.interval),
       (): void => { this.sttClosed = this.rec.close(); },
       (): void => this.log("end", { code }),

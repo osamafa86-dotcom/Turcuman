@@ -887,6 +887,47 @@ describe("Session", () => {
     expect(x.out.at(-1)).toEqual({ type: "state", phase: "idle" });
   });
 
+  test("a replay whose ended report is lost stops counting as echo audio + 2 s after its audio.end; the phase is untouched", async () => {
+    vi.useFakeTimers();
+    const tts = new GatedTts();
+    const x = harness({ tts, now: () => Date.now() });
+    await x.hello();
+    await x.session.handle({ type: "speak", id: "r1", text: "Evet, hâlâ kiralık mı?", lang: "tr" });
+    await until(() => x.out.some(o => o.binary), "r1 audio");
+    // the app starts playing it, then stops without reporting `ended` (backgrounded, interrupted)
+    await x.session.handle({ type: "playback", id: "r1", state: "started" });
+    tts.open(); await x.settle();
+    const ms = x.audioBytes("r1") / 48;
+    const at = x.out.length;
+    await vi.advanceTimersByTimeAsync(ms + 2000 + config.echoTailMs - 1);
+    expect(x.out).toHaveLength(at); // the cap went off inside this span and sent nothing: no state
+    await x.say("Evet hâlâ kiralık mı", "tr"); await x.settle();
+    expect(x.out).toContainEqual({ type: "dropped", id: "u1", reason: "echo" }); // window still open: cap + tail
+    await vi.advanceTimersByTimeAsync(1);
+    await x.say("Evet hâlâ kiralık mı", "tr"); await x.settle();
+    expect(x.ofId("u2")).toContain("translated"); // closed: the same words are heard as speech again
+    expect(x.out.filter(o => o.type === "dropped")).toHaveLength(1);
+  });
+
+  test("pause closes the echo windows of everything reported playing, utterances and replays alike", async () => {
+    const x = harness();
+    x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];
+    await x.say("مرحبا يا صديقي", "ar"); await x.settle();
+    await x.session.handle({ type: "speak", id: "r1", text: "Evet, hâlâ kiralık mı?", lang: "tr" });
+    await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await x.session.handle({ type: "playback", id: "r1", state: "started" });
+    // the app stops the audio on pause; no `ended` report ever comes for either
+    await x.session.handle({ type: "pause" });
+    await x.session.handle({ type: "resume" });
+    x.clock.t += config.echoTailMs + 10_000;
+    await x.say("Merhaba arkadaşım nasılsın", "tr"); await x.settle();
+    await x.say("Evet hâlâ kiralık mı", "tr"); await x.settle();
+    expect(x.out.filter(o => o.type === "dropped")).toEqual([]);
+    expect(x.ofId("u2")).toContain("translated");
+    expect(x.ofId("u3")).toContain("translated");
+  });
+
   test("speaking yields to hearing and translating", async () => {
     const tts = new GatedTts();
     const x = harness({ tts });
