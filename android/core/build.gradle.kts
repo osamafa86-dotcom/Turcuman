@@ -16,6 +16,17 @@ kotlin {
     }
 }
 
+// The app and the tests read the same bytes: design/strings.json is packed into the jar's resources.
+// Generated into the build directory, never into src/.
+val packStrings by tasks.registering(Copy::class) {
+    from(rootDir.parent + "/design/strings.json")
+    into(layout.buildDirectory.dir("generated/resources/strings"))
+}
+
+sourceSets.main {
+    resources.srcDir(packStrings)
+}
+
 dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
