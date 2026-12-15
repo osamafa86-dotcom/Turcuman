@@ -1,0 +1,22 @@
+{
+  "connection": "online",
+  "phase": "idle",
+  "playing": null,
+  "utterances": [
+    {
+      "failed": null,
+      "final": true,
+      "id": "u1",
+      "options": {},
+      "source": "ممكن أشوفه اليوم بعد العصر؟",
+      "sourceFlags": [],
+      "sourceLang": "ar",
+      "target": "Bugün ikindiden sonra görebilir miyim?",
+      "targetFlags": [],
+      "targetLang": "tr",
+      "translated": true,
+      "who": "me"
+    }
+  ],
+  "who": null
+}

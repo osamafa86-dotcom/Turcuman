@@ -1,0 +1,22 @@
+{
+  "connection": "online",
+  "phase": "idle",
+  "playing": null,
+  "utterances": [
+    {
+      "failed": null,
+      "final": true,
+      "id": "u1",
+      "options": {},
+      "source": "ممكن أشوفه اليوم بعد القصر؟",
+      "sourceFlags": [],
+      "sourceLang": "ar",
+      "target": "Bugün saraydan sonra görebilir miyim?",
+      "targetFlags": [],
+      "targetLang": "tr",
+      "translated": true,
+      "who": "me"
+    }
+  ],
+  "who": null
+}

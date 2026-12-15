@@ -1,0 +1,30 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { parseClientMsg, encodeServerMsg, serverMsgSchema, ProtocolError } from "../src/protocol.js";
+
+const dir = new URL("../../protocol/fixtures/", import.meta.url);
+const lines = readdirSync(dir).filter(f => f.endsWith(".jsonl")).flatMap(f =>
+  readFileSync(new URL(f, dir), "utf8").trim().split("\n").map(l => ({ f, ...JSON.parse(l) })));
+
+test("there are seven fixtures", () => {
+  expect(new Set(lines.map(l => l.f)).size).toBe(7);
+});
+test.each(lines.filter(l => l.dir === "c2s"))("client line parses: $f", l => {
+  expect(parseClientMsg(JSON.stringify(l.msg))).toEqual(l.msg);
+});
+test.each(lines.filter(l => l.dir === "s2c" && l.msg))("server line is valid: $f", l => {
+  expect(serverMsgSchema.parse(l.msg)).toEqual(l.msg);
+  expect(JSON.parse(encodeServerMsg(l.msg))).toEqual(l.msg);
+});
+test("rejects bad input", () => {
+  for (const raw of ["", "{", "[]", '{"type":"nope"}', '{"type":"hello","v":2}',
+    '{"type":"hello","v":1,"mine":"ar","guest":"ar","mode":"auto","speak":true,"voice":"calm","rate":1}',
+    '{"type":"fix","id":"u1","flag":-1,"replacement":"x"}',
+    '{"type":"speak","id":"u9","text":"x","lang":"ar"}'])           // speak ids must start with "r"
+    expect(() => parseClientMsg(raw)).toThrow(ProtocolError);
+});
+test("unknown fields are dropped, not rejected", () => {
+  expect(parseClientMsg('{"type":"pause","extra":1}')).toEqual({ type: "pause" });
+});
+test("encode refuses marker characters", () => {
+  expect(() => encodeServerMsg({ type: "delta", id: "u1", text: "a ⟦b⟧" })).toThrow();
+});

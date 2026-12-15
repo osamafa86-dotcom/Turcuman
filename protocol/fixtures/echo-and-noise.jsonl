@@ -1,0 +1,24 @@
+{"dir":"c2s","msg":{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"calm","rate":1}}
+{"dir":"s2c","msg":{"type":"ready","v":1,"session":"s-test","maxSeconds":1800}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u1","who":"me","lang":"ar","text":"ممكن"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u1","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد"}}
+{"dir":"s2c","msg":{"type":"final","id":"u1","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد العصر؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"Bugün ikindiden sonra "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"görebilir miyim?"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u1","lang":"tr","text":"Bugün ikindiden sonra görebilir miyim?","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u1","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u1"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"guest"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u2","who":"guest","lang":"tr","text":"ikindiden sonra görebilir"}}
+{"dir":"s2c","msg":{"type":"dropped","id":"u2","reason":"echo"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u3","who":"me","lang":"ar","text":"…"}}
+{"dir":"s2c","msg":{"type":"dropped","id":"u3","reason":"noise"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}

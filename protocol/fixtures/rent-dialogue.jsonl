@@ -1,0 +1,55 @@
+{"dir":"c2s","msg":{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"calm","rate":1}}
+{"dir":"s2c","msg":{"type":"ready","v":1,"session":"s-test","maxSeconds":1800}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u1","who":"me","lang":"ar","text":"مرحبا،"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u1","who":"me","lang":"ar","text":"مرحبا، البيت لسّا"}}
+{"dir":"s2c","msg":{"type":"final","id":"u1","who":"me","lang":"ar","text":"مرحبا، البيت لسّا للإيجار؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"Merhaba, ev hâlâ "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"kiralık mı?"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u1","lang":"tr","text":"Merhaba, ev hâlâ kiralık mı?","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u1","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u1"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"guest"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u2","who":"guest","lang":"tr","text":"Evet,"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u2","who":"guest","lang":"tr","text":"Evet, hâlâ kiralık. Aylık yirmi beş"}}
+{"dir":"s2c","msg":{"type":"final","id":"u2","who":"guest","lang":"tr","text":"Evet, hâlâ kiralık. Aylık yirmi beş bin lira.","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"guest"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u2","text":"نعم، ما زال للإيجار. خمسة "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u2","text":"وعشرون ألف ليرة في الشهر."}}
+{"dir":"s2c","msg":{"type":"translated","id":"u2","lang":"ar","text":"نعم، ما زال للإيجار. خمسة وعشرون ألف ليرة في الشهر.","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u2","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u2"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u3","who":"me","lang":"ar","text":"ممكن"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u3","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد"}}
+{"dir":"s2c","msg":{"type":"final","id":"u3","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد القصر؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u3","text":"Bugün saraydan sonra "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u3","text":"görebilir miyim?"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u3","lang":"tr","text":"Bugün saraydan sonra görebilir miyim?","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u3","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u3"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"guest"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u4","who":"guest","lang":"tr","text":"Tabii,"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u4","who":"guest","lang":"tr","text":"Tabii, beşte olur"}}
+{"dir":"s2c","msg":{"type":"final","id":"u4","who":"guest","lang":"tr","text":"Tabii, beşte olur mu?","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"guest"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u4","text":"طبعاً، هل الساعة الخامسة "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u4","text":"مناسبة لك؟"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u4","lang":"ar","text":"طبعاً، هل الساعة الخامسة مناسبة لك؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u4","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u4"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}

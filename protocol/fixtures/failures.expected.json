@@ -1,0 +1,50 @@
+{
+  "connection": "online",
+  "phase": "idle",
+  "playing": null,
+  "utterances": [
+    {
+      "failed": "translation_failed",
+      "final": true,
+      "id": "u1",
+      "options": {},
+      "source": "مرحبا، البيت لسّا للإيجار؟",
+      "sourceFlags": [],
+      "sourceLang": "ar",
+      "target": "",
+      "targetFlags": [],
+      "targetLang": "tr",
+      "translated": false,
+      "who": "me"
+    },
+    {
+      "failed": "tts_failed",
+      "final": true,
+      "id": "u2",
+      "options": {},
+      "source": "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.",
+      "sourceFlags": [],
+      "sourceLang": "tr",
+      "target": "نعم، ما زال للإيجار. خمسة وعشرون ألف ليرة في الشهر.",
+      "targetFlags": [],
+      "targetLang": "ar",
+      "translated": true,
+      "who": "guest"
+    },
+    {
+      "failed": null,
+      "final": true,
+      "id": "u3",
+      "options": {},
+      "source": "ممكن أشوفه اليوم بعد العصر؟",
+      "sourceFlags": [],
+      "sourceLang": "ar",
+      "target": "Bugün ikindiden sonra görebilir miyim?",
+      "targetFlags": [],
+      "targetLang": "tr",
+      "translated": true,
+      "who": "me"
+    }
+  ],
+  "who": null
+}

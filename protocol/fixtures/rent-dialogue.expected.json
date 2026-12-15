@@ -1,0 +1,64 @@
+{
+  "connection": "online",
+  "phase": "idle",
+  "playing": null,
+  "utterances": [
+    {
+      "failed": null,
+      "final": true,
+      "id": "u1",
+      "options": {},
+      "source": "مرحبا، البيت لسّا للإيجار؟",
+      "sourceFlags": [],
+      "sourceLang": "ar",
+      "target": "Merhaba, ev hâlâ kiralık mı?",
+      "targetFlags": [],
+      "targetLang": "tr",
+      "translated": true,
+      "who": "me"
+    },
+    {
+      "failed": null,
+      "final": true,
+      "id": "u2",
+      "options": {},
+      "source": "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.",
+      "sourceFlags": [],
+      "sourceLang": "tr",
+      "target": "نعم، ما زال للإيجار. خمسة وعشرون ألف ليرة في الشهر.",
+      "targetFlags": [],
+      "targetLang": "ar",
+      "translated": true,
+      "who": "guest"
+    },
+    {
+      "failed": null,
+      "final": true,
+      "id": "u3",
+      "options": {},
+      "source": "ممكن أشوفه اليوم بعد القصر؟",
+      "sourceFlags": [],
+      "sourceLang": "ar",
+      "target": "Bugün saraydan sonra görebilir miyim?",
+      "targetFlags": [],
+      "targetLang": "tr",
+      "translated": true,
+      "who": "me"
+    },
+    {
+      "failed": null,
+      "final": true,
+      "id": "u4",
+      "options": {},
+      "source": "Tabii, beşte olur mu?",
+      "sourceFlags": [],
+      "sourceLang": "tr",
+      "target": "طبعاً، هل الساعة الخامسة مناسبة لك؟",
+      "targetFlags": [],
+      "targetLang": "ar",
+      "translated": true,
+      "who": "guest"
+    }
+  ],
+  "who": null
+}

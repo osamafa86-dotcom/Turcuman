@@ -1,0 +1,26 @@
+{"dir":"c2s","msg":{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"calm","rate":1}}
+{"dir":"s2c","msg":{"type":"ready","v":1,"session":"s-test","maxSeconds":1800}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u1","who":"me","lang":"ar","text":"ممكن أشوفه"}}
+{"dir":"s2c","msg":{"type":"final","id":"u1","who":"me","lang":"ar","text":"ممكن أشوفه اليوم بعد القصر؟","flags":[{"n":0,"start":21,"end":26}]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"Bugün "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"saraydan sonra görebilir miyim?"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u1","lang":"tr","text":"Bugün saraydan sonra görebilir miyim?","flags":[{"n":0,"start":6,"end":14}]}}
+{"dir":"s2c","msg":{"type":"options","id":"u1","flag":0,"options":["العصر","الظهر"]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u1","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u1"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"c2s","msg":{"type":"fix","id":"u1","flag":0,"replacement":"العصر"}}
+{"dir":"s2c","msg":{"type":"revised","id":"u1","text":"ممكن أشوفه اليوم بعد العصر؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u1","text":"Bugün ikindiden sonra görebilir miyim?"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u1","lang":"tr","text":"Bugün ikindiden sonra görebilir miyim?","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u1","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u1"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}

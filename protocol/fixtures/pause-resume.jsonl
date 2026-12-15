@@ -1,0 +1,23 @@
+{"dir":"c2s","msg":{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"calm","rate":1}}
+{"dir":"s2c","msg":{"type":"ready","v":1,"session":"s-test","maxSeconds":1800}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u1","who":"me","lang":"ar","text":"مرحبا"}}
+{"dir":"c2s","msg":{"type":"pause"}}
+{"dir":"s2c","msg":{"type":"dropped","id":"u1","reason":"noise"}}
+{"dir":"s2c","msg":{"type":"state","phase":"paused"}}
+{"dir":"c2s","msg":{"type":"resume"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
+{"dir":"s2c","msg":{"type":"state","phase":"hearing","who":"me"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u2","who":"me","lang":"ar","text":"مرحبا،"}}
+{"dir":"s2c","msg":{"type":"partial","id":"u2","who":"me","lang":"ar","text":"مرحبا، البيت لسّا"}}
+{"dir":"s2c","msg":{"type":"final","id":"u2","who":"me","lang":"ar","text":"مرحبا، البيت لسّا للإيجار؟","flags":[]}}
+{"dir":"s2c","msg":{"type":"state","phase":"translating","who":"me"}}
+{"dir":"s2c","msg":{"type":"delta","id":"u2","text":"Merhaba, ev hâlâ "}}
+{"dir":"s2c","msg":{"type":"delta","id":"u2","text":"kiralık mı?"}}
+{"dir":"s2c","msg":{"type":"translated","id":"u2","lang":"tr","text":"Merhaba, ev hâlâ kiralık mı?","flags":[]}}
+{"dir":"s2c","msg":{"type":"audio.start","id":"u2","sampleRate":24000}}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","binary":9600}
+{"dir":"s2c","msg":{"type":"audio.end","id":"u2"}}
+{"dir":"s2c","msg":{"type":"state","phase":"idle"}}
