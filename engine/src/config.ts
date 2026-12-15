@@ -42,6 +42,8 @@ export interface Config {
   audioBurstMs: number;
   /** R53: replays accepted and not yet finished (waiting plus the one being synthesised) per session. */
   maxPendingReplays: number;
+  /** R54: connections on the session path at once, server-wide. */
+  maxSessions: number;
 }
 
 const SECRETS = ["SONIOX_API_KEY", "ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "APP_TOKEN", "VOICE_CALM_ID", "VOICE_CLEAR_ID"] as const;
@@ -133,5 +135,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     maxAudioRate: range("MAX_AUDIO_RATE", 1.5, 1, 4),
     audioBurstMs: int("AUDIO_BURST_MS", 2000, 200, 10000),
     maxPendingReplays: int("MAX_PENDING_REPLAYS", 3, 1, 20),
+    maxSessions: int("MAX_SESSIONS", 50, 1, 10000),
   };
 }

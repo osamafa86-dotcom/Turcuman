@@ -22,7 +22,7 @@ test("every default from the global constraints", () => {
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", anthropicApiKey: "b", elevenLabsApiKey: "c", appToken: "d", voiceCalmId: "e", voiceClearId: "f",
     port: 8080, devPage: false,
-    maxAudioRate: 1.5, audioBurstMs: 2000, maxPendingReplays: 3,
+    maxAudioRate: 1.5, audioBurstMs: 2000, maxPendingReplays: 3, maxSessions: 50,
   });
 });
 
@@ -139,6 +139,7 @@ const RANGES = [
   ["MAX_AUDIO_RATE", "maxAudioRate", 1, 4],
   ["AUDIO_BURST_MS", "audioBurstMs", 200, 10000],
   ["MAX_PENDING_REPLAYS", "maxPendingReplays", 1, 20],
+  ["MAX_SESSIONS", "maxSessions", 1, 10000],
 ] as const;
 
 test.each(RANGES)("R57: %s overrides %s within %d–%d and refuses values outside", (name, key, min, max) => {
@@ -152,6 +153,6 @@ test.each(RANGES)("R57: %s overrides %s within %d–%d and refuses values outsid
 test("R57: MAX_AUDIO_RATE may be fractional; the whole-number limits may not", () => {
   expect(loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "2.25" }).maxAudioRate).toBe(2.25);
   expect(() => loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "fast" })).toThrow(/^MAX_AUDIO_RATE /);
-  for (const name of ["AUDIO_BURST_MS", "MAX_PENDING_REPLAYS"])
+  for (const name of ["AUDIO_BURST_MS", "MAX_PENDING_REPLAYS", "MAX_SESSIONS"])
     expect(() => loadConfig({ ...SECRETS, [name]: "3.5" }), name).toThrow(new RegExp(`^${name} must be an integer`));
 });

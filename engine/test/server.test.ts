@@ -19,6 +19,7 @@ import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fix
 const TOKEN = "app-token-for-tests";
 const INSTALL = "0b7c8a3e-5d2f-4c1a-9e6b-2f4d8c1a7e30";
 const OTHER = "6f1e2d3c-4b5a-4987-a6b5-c4d3e2f1a0b9";
+const THIRD = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 const HELLO: ClientMsg = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
 const auth = (install = INSTALL, token = TOKEN): Record<string, string> => ({ Authorization: `Bearer ${token}`, "X-Install-Id": install });
 
@@ -303,6 +304,35 @@ describe("server", () => {
     expect(other.ws.readyState).toBe(WebSocket.OPEN);
     expect(tryOpen.mock.results.map(r => r.value)).toEqual(["ok", "ok", "ok"]);
     expect(rig.logs.filter(l => l.event === "refused")).toEqual([]);
+  });
+
+  test("R54: past MAX_SESSIONS a new install gets HTTP 503 before the upgrade and the limiter is not asked; a replace frees its own slot first", async () => {
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: Date.now });
+    const tryOpen = vi.spyOn(limiter, "tryOpen");
+    const rig = await start({ config: config({ MAX_SESSIONS: "2" }), limiter });
+    const first = await greet(rig);
+    const other = await greet(rig, auth(OTHER));
+    tryOpen.mockClear();
+
+    expect(await status(rig, "/v1/session", auth(THIRD))).toBe(503);
+    expect(tryOpen).not.toHaveBeenCalled();
+    expect(rig.sessions).toHaveLength(2);
+    expect(rig.logs.filter(l => l.event === "server_full")).toEqual([{ event: "server_full", fields: { sessions: 2 } }]);
+    // The token is checked first: without it the answer is still 4401, not 503.
+    expect(await turnedAway(rig, "/v1/session", auth(THIRD, "wrong"))).toEqual(UNAUTHORIZED);
+
+    // A reconnecting install is never refused because of itself.
+    const again = await connect(rig);
+    expect(await first.closed).toEqual({ code: 4409, reason: "replaced" });
+    expect(tryOpen.mock.results.map(r => r.value)).toEqual(["ok"]);
+    expect(await status(rig, "/v1/session", auth(THIRD))).toBe(503);
+    expect(rig.logs.filter(l => l.event === "server_full")).toHaveLength(2);
+
+    // A session that ends frees its slot.
+    other.ws.close();
+    await waitFor(() => rig.logs.some(l => l.event === "close" && l.fields.code === 1005), "the other socket's close");
+    expect(await status(rig, "/v1/session", auth(THIRD))).toBe(101);
+    expect(again.ws.readyState).toBe(WebSocket.OPEN);
   });
 
   test("R41: a client that used up its daily minutes is accepted, then error limit_reached and close 4429", async () => {

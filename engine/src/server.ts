@@ -121,6 +121,13 @@ export function createServer(o: ServerOptions): Server {
       byInstall.delete(installId);
       old.replace();
     }
+    // R54: the session-path connections, counted after the replace. A replaced one has left
+    // `byInstall` already (its socket may still be closing), so a reconnecting install is never
+    // refused because of itself. Over the cap: plain HTTP 503, and the limiter is not touched.
+    if (byInstall.size >= cfg.maxSessions) {
+      log("server_full", { sessions: byInstall.size });
+      return refuse(socket, 503);
+    }
     const verdict = o.limiter.tryOpen(installId);
     if (verdict === "exhausted") return turnAway(req, socket, head, 4429, "limit reached", "limit_reached");
     // `busy` cannot follow a replace; as a safety net it stays a plain HTTP 429 (retry later).
