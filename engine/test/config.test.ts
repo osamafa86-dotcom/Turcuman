@@ -161,3 +161,20 @@ test("R57: MAX_AUDIO_RATE may be fractional; the whole-number limits may not", (
   for (const name of ["AUDIO_BURST_MS", "MAX_PENDING_REPLAYS", "MAX_SESSIONS", "IP_CONNECT_LIMIT", "IP_CONNECT_WINDOW_S", "TRUSTED_PROXY_HOPS", "MAX_SEND_BUFFER"])
     expect(() => loadConfig({ ...SECRETS, [name]: "3.5" }), name).toThrow(new RegExp(`^${name} must be an integer`));
 });
+
+// R68: a frame larger than the inbound bucket could never be paid for, so every full-size frame
+// would be dropped for ever without an error. The bucket holds 32000 × rate × burst / 1000 bytes.
+test("R68: MAX_AUDIO_FRAME may not exceed the inbound audio bucket; the error names the three variables", () => {
+  // Smallest bucket: 32000 × 1 × 200 / 1000 = 6400 bytes, exactly the default frame.
+  expect(loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "1", AUDIO_BURST_MS: "200" }).maxAudioFrame).toBe(6400);
+  // Largest bucket: 32000 × 4 × 10000 / 1000 = 1 280 000 bytes.
+  expect(loadConfig({ ...SECRETS, MAX_AUDIO_RATE: "4", AUDIO_BURST_MS: "10000", MAX_AUDIO_FRAME: "1280000" }).maxAudioFrame).toBe(1280000);
+  for (const env of [
+    { ...SECRETS, MAX_AUDIO_RATE: "1", AUDIO_BURST_MS: "200", MAX_AUDIO_FRAME: "6401" },
+    { ...SECRETS, MAX_AUDIO_RATE: "4", AUDIO_BURST_MS: "10000", MAX_AUDIO_FRAME: "1280001" },
+    { ...SECRETS, MAX_AUDIO_FRAME: "96001" }, // defaults: 32000 × 1.5 × 2000 / 1000 = 96 000
+  ]) {
+    expect(() => loadConfig(env), env.MAX_AUDIO_FRAME).toThrow(/^MAX_AUDIO_FRAME .*MAX_AUDIO_RATE.*AUDIO_BURST_MS/);
+    try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toMatch(/\d/); }
+  }
+});

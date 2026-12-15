@@ -3,6 +3,14 @@ const BYTES_PER_S = 32_000;
 /** R52: drops are logged at most this often per connection. */
 const REPORT_EVERY_MS = 5_000;
 
+/**
+ * R52: bytes the inbound bucket holds when full: `burstMs` of audio at `rate` × real time.
+ * R68: config refuses a MAX_AUDIO_FRAME larger than this, since such a frame could never be paid for.
+ */
+export function inboundAudioCapacity(rate: number, burstMs: number): number {
+  return (BYTES_PER_S * rate * burstMs) / 1000;
+}
+
 /** A token bucket over bytes: refills at `perSecond`, holds at most `capacity`, starts full. */
 export class TokenBucket {
   private tokens: number;
@@ -42,8 +50,7 @@ export class InboundAudioRate {
     now: () => number;
     report: (dropped: { frames: number; bytes: number }) => void;
   }) {
-    const perSecond = BYTES_PER_S * o.rate;
-    this.bucket = new TokenBucket({ perSecond, capacity: (perSecond * o.burstMs) / 1000, now: o.now });
+    this.bucket = new TokenBucket({ perSecond: BYTES_PER_S * o.rate, capacity: inboundAudioCapacity(o.rate, o.burstMs), now: o.now });
   }
 
   /** Whether a frame of `bytes` may go on to the session. */

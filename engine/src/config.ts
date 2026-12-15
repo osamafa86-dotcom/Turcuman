@@ -1,3 +1,5 @@
+import { inboundAudioCapacity } from "./limits/audio-rate.js";
+
 export type TranslationEffort = "low" | "medium" | "high" | "xhigh" | "max";
 export type TranslationFallbacks = "default" | "none";
 
@@ -105,7 +107,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (missing.length > 0) throw new Error(`missing required environment variables: ${missing.join(", ")}`);
   const secret = (name: (typeof SECRETS)[number]): string => get(name) ?? "";
 
-  return {
+  const cfg: Config = {
     flagConfidence: ratio("FLAG_CONFIDENCE", 0.6),
     maxUtteranceMs: int("MAX_UTTERANCE_MS", 12000, 1),
     forceCutLookbackMs: int("FORCE_CUT_LOOKBACK_MS", 6000, 1),
@@ -148,4 +150,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     trustedProxyHops: int("TRUSTED_PROXY_HOPS", 0, 0, 5),
     maxSendBuffer: int("MAX_SEND_BUFFER", 1048576, 65536, 16777216),
   };
+  // R68: a frame the inbound bucket can never pay for would be dropped silently on every send.
+  if (cfg.maxAudioFrame > inboundAudioCapacity(cfg.maxAudioRate, cfg.audioBurstMs)) {
+    throw new Error("MAX_AUDIO_FRAME must not exceed the inbound audio burst that MAX_AUDIO_RATE and AUDIO_BURST_MS allow");
+  }
+  return cfg;
 }
