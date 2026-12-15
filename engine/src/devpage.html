@@ -411,9 +411,12 @@ async function connect() {
   ws.onerror = () => logEvent("socket error", true);
   ws.onclose = e => {
     logEvent(`closed ${e.code}${e.reason ? ` ${e.reason}` : ""}`, e.code !== 1000);
-    if (e.code === 4429) alertMsg("Limit reached for now.");
+    // The native apps reconnect at once after 4408; this page only says so (connect again by hand).
+    if (e.code === 4408) alertMsg("Session over (time limit or idle). Connect again to go on.");
+    else if (e.code === 4429) alertMsg("Today's minutes are used up.");
+    else if (e.code === 4401) alertMsg("Unauthorized: check the token.");
     else if (e.code === 4409) alertMsg("Replaced by a newer connection of this install id (another tab?).");
-    else if (e.code === 1006 && !ready) alertMsg("Could not connect: check the token, or today's minutes may be used up.");
+    else if (e.code === 1006 && !ready) alertMsg("Could not connect: check the server address and the install id.");
     teardown();
     setStatus(`Closed (${e.code})`);
   };
@@ -443,14 +446,17 @@ function teardown() {
   syncControls();
 }
 
-/** One 40 ms frame from the worklet: sent while ready, not paused, and (push-to-talk) while a button is held. */
+/**
+ * One 40 ms frame from the worklet: sent while ready and not paused. In push-to-talk too, like the native
+ * apps: the press only sends `ptt` messages and the engine keeps audio outside a press from the recogniser,
+ * while the audio keeps the session from reaching its idle limit between presses.
+ */
 function onFrame(buf) {
   const v = new DataView(buf);
   let sum = 0;
   for (let i = 0; i < 640; i += 4) { const s = v.getInt16(i * 2, true) / 32768; sum += s * s; }
   $("level").style.width = `${Math.min(100, Math.sqrt(sum / 160) * 400)}%`;
   if (!ready || paused || !ws || ws.readyState !== WebSocket.OPEN) return;
-  if (settings().mode === "ptt" && !pressed) return;
   ws.send(buf);
   framesSent++;
   if (framesSent % 25 === 0) updateStats();

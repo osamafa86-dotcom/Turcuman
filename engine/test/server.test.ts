@@ -1,4 +1,5 @@
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { connect as tcp } from "node:net";
 import WebSocket from "ws";
 import { afterEach, describe, expect, test, vi, type MockInstance } from "vitest";
@@ -549,5 +550,15 @@ describe("server", () => {
     expect(html).toMatch(/^<!DOCTYPE html>/i);
     expect(html).toContain("AudioWorklet");
     expect(html).not.toMatch(/(src|href)=["']https?:/i); // no external requests
+  });
+
+  test("B7: the dev page sends audio between presses in push-to-talk and shows 4408, 4401 and 4429 without reconnecting", () => {
+    // No browser here: the page's source is checked for the frame gate and the close codes it names.
+    const html = readFileSync(new URL("../src/devpage.html", import.meta.url), "utf8");
+    const onFrame = html.slice(html.indexOf("function onFrame("), html.indexOf("\n}\n", html.indexOf("function onFrame(")));
+    expect(onFrame).toContain("ws.send(buf)");
+    expect(onFrame).not.toMatch(/pressed/);
+    for (const code of [4408, 4401, 4429, 4409]) expect(html).toContain(`e.code === ${code}`);
+    expect(html).not.toMatch(/setTimeout\([^)]*connect\(/); // no auto-reconnect
   });
 });
