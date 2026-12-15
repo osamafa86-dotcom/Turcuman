@@ -1,0 +1,176 @@
+{
+  "status.listening": {
+    "ar": "أسمعك…",
+    "tr": "Dinliyorum…",
+    "en": "Listening…"
+  },
+  "status.translating": {
+    "ar": "أترجم…",
+    "tr": "Çeviriyorum…",
+    "en": "Translating…"
+  },
+  "status.reading": {
+    "ar": "أقرأ الترجمة…",
+    "tr": "Çeviriyi okuyorum…",
+    "en": "Reading the translation…"
+  },
+  "status.paused": {
+    "ar": "متوقف مؤقتاً",
+    "tr": "Duraklatıldı",
+    "en": "Paused"
+  },
+  "status.offline": {
+    "ar": "لا يوجد اتصال. أحاول من جديد…",
+    "tr": "Bağlantı yok. Yeniden deniyorum…",
+    "en": "No connection. Trying again…"
+  },
+  "idle.title": {
+    "ar": "تكلّم متى شئت",
+    "tr": "İstediğiniz zaman konuşun",
+    "en": "Speak whenever you like"
+  },
+  "idle.body": {
+    "ar": "أترجم كلامك إلى {guestLanguage} فور سماعه.",
+    "tr": "Söylediklerinizi anında Arapçaya çeviririm.",
+    "en": "I translate what you say into Arabic as you speak."
+  },
+  "ptt.hold": {
+    "ar": "اضغط مطوّلاً وتكلّم",
+    "tr": "Basılı tutup konuşun",
+    "en": "Hold to talk"
+  },
+  "ptt.release": {
+    "ar": "ارفع إصبعك لأترجم",
+    "tr": "Çevirmem için bırakın",
+    "en": "Release to translate"
+  },
+  "welcome.title": {
+    "ar": "حديث واحد بلغتين"
+  },
+  "welcome.body": {
+    "ar": "ضع الهاتف بينكما وتكلّما. أترجم لكلٍّ منكما كلام الآخر، صوتاً ونصاً، فور سماعه."
+  },
+  "welcome.start": {
+    "ar": "ابدأ"
+  },
+  "mic.title": {
+    "ar": "اسمح لي بسماعكما"
+  },
+  "mic.body": {
+    "ar": "أحتاج إلى الميكروفون لأسمع الحديث وأترجمه. يُحفظ نصّ المحادثة على هاتفك، ويمكنك حذفه متى شئت."
+  },
+  "mic.allow": {
+    "ar": "السماح بالميكروفون"
+  },
+  "mic.later": {
+    "ar": "ليس الآن"
+  },
+  "fix.own": {
+    "ar": "أكتبها بنفسي"
+  },
+  "fix.correct": {
+    "ar": "الكلمة صحيحة"
+  },
+  "fix.caption": {
+    "ar": "أعيد الترجمة فور اختيارك."
+  },
+  "history.title": {
+    "ar": "المحادثات"
+  },
+  "history.search": {
+    "ar": "ابحث في المحادثات"
+  },
+  "saved.copy": {
+    "ar": "نسخ النص"
+  },
+  "saved.continue": {
+    "ar": "متابعة المحادثة"
+  },
+  "settings.voice": {
+    "ar": "الصوت"
+  },
+  "settings.speak": {
+    "ar": "نطق الترجمة بصوت"
+  },
+  "settings.voiceKind": {
+    "ar": "صوت الترجمة"
+  },
+  "settings.voice.calm": {
+    "ar": "هادئ"
+  },
+  "settings.rate": {
+    "ar": "سرعة النطق"
+  },
+  "settings.rate.normal": {
+    "ar": "عادية"
+  },
+  "settings.listening": {
+    "ar": "الاستماع"
+  },
+  "settings.mode": {
+    "ar": "طريقة الاستماع"
+  },
+  "settings.mode.auto": {
+    "ar": "تلقائي"
+  },
+  "settings.mode.ptt": {
+    "ar": "بالضغط"
+  },
+  "settings.conversations": {
+    "ar": "المحادثات"
+  },
+  "settings.save": {
+    "ar": "حفظ المحادثات على هذا الهاتف"
+  },
+  "settings.deleteAll": {
+    "ar": "حذف كل المحادثات"
+  },
+  "welcome.languages": {
+    "ar": "العربية · التركية · الإنجليزية"
+  },
+  "languages.mine.title": {
+    "ar": "أنا أتكلّم"
+  },
+  "languages.mine.guest": {
+    "ar": "ضيفي يتكلّم"
+  },
+  "languages.guest.title": {
+    "tr": "Konuştuğunuz dil"
+  },
+  "languages.more": {
+    "ar": "لغات أخرى تُضاف قريباً.",
+    "tr": "Yakında başka diller de eklenecek."
+  },
+  "languages.name.ar": {
+    "ar": "العربية"
+  },
+  "languages.name.tr": {
+    "ar": "التركية",
+    "tr": "Türkçe"
+  },
+  "languages.name.en": {
+    "ar": "الإنجليزية",
+    "en": "English"
+  },
+  "fix.heard": {
+    "ar": "سمعتُ"
+  },
+  "fix.question": {
+    "ar": "هل قصدت كلمة أخرى؟"
+  },
+  "nav.conversation": {
+    "ar": "المحادثة"
+  },
+  "history.today": {
+    "ar": "اليوم"
+  },
+  "history.yesterday": {
+    "ar": "أمس"
+  },
+  "settings.title": {
+    "ar": "الإعدادات"
+  },
+  "settings.mode.hint": {
+    "ar": "التلقائي يسمع دون أن تضغط. اختر الضغط في الأماكن الصاخبة."
+  }
+}
