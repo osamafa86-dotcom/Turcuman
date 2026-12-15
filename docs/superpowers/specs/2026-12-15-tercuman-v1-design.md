@@ -108,7 +108,8 @@ Utterance ids are `u1`, `u2`, … in order of first appearance.
 
 Error codes: `unauthorized`, `unsupported_pair`, `bad_message`, `limit_reached`, `stt_unavailable`,
 `translation_failed`, `translation_declined`, `tts_failed`, `internal`.
-Close codes: 4400 bad or missing `hello`, 4401 unauthorized, 4429 limit reached, 1011 internal / STT unavailable.
+Close codes: 4400 bad or missing `hello`, 4401 unauthorized, 4409 replaced by a newer connection of the same install,
+4429 limit reached, 1011 internal / STT unavailable.
 Clients ignore unknown message types and unknown fields.
 
 ### Example (fixture `fix-a-word`)
@@ -214,8 +215,9 @@ recogniser, `state{paused}`. Resume → `state{idle}`; the recogniser reopens on
 **Fix.** Replaces the flagged range, sends `revised`, aborts any speech of that utterance, re-translates and re-speaks it
 before anything else in the queue.
 
-**Limits.** One session per install id at a time. A session ends after 1800 s, or after 120 s without audio, with
-`limit_reached`. 120 minutes per install id per day. The engine stores nothing and never logs transcript text or audio.
+**Limits.** One session per install id at a time, enforced by replacing the older connection: it is closed with 4409.
+A session ends after 1800 s, or after 120 s without audio while not paused, with `limit_reached`. 120 minutes per
+install id per day. The engine stores nothing and never logs transcript text or audio.
 
 ## 5. Client behaviour (shared by Android and iOS)
 
@@ -300,7 +302,8 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 ### Connection
 
 Reconnect with delays 0.5, 1, 2, 4, 8, 8 … seconds, each ±20 % jitter; send `hello` again. After close code 4400,
-4401 or 4429 (bad `hello`, unauthorized, limit reached) the client does not reconnect and stays `offline`.
+4401, 4409 or 4429 (bad `hello`, unauthorized, replaced by a newer connection, limit reached) the client does not
+reconnect and stays `offline`.
 
 A new session numbers its utterances from `u1` again, so when the socket drops the client **archives** what is on
 screen before it reconnects: an utterance that is not `final` is removed; every other utterance keeps its texts and

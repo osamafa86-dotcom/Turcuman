@@ -254,6 +254,7 @@ export class Session {
   private onResume(): void {
     if (!this.paused) return;
     this.paused = false;
+    this.lastAudioAt = this.deps.now(); // R34: the idle clock restarts at resume
     this.phase();
   }
 
@@ -311,7 +312,9 @@ export class Session {
       this.log("audio_rejected", { bytes: pcm.length });
       return;
     }
-    this.lastAudioAt = this.deps.now(); // idle counts received audio, paused or not (rule 15)
+    // R34: idle is time without audio while not paused; audio during a pause changes nothing,
+    // because resume restarts the clock anyway.
+    this.lastAudioAt = this.deps.now();
     if (this.paused) return;
     if (this.mode === "ptt" && this.pressed === null) return;
     this.rec.audio(pcm);
@@ -572,7 +575,8 @@ export class Session {
   private tick(): void {
     const now = this.deps.now();
     if (now - this.startedAt >= this.cfg.sessionMaxS * 1000) { this.limit("session_max"); return; }
-    if (now - this.lastAudioAt >= this.cfg.idleS * 1000) { this.limit("idle"); return; }
+    // R34: SESSION_MAX_S runs always; IDLE_S only while not paused.
+    if (!this.paused && now - this.lastAudioAt >= this.cfg.idleS * 1000) { this.limit("idle"); return; }
     this.rec.tick(now);
   }
 

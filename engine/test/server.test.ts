@@ -10,7 +10,7 @@ import { Session } from "../src/session/session.js";
 import { scriptedFactory } from "../src/stt/fake.js";
 import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
 import { ScriptedTts } from "../src/tts/fake.js";
-import { frame, loadFixture, normalize, type Rec } from "./fixtures.js";
+import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fixtures.js";
 
 // ---------------------------------------------------------------------------------------------
 // Rig: a real server on an ephemeral port, sessions built from the fakes, real `ws` clients.
@@ -48,6 +48,8 @@ interface Rig {
   sent: number;
   /** Client messages and audio frames the server handed to the sessions. */
   handled: number;
+  /** What the server logged. */
+  logs: { event: string; fields: Record<string, string | number | boolean> }[];
 }
 
 const rigs: Rig[] = [];
@@ -62,11 +64,12 @@ async function start(o: RigOpts = {}): Promise<Rig> {
   const clock = { t: 1_000_000 };
   const rig = {
     cfg, limiter, stt, translations, alternatives, tts: new ScriptedTts(),
-    sessions: [] as Session[], closes: [] as MockInstance[], sent: 0, handled: 0,
+    sessions: [] as Session[], closes: [] as MockInstance[], sent: 0, handled: 0, logs: [],
   } as Partial<Rig> as Rig;
   rig.server = createServer({
     config: cfg,
     limiter,
+    log: (event, fields) => { rig.logs.push({ event, fields }); },
     ...(o.now !== undefined ? { now: o.now } : {}),
     ...(o.pingIntervalMs !== undefined ? { pingIntervalMs: o.pingIntervalMs } : {}),
     makeSession: deps => {
@@ -233,16 +236,50 @@ describe("server", () => {
     expect(await status(on, `/v1/session?token=${TOKEN}&install=nope`, { "X-Install-Id": OTHER })).toBe(101);
   });
 
-  test("second concurrent session for the same install id is refused with 429; allowed again after the first closes", async () => {
-    const rig = await start();
+  test("R33: a newer connection of the same install id replaces the old one: 4409, old session closed once, both accounted, never 429", async () => {
+    const clock = { t: 5_000_000 };
+    const limiter = new UsageLimiter({ dailyMinutes: 120, now: () => clock.t });
+    const tryOpen = vi.spyOn(limiter, "tryOpen");
+    const release = vi.spyOn(limiter, "close");
+    const rig = await start({ limiter, now: () => clock.t });
+    const other = await greet(rig, auth(OTHER));
     const first = await greet(rig);
-    expect(await status(rig, "/v1/session", auth())).toBe(429);
-    expect(await status(rig, "/v1/session", auth(INSTALL.toUpperCase()))).toBe(429); // the same id in capitals
-    expect(await status(rig, "/v1/session", auth(OTHER))).toBe(101);
-    first.ws.close();
-    await first.closed;
-    await waitFor(() => rig.closes[0]!.mock.calls.length === 1, "the first session to close");
-    await connect(rig);
+    clock.t += 4_200;
+
+    // The same id in capitals is the same install: it replaces the first connection, no 429.
+    const second = await connect(rig, auth(INSTALL.toUpperCase()));
+    // Accounted at replace time, before the 101 went out, not when the old socket gets round to closing.
+    expect(release.mock.calls).toEqual([[INSTALL, 5]]);
+    expect(await first.closed).toEqual({ code: 4409, reason: "replaced" });
+    expect(rig.closes[1]).toHaveBeenCalledTimes(1);
+
+    // The old socket's own close path afterwards neither closes the session again nor accounts again.
+    await waitFor(() => rig.logs.some(l => l.event === "close" && l.fields.code === 4409), "the old socket's close");
+    expect(rig.closes[1]).toHaveBeenCalledTimes(1);
+    expect(release.mock.calls).toEqual([[INSTALL, 5]]);
+
+    // The second session works: one sentence heard, translated and spoken over the new socket.
+    rig.translations["مرحبا يا صديقي"] = ["Merhaba ", "dostum."];
+    second.send(HELLO);
+    await second.next("ready");
+    second.ws.send(frame());
+    await waitFor(() => rig.stt.streams.length === 1, "the second session's recogniser to open");
+    rig.stt.streams[0]!.emit([...finalTokens("مرحبا يا صديقي", "ar"), END]);
+    expect(await second.next("translated")).toMatchObject({ id: "u1", text: "Merhaba dostum." });
+    await second.next("audio.end");
+    expect(second.binaryBytes).toBeGreaterThan(0);
+    expect(second.msgs.some(m => m.type === "error")).toBe(false);
+
+    clock.t += 1_500;
+    second.ws.close();
+    await second.closed;
+    await waitFor(() => release.mock.calls.length === 2, "the second session to be accounted");
+    expect(release.mock.calls).toEqual([[INSTALL, 5], [INSTALL, 2]]);
+    expect(limiter.remainingSeconds(INSTALL)).toBe(7200 - 7);
+    expect(rig.closes.map(c => c.mock.calls.length)).toEqual([0, 1, 1]); // the other install's session is untouched
+    expect(other.ws.readyState).toBe(WebSocket.OPEN);
+    expect(tryOpen.mock.results.map(r => r.value)).toEqual(["ok", "ok", "ok"]);
+    expect(rig.logs.filter(l => l.event === "refused")).toEqual([]);
   });
 
   test("a client that exceeded its daily minutes is refused with 429", async () => {
@@ -252,6 +289,20 @@ describe("server", () => {
     const rig = await start({ limiter });
     expect(await status(rig, "/v1/session", auth())).toBe(429);
     expect(await status(rig, "/v1/session", auth(OTHER))).toBe(101);
+  });
+
+  test("a replace still ends in 429 exhausted when the replaced session itself used up the day", async () => {
+    // Server's choice (R33): the old connection is replaced and accounted first, then the limiter decides.
+    const clock = { t: 5_000_000 };
+    const limiter = new UsageLimiter({ dailyMinutes: 0.1, now: () => clock.t }); // 6 s a day
+    const tryOpen = vi.spyOn(limiter, "tryOpen");
+    const rig = await start({ limiter, now: () => clock.t });
+    const first = await greet(rig);
+    clock.t += 6_000;
+    expect(await status(rig, "/v1/session", auth())).toBe(429);
+    expect(await first.closed).toEqual({ code: 4409, reason: "replaced" });
+    expect(tryOpen.mock.results.map(r => r.value)).toEqual(["ok", "exhausted"]);
+    expect(rig.logs.filter(l => l.event === "refused")).toEqual([{ event: "refused", fields: { status: 429, code: "exhausted" } }]);
   });
 
   test("the daily limit ends a session mid-way: error limit_reached, close 4429, session closed once", async () => {

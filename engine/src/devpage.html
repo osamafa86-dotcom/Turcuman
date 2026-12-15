@@ -412,7 +412,8 @@ async function connect() {
   ws.onclose = e => {
     logEvent(`closed ${e.code}${e.reason ? ` ${e.reason}` : ""}`, e.code !== 1000);
     if (e.code === 4429) alertMsg("Limit reached for now.");
-    else if (e.code === 1006 && !ready) alertMsg("Could not connect: check the token, or close the other tab using this install id.");
+    else if (e.code === 4409) alertMsg("Replaced by a newer connection of this install id (another tab?).");
+    else if (e.code === 1006 && !ready) alertMsg("Could not connect: check the token, or today's minutes may be used up.");
     teardown();
     setStatus(`Closed (${e.code})`);
   };

@@ -780,9 +780,8 @@ describe("Session", () => {
     vi.useFakeTimers();
     const a = harness({ now: () => Date.now() });
     await a.hello();
-    await a.session.handle({ type: "pause" });
     await vi.advanceTimersByTimeAsync(100_000);
-    a.session.audio(frame()); // counts while paused
+    a.session.audio(frame()); // audio restarts the idle clock
     await vi.advanceTimersByTimeAsync(119_000);
     expect(a.out.some(o => o.type === "error")).toBe(false);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -799,6 +798,34 @@ describe("Session", () => {
     expect(b.out.at(-1)).toEqual({ type: "error", code: "limit_reached", message: "limit reached", fatal: true });
     expect(await b.session.ended).toEqual({ code: 4429, reason: "limit reached" });
     expect(b.stt.streams.every(s => s.closed)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("R34: a pause stops the idle clock and resume restarts it; SESSION_MAX_S still runs while paused", async () => {
+    vi.useFakeTimers();
+    const limit = { type: "error", code: "limit_reached", message: "limit reached", fatal: true };
+    const a = harness({ now: () => Date.now() });
+    await a.hello();
+    await vi.advanceTimersByTimeAsync(60_000); // 60 s without audio before the pause
+    await a.session.handle({ type: "pause" });
+    await vi.advanceTimersByTimeAsync(300_000); // a pause far longer than IDLE_S
+    expect(a.out.some(o => o.type === "error")).toBe(false);
+    await a.session.handle({ type: "resume" });
+    expect(a.out.at(-1)).toEqual({ type: "state", phase: "idle" });
+    await vi.advanceTimersByTimeAsync(119_000); // the clock starts again at resume: the 60 s before do not count
+    expect(a.out.some(o => o.type === "error")).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000); // IDLE_S of silence after resume
+    expect(a.out.at(-1)).toEqual(limit);
+    expect(await a.session.ended).toEqual({ code: 4429, reason: "limit reached" });
+
+    const b = harness({ now: () => Date.now() });
+    await b.hello();
+    await b.session.handle({ type: "pause" });
+    await vi.advanceTimersByTimeAsync(1_799_000);
+    expect(b.out.some(o => o.type === "error")).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(b.out.at(-1)).toEqual(limit);
+    expect(await b.session.ended).toEqual({ code: 4429, reason: "limit reached" });
     expect(vi.getTimerCount()).toBe(0);
   });
 

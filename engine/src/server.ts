@@ -51,6 +51,8 @@ export function createServer(o: ServerOptions): Server {
   // Read once at start, so a missing file fails the deploy rather than the first visit.
   const devPage = cfg.devPage ? readFileSync(new URL("./devpage.html", import.meta.url)) : undefined;
   const conns = new Set<Conn>();
+  /** The live connection of each install id (R33); a replaced one leaves at once, before its socket has closed. */
+  const byInstall = new Map<string, Conn>();
   let closing: Promise<void> | undefined;
 
   // maxPayload is the larger frame limit, so neither kind is cut by ws before the server sees it;
@@ -93,6 +95,15 @@ export function createServer(o: ServerOptions): Server {
     if (install === undefined || !INSTALL_ID.test(install)) return refuse(socket, 400);
     // Server's choice: the id is case-folded, so one install cannot hold two sessions by changing case.
     const installId = install.toLowerCase();
+    // R33: a newer connection of the same install replaces the live one. Its usage is accounted now,
+    // so the limiter has it closed before tryOpen and a replace never ends in `busy`, which stays as
+    // a safety net only. Server's choice: the replace comes first, so if the replaced session's own
+    // seconds used up the day, the newcomer gets `exhausted` like any other connection would.
+    const old = byInstall.get(installId);
+    if (old !== undefined) {
+      byInstall.delete(installId);
+      old.replace();
+    }
     const verdict = o.limiter.tryOpen(installId);
     if (verdict !== "ok") return refuse(socket, 429, verdict);
 
@@ -104,9 +115,13 @@ export function createServer(o: ServerOptions): Server {
       const conn = new Conn(ws, installId, {
         cfg, log, now, limiter: o.limiter, makeSession: o.makeSession,
         pingIntervalMs: o.pingIntervalMs ?? PING_INTERVAL_MS,
-        gone: c => conns.delete(c),
+        gone: c => {
+          conns.delete(c);
+          if (byInstall.get(installId) === c) byInstall.delete(installId);
+        },
       });
       conns.add(conn);
+      byInstall.set(installId, conn);
     });
   });
 
@@ -159,6 +174,7 @@ class Conn {
   private sawText = false;
   private closingSocket = false;
   private sessionClosed: Promise<void> | undefined;
+  private accounted = false;
   private alive = true;
   private readonly helloTimer: ReturnType<typeof setTimeout>;
   private readonly limitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -202,6 +218,16 @@ class Conn {
   }
 
   terminate(): void { this.ws.terminate(); }
+
+  /**
+   * R33: a newer connection of the same install takes over. Close 4409, the session closes once,
+   * and the seconds are accounted now; the socket's own close later changes nothing of that.
+   */
+  replace(): void {
+    this.log("replaced", {});
+    this.end(4409, "replaced");
+    this.account();
+  }
 
   // ---------------------------------------------------------------- frames in
 
@@ -289,6 +315,9 @@ class Conn {
   private closeSocket(code: number, reason: string): void {
     if (this.closingSocket) return;
     this.closingSocket = true;
+    // The session is ending already: neither the hello nor the daily limit may end it again.
+    clearTimeout(this.helloTimer);
+    clearTimeout(this.limitTimer);
     if (this.ws.readyState === WebSocket.OPEN) this.ws.close(code, reason);
   }
 
@@ -304,11 +333,17 @@ class Conn {
     clearInterval(this.pingTimer);
     this.closingSocket = true;
     this.closeSession();
-    const ms = this.x.now() - this.openedAt;
-    this.x.limiter.close(this.installId, Math.ceil(ms / 1000));
-    this.log("close", { code, ms });
+    this.account();
+    this.log("close", { code, ms: this.x.now() - this.openedAt });
     this.x.gone(this);
     void this.sessionClosed!.then(() => this.resolveFinished());
+  }
+
+  /** Rule 7: the session's seconds go to the limiter exactly once, at replace (R33) or at close. */
+  private account(): void {
+    if (this.accounted) return;
+    this.accounted = true;
+    this.x.limiter.close(this.installId, Math.ceil((this.x.now() - this.openedAt) / 1000));
   }
 
   private log(event: string, fields: Record<string, string | number | boolean>): void {
