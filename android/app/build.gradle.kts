@@ -51,6 +51,14 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Tests read the design files: design/ at the repository root, as in :core.
+            it.systemProperty("repo.root", rootDir.parent)
+            // shot("name") writes and reads <roborazzi outputDir>/name.png.
+            it.systemProperty("roborazzi.record.filePathStrategy", "relativePathFromRoborazziContextOutputDirectory")
+            // Full stack traces in the console: on CI the log is often the only thing read.
+            it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+        }
     }
 }
 
@@ -64,11 +72,16 @@ dependencies {
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.activity.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    // Roborazzi brings espresso-core 3.5.1, which calls InputManager.getInstance(), gone in API 37;
+    // 3.7.0 looks the method up only when it injects an event.
+    testImplementation(libs.androidx.test.espresso.core)
 }

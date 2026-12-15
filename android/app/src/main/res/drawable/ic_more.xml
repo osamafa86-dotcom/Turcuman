@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/more.svg; tinted at use. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6.4 12C6.4 12.497 5.99705 12.9 5.5 12.9C5.00294 12.9 4.6 12.497 4.6 12C4.6 11.5029 5.00294 11.1 5.5 11.1C5.99705 11.1 6.4 11.5029 6.4 12Z"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12.9 12C12.9 12.497 12.4971 12.9 12 12.9C11.5029 12.9 11.1 12.497 11.1 12C11.1 11.5029 11.5029 11.1 12 11.1C12.4971 11.1 12.9 11.5029 12.9 12Z"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M19.4 12C19.4 12.497 18.9971 12.9 18.5 12.9C18.0029 12.9 17.6 12.497 17.6 12C17.6 11.5029 18.0029 11.1 18.5 11.1C18.9971 11.1 19.4 11.5029 19.4 12Z"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

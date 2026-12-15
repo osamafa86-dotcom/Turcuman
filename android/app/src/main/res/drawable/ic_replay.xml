@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/replay.svg; tinted at use. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5.2 13.5C5.52386 15.0289 6.35006 16.4055 7.54699 17.4104C8.74391 18.4154 10.2427 18.9909 11.8046 19.0452C13.3665 19.0996 14.9017 18.6297 16.1656 17.7103C17.4295 16.791 18.3494 15.4752 18.7787 13.9725C19.2081 12.4698 19.1222 10.8666 18.5348 9.41833C17.9473 7.97007 16.8921 6.76006 15.5372 5.98104C14.1824 5.20202 12.6058 4.89882 11.0586 5.11973C9.51146 5.34063 8.08271 6.07294 7 7.2L5 9.2M9.2 9.2H5V5"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

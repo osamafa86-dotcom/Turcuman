@@ -19,6 +19,8 @@ concurrency:
 # No secrets: ENGINE_URL and APP_TOKEN are absent here, so BuildConfig holds empty strings.
 jobs:
   build:
+    # A push to shots/android runs only the record job below.
+    if: github.ref != 'refs/heads/shots/android'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -44,3 +46,50 @@ jobs:
           name: tercuman-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  # Records the screenshot goldens on a runner (Maven Central refuses Robolectric's runtime jar to the dev machine).
+  # Push to shots/android; the goldens, the test reports and the tail of the Gradle output come back as one orphan
+  # commit on shots/android-out (git only: artifact downloads are not reachable from the dev machine).
+  record:
+    if: github.ref == 'refs/heads/shots/android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: "17093898"
+          packages: platform-tools platforms;android-37.2 build-tools;37.0.0
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test core and record goldens
+        run: |
+          set -o pipefail
+          ./gradlew :core:test :app:recordRoborazziDebug 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+      - name: Push results to shots/android-out
+        if: always()
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf shots-out && mkdir shots-out && cd shots-out
+          app="$GITHUB_WORKSPACE/android/app"
+          for d in src/test/snapshots build/reports/tests build/test-results; do
+            if [ -d "$app/$d" ]; then mkdir -p "$d" && cp -R "$app/$d/." "$d/"; fi
+          done
+          if [ -f "$RUNNER_TEMP/gradle.log" ]; then tail -n 400 "$RUNNER_TEMP/gradle.log" > gradle-tail.txt; fi
+          git init -q -b out
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "record: run $GITHUB_RUN_ID of $GITHUB_SHA"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/shots/android-out
