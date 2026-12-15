@@ -14,7 +14,7 @@
 ## Global Constraints
 
 - All paths are relative to the repository root; the Android project root is `android/`.
-- `applicationId` and namespace `app.tercuman` (working name; confirm before any store release). `minSdk 26`. `compileSdk`/`targetSdk` = the newest stable platform `sdkmanager` offers at execution, never below 35. Phones only, portrait only (`android:screenOrientation="portrait"`), `android:supportsRtl="true"`.
+- `applicationId` and namespace `org.emdatra.tercuman` (confirmed by the owner 2026-12-15). `minSdk 26`. `compileSdk`/`targetSdk` = the newest stable platform `sdkmanager` offers at execution, never below 35. Phones only, portrait only (`android:screenOrientation="portrait"`), `android:supportsRtl="true"`.
 - Use the newest stable version of every dependency at execution time and pin exact versions in `android/gradle/libs.versions.toml`.
 - `:core` must not depend on `android.*` or `androidx.*`.
 - Colours, spacing, radii and type come from `design/tokens.json`; interface copy comes from `design/strings.json`. No hex value, dimension from the token scale, or user-visible string is typed a second time in Kotlin without a parity test against those files.
@@ -314,7 +314,7 @@ class FrameChunker(private val frameBytes: Int = 1280) { fun push(bytes: ByteArr
 @Test fun `initial utterances are on screen before the first connection and stay first`() { /* ids h/1, h/2, then u1 */ }
 @Test fun `timing goes to onTiming and leaves the state unchanged`() { /* … */ }
 @Test fun `after reconnect the back-off starts again from 500 ms`() { /* … */ }
-@Test fun `close codes 4400, 4401 and 4429 end in offline with no retry`() { /* advance 60 s, no new transport */ }
+@Test fun `close codes 4400, 4401, 4409 and 4429 end in offline with no retry`() { /* advance 60 s, no new transport */ }
 @Test fun `binary frames become AudioEvent Chunk for the id of the last audio start`() { /* Start(u1), Chunk(u1), End(u1) */ }
 @Test fun `revised for the playing id emits Stop`() { /* … */ }
 @Test fun `send returns false and sendAudio is ignored while offline`() { /* … */ }
