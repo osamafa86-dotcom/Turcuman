@@ -1,17 +1,11 @@
 name: engine
 
+# One run per commit: push only. The repository is private with no forks, so a pull request's head
+# commit is always a pushed commit, and the push run's checks show on the pull request. A
+# pull_request trigger as well ran everything twice (its ref differs, so the concurrency group
+# below never joined the two runs).
 on:
   push:
-    paths:
-      - "engine/**"
-      - "protocol/**"
-      - "design/**"
-      - "deploy/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".dockerignore"
-      - ".github/workflows/engine.yml"
-  pull_request:
     paths:
       - "engine/**"
       - "protocol/**"
@@ -38,6 +32,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: The image pins the same pnpm as this workflow
@@ -59,12 +54,17 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # The default vendors are gemini and elevenlabs: no ANTHROPIC_API_KEY and no SONIOX_API_KEY,
       # so the engine must start without either.
       SETTINGS: >-
         -e GEMINI_API_KEY=ci-dummy -e ELEVENLABS_API_KEY=ci-dummy
         -e APP_TOKEN=ci-dummy-token-0123456789abcdef -e VOICE_CALM_ID=ci-dummy -e VOICE_CLEAR_ID=ci-dummy
+      # The server's own settings file, plus the secrets it leaves to the server (dummies here).
+      KIT_SECRETS: >-
+        -e GEMINI_API_KEY=ci-dummy -e ELEVENLABS_API_KEY=ci-dummy
+        -e APP_TOKEN=ci-dummy-token-0123456789abcdef
     steps:
       - uses: actions/checkout@v7
       - name: Build (no push)
@@ -82,10 +82,12 @@ jobs:
         run: docker run -d --name engine-ro -p 8081:8080 --read-only --tmpfs /tmp --cap-drop ALL $SETTINGS tercuman-engine
       - name: Start on another PORT (the health check must follow it)
         run: docker run -d --name engine-port -e PORT=9090 $SETTINGS tercuman-engine
-      - name: Wait until all three report healthy
+      - name: Start with the settings the server uses (deploy/vps/engine.env)
+        run: docker run -d --name engine-kit -p 8082:8080 --read-only --tmpfs /tmp --cap-drop ALL --env-file deploy/vps/engine.env $KIT_SECRETS tercuman-engine
+      - name: Wait until all four report healthy
         run: |
           # The first health probe runs one interval (30 s) after start; allow three.
-          for name in engine engine-ro engine-port; do
+          for name in engine engine-ro engine-port engine-kit; do
             status=
             for _ in $(seq 1 45); do
               status=$(docker inspect -f '{{.State.Health.Status}}' "$name")
@@ -102,6 +104,13 @@ jobs:
             echo "$port: $body"
             [ "$body" = '{"ok":true}' ]
           done
+      - name: With the server's settings the dev page answers 200 with the token and 401 without
+        run: |
+          # The engine counts /dev requests per address; two are far below its limit.
+          with=$(curl -s -o /dev/null -w '%{http_code}' "localhost:8082/dev?token=ci-dummy-token-0123456789abcdef")
+          without=$(curl -s -o /dev/null -w '%{http_code}' "localhost:8082/dev")
+          echo "with token: $with, without: $without"
+          [ "$with" = 200 ] && [ "$without" = 401 ]
       - name: The engine does not run as root
         run: |
           # PID 1 of the container is the engine itself (exec-form CMD).
@@ -110,10 +119,11 @@ jobs:
           [ "$uid" != 0 ]
       - name: Logs
         if: always()
-        run: for name in engine engine-ro engine-port; do docker logs "$name" || true; done
+        run: for name in engine engine-ro engine-port engine-kit; do docker logs "$name" || true; done
 
   kit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: Compose file is valid with a stub secrets file
