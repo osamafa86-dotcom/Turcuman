@@ -468,6 +468,8 @@ first audio within 1500 ms of the end of speech.
 
 ## 10. Vendor facts checked on 2026-12-15
 
+Translation and word alternatives default to Gemini; Claude stays selectable with `TRANSLATION_VENDOR=claude`.
+
 - Soniox real-time (official examples repository `soniox/soniox_examples`): `wss://stt-rt.soniox.com/transcribe-websocket`,
   `Authorization: Bearer <key>`, first frame a JSON config (`model`, `audio_format:"pcm_s16le"`, `sample_rate`,
   `num_channels`, `language_hints`, `enable_language_identification`, `enable_endpoint_detection`), then binary audio,
@@ -483,3 +485,15 @@ first audio within 1500 ms of the end of speech.
 - Claude: `@anthropic-ai/sdk`, streamed Messages API. Default model `claude-opus-5-5` at `effort: "low"`; thinking
   cannot be switched off on that model, so the latency of the first word is measured in Plan 01, Task 12 before the
   model is fixed.
+- Gemini (vendor change, 2026-12-15; measured with the owner's key from the owner's server): `@google/genai`, newest
+  stable 3.9.0 (Node ≥ 22). `gemini-3.5-flash-lite` accepts `thinkingConfig: { thinkingLevel: "MINIMAL" }` (0 thought
+  tokens) and `"LOW"`, and refuses `thinkingBudget: 0` with HTTP 400; `gemini-3.8-flash` refuses `MINIMAL`, so the level
+  is a setting and no thinking budget is ever sent. `BLOCK_NONE` on harassment, hate speech, sexually explicit and
+  dangerous content, and `responseMimeType: "application/json"` with a plain JSON Schema in `responseJsonSchema`, were
+  accepted by `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` (the JSON parsed). With our system prompt and one
+  earlier exchange the lite models sometimes put `⟦ ⟧` around a word the source did not mark; they kept the pair
+  correctly when the source had one. Streaming (`:streamGenerateContent`) gives text in `candidates[0].content.parts[]`;
+  a part with `thought: true` is not translation text; the last chunk carries `finishReason` and `usageMetadata`; a
+  blocked prompt comes back with `promptFeedback.blockReason` and no candidates. Errors: 429 `RESOURCE_EXHAUSTED` (rate
+  limit), 503 `UNAVAILABLE` (model overloaded), 400 `INVALID_ARGUMENT`, 404 `NOT_FOUND`. The SDK's `abortSignal` is
+  client-side only: an aborted request is still billed.

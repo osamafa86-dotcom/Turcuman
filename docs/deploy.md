@@ -43,13 +43,15 @@ The owner's infrastructure repository does every step. No step is done by hand.
 - `TRUSTED_PROXY_HOPS=1`: Caddy is the one proxy in front of the engine.
 - `DEV_PAGE=1`: on for private testing only. It becomes `0` before any public release.
 - `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: placeholder voices until the owner chooses them.
+- `TRANSLATION_VENDOR=gemini`: translation and word alternatives run on Gemini.
 
 Every other setting keeps the default of `engine/src/config.ts`.
 
 The secrets live only on the server, in `/opt/sites/tercuman/.env`. They are the variables that
 `engine/.env.example` lists under "Secrets", without the two voice ids. Today that is
-`SONIOX_API_KEY`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and `APP_TOKEN`. The vendors change in a
-following task, and the list changes with them. In the secrets file each value is written in single
+`ELEVENLABS_API_KEY`, `GEMINI_API_KEY`, `SONIOX_API_KEY` and `APP_TOKEN`. `ANTHROPIC_API_KEY` is
+needed only when `TRANSLATION_VENDOR` is `claude`. Speech-to-text changes vendor in a following task,
+and the list changes with it. In the secrets file each value is written in single
 quotes, so that Compose does not expand a `$` inside a value. The infrastructure step refuses a value
 that holds a single quote or a newline.
 

@@ -8,7 +8,7 @@ them; nothing here is run by hand. The full story is in [`docs/deploy.md`](../..
 | File | What it is |
 |---|---|
 | `docker-compose.yml` | One service, `tercuman-engine`, built from `engine/Dockerfile`. Joins the shared `deploy_default` network only and publishes no port. Read-only root, no capabilities, memory, process and log limits. |
-| `engine.env` | The non-secret settings (port, proxy hops, dev page, placeholder voice ids). Versioned. |
+| `engine.env` | The non-secret settings (port, proxy hops, dev page, placeholder voice ids, translation vendor). Versioned. |
 | `tercuman.caddy.tmpl` | The site's block for the shared Caddy. The infrastructure repository renders it: `__HOST__` becomes the site address and `__TLS__` becomes `tls internal` (or nothing). |
 | `check-template.py` | Checks the template against the renderer's rules (each placeholder once, none in a comment, braces balanced). CI runs it on every push. |
 
@@ -28,8 +28,10 @@ interpolation, where `TERCUMAN_ENV_FILE` is not defined.
 
 The secrets file lives on the server only (mode 600), written by the infrastructure repository from
 its GitHub Actions secrets. It holds the variables that `engine/.env.example` lists under
-"Secrets", except `VOICE_CALM_ID` and `VOICE_CLEAR_ID`, which are in `engine.env`. That list is not
-repeated here because the set of vendors is about to change.
+"Secrets", except `VOICE_CALM_ID` and `VOICE_CLEAR_ID`, which are in `engine.env`. With
+`TRANSLATION_VENDOR=gemini` (in `engine.env`) that is `ELEVENLABS_API_KEY`, `GEMINI_API_KEY`,
+`SONIOX_API_KEY` and `APP_TOKEN`; `ANTHROPIC_API_KEY` is needed only when the vendor is `claude`.
+`SONIOX_API_KEY` goes when speech-to-text changes vendor in the next task.
 
 It is read after `engine.env`, so a value there overrides one here. In the secrets file each value
 is written in single quotes (`NAME='value'`), so that Compose does not expand a `$` inside a value;
