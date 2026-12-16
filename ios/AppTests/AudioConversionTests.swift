@@ -68,6 +68,26 @@ struct AudioConversionTests {
         #expect(total == 48_000)
     }
 
+    /// At a player format below the sink's rate (16 kHz, as on a Bluetooth HFP route), the engine's 20 ms slices of
+    /// a 1 000-frame chunk (480 + 480 + 40) and a 1-frame tail all convert: none fails, a slice of less than one output
+    /// frame gives an empty buffer rather than nil (the engine then counts it with the slice before it), and together
+    /// they give the whole chunk's share of output.
+    @Test func slicesAtA16kHzOutputAllConvertAndATinyTailGivesAnEmptyBufferNotAFailure() throws {
+        let output = try #require(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+        let converter = try #require(PCMConvert.playbackConverter(sampleRate: 24_000, to: output))
+        var lengths: [AVAudioFrameCount] = []
+        for frames in [480, 480, 40, 1] {
+            let slice = Data(repeating: 0x10, count: frames * 2)
+            let buffer = try #require(PCMConvert.bufferFromInt16Mono24k(slice, to: output, using: converter))
+            #expect(buffer.format == output)
+            lengths.append(buffer.frameLength)
+        }
+        #expect(lengths[0] == 320 && lengths[1] == 320, "\(lengths)")
+        #expect(lengths[3] <= 1, "\(lengths)") // a third or two thirds of a frame: at most one, often none
+        let total = lengths.reduce(0, +)
+        #expect((666...668).contains(total), "\(lengths): 1 001 frames at 24 kHz are 667.3 at 16 kHz")
+    }
+
     @Test func playbackRefusesAFormatThatIsNotTheConvertersAndEmptyData() throws {
         let output = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
         let other = try #require(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2))

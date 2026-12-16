@@ -14,8 +14,8 @@ public enum PlaybackEvent: Equatable, Sendable {
 /// An audio interruption: it pauses the session; when it ends, the session resumes unless the user had paused.
 public enum AudioInterruption: Equatable, Sendable {
     /// Pause now. Either passing (a call, Siri): the route stays acquired and `ended` follows when it is over; or
-    /// permanent (a headset came or went, media services were reset): the route has already let go of itself and
-    /// no `ended` follows; the user resumes.
+    /// permanent (a headset came or went, media services were reset): the route is no longer acquired, lets go of
+    /// the audio session itself once this report has been handled, and no `ended` follows; the user resumes.
     case began
     /// The passing interruption is over: resume. Only after a passing `began`.
     case ended
@@ -52,7 +52,7 @@ public enum AudioInterruption: Equatable, Sendable {
 /// Contract: `acquire()` when the session starts or resumes; `release()` when the session stops for its own
 /// reasons (the user paused, the screen is hidden, the conversation is closed). Never `release()` because of an
 /// interruption: after a passing `began` the route must stay acquired to see `ended`, and after a permanent one it
-/// has already let go of itself. Resuming is always `acquire()`. `release()` when not acquired does nothing.
+/// lets go of itself (it is no longer acquired when `began` is reported). Resuming is always `acquire()`. `release()` when not acquired does nothing.
 @MainActor public protocol AudioRoute: AnyObject {
     /// Called only while acquired.
     var onInterruption: (@MainActor (AudioInterruption) -> Void)? { get set }

@@ -41,20 +41,22 @@ enum PCMConvert {
     /// converter keeps what it cannot give out yet for the next call, so a stream of buffers converts as one.
     static func toInt16Mono16k(_ buffer: AVAudioPCMBuffer, using converter: AVAudioConverter) -> Data {
         guard buffer.frameLength > 0 else { return Data() }
-        return bytes(of: run(converter, input: buffer))
+        return bytes(of: run(converter, input: buffer).outputs)
     }
 
     /// The end of a captured stream: what `converter` still holds, as PCM s16le mono 16 kHz bytes. The converter is
     /// reset afterwards and can start a new stream.
     static func finishInt16Mono16k(using converter: AVAudioConverter) -> Data {
-        let data = bytes(of: run(converter, input: nil))
+        let data = bytes(of: run(converter, input: nil).outputs)
         converter.reset()
         return data
     }
 
     /// Converts PCM s16le mono bytes (an even count; a trailing odd byte is ignored) with `converter` (from
-    /// `playbackConverter`) to one buffer in `format`, the converter's output format. Nil when there is nothing to
-    /// convert, `format` is not the converter's, or the conversion fails.
+    /// `playbackConverter`) to one buffer in `format`, the converter's output format. The buffer is empty
+    /// (`frameLength` 0) when the input is less than one output frame: at an output rate below the input's, a frame or
+    /// two of input may give no frame yet. Nil when there is nothing to convert, `format` is not the converter's, or
+    /// the conversion fails.
     static func bufferFromInt16Mono24k(
         _ data: Data, to format: AVAudioFormat, using converter: AVAudioConverter
     ) -> AVAudioPCMBuffer? {
@@ -68,13 +70,19 @@ enum PCMConvert {
             UnsafeMutableRawPointer(samples[0]).copyMemory(from: raw.baseAddress!, byteCount: frames * 2)
         }
         input.frameLength = AVAudioFrameCount(frames)
-        return joined(run(converter, input: input), format: format)
+        let result = run(converter, input: input)
+        guard !result.failed else { return nil }
+        guard !result.outputs.isEmpty else { return AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1) }
+        return joined(result.outputs, format: format)
     }
 
     // MARK: - Converting
 
-    /// Runs `converter` over `input` given once (nil: the end of the stream) and returns every buffer it gave out.
-    private static func run(_ converter: AVAudioConverter, input: AVAudioPCMBuffer?) -> [AVAudioPCMBuffer] {
+    /// Runs `converter` over `input` (nil: the end of the stream) and returns every buffer it gave out, and whether
+    /// it reported an error.
+    private static func run(
+        _ converter: AVAudioConverter, input: AVAudioPCMBuffer?
+    ) -> (outputs: [AVAudioPCMBuffer], failed: Bool) {
         let ratio = converter.outputFormat.sampleRate / converter.inputFormat.sampleRate
         let frames = Double(input?.frameLength ?? 0)
         // Room for this input and for the frames the converter held from before.
@@ -104,13 +112,14 @@ enum PCMConvert {
                 inputStatus.pointee = .haveData
                 return part
             }
+            if status == .error { return (outputs, true) }
             guard output.frameLength > 0 else { break }
             outputs.append(output)
             // Ask again until a call gives nothing more (a full output buffer leaves more to come); the end of the
             // stream and an error end it at once.
-            guard status != .endOfStream, status != .error else { break }
+            guard status != .endOfStream else { break }
         }
-        return outputs
+        return (outputs, false)
     }
 
     private static func bytes(of buffers: [AVAudioPCMBuffer]) -> Data {

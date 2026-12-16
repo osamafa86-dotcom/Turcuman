@@ -91,8 +91,10 @@ import TercumanCore
 
     private func handle(_ input: RouteInput) {
         let outcome = rules.handle(input)
-        if outcome.letGo { session.deactivate() }
+        // The report first: the conversation stops the microphone and the player in answer to it, and only then is
+        // the session deactivated under them (a session with running audio may refuse to deactivate).
         if let interruption = outcome.interruption { onInterruption?(interruption) }
+        if outcome.letGo { session.deactivate() }
     }
 
     /// The rules' input for a notification, or nil when it is not one the rules take.
