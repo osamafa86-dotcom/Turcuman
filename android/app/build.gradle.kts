@@ -80,6 +80,10 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    // WindowCompat: the colour of the system bar icons (ruling A62).
+    implementation(libs.androidx.core)
 
     // createComposeRule() (UtteranceTextTest) and the activity it hosts content in.
     testImplementation(platform(libs.androidx.compose.bom))

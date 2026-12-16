@@ -21,6 +21,8 @@ import androidx.compose.ui.text.style.TextAlign
 import org.emdatra.tercuman.core.ListenMode
 import org.emdatra.tercuman.ui.components.TalkButton
 import org.emdatra.tercuman.ui.theme.LocalPalette
+import org.emdatra.tercuman.ui.theme.Mode
+import org.emdatra.tercuman.ui.theme.SystemBarIcons
 import org.emdatra.tercuman.ui.theme.Type
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -127,6 +129,9 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
     val guestSheet: @Composable () -> Unit = {
         if (ui.fix == null && languages == LanguageSheet.guest) GuestLanguageSheet(ui.pair, choose, close)
     }
+    // Facing: the guest's Porcelain half under the status bar, the owner's Ink half over the navigation bar.
+    // Handheld: one Ink screen (A62).
+    SystemBarIcons(statusBarOver = if (ui.handheld) Mode.Ink else Mode.Porcelain, navigationBarOver = Mode.Ink)
     if (ui.handheld) {
         // The guest's own sheet exists only in the facing layout, inside the guest half (A56).
         HandheldLayout(ui, actions, held, hold, open, ownerSheet)
