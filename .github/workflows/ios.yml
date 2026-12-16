@@ -76,9 +76,9 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           set -o pipefail
-          # Paths whose change needs the app built and tested. When app tests start reading protocol/ (for example
-          # replaying protocol/fixtures in snapshot tests), add `protocol/` here.
-          pattern='^(ios/App/|ios/AppTests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/Package\.resolved$|ios/project\.yml$|design/|\.github/workflows/ios\.yml$)'
+          # Paths whose change needs the app built and tested: the app tests replay protocol/fixtures in the
+          # conversation's snapshots, and ios/UITests/ holds the UI tests.
+          pattern='^(ios/App/|ios/AppTests/|ios/UITests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/Package\.resolved$|ios/project\.yml$|design/|protocol/|\.github/workflows/ios\.yml$)'
           run=true
           # Runs are listed newest first; status=success keeps completed runs whose conclusion is success.
           if ! base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs" -X GET \
@@ -322,6 +322,18 @@ jobs:
           print("MinimumOSVersion: %s, DTSDKName: %s, DTXcode: %s" % (info.get("MinimumOSVersion"), info.get("DTSDKName"), info.get("DTXcode")))
           sys.exit(0 if all(ok for _, ok in checks) else 1)
           PY
+            # The debug-only UI-test launch code (App/Debug/, launch arguments --ui-test-...) must not reach a release
+            # build: no file of the archived app holds the arguments' text. The Debug build of the tests, which has
+            # them, shows that the search finds them where they are.
+            if find "$app" -type f -exec strings -a {} + | grep -F -e '--ui-test-' > "$RUNNER_TEMP/ui-test-strings.txt"; then
+              echo "FAIL no UI-test launch argument in the archived app; found:" >> "$report"
+              sort -u "$RUNNER_TEMP/ui-test-strings.txt" >> "$report"
+              status=1
+            else
+              echo "ok   no UI-test launch argument in the archived app" >> "$report"
+            fi
+            debug_app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Tercuman.app"
+            echo "(the Debug build of the tests holds: $(find "$debug_app" -type f -exec strings -a {} + 2>/dev/null | grep -F -e '--ui-test-' | sort -u | tr '\n' ' '))" >> "$report"
           fi
           if [ -f "$RUNNER_TEMP/archive.log" ]; then
             { echo "== the last 60 lines of the archive log"; tail -n 60 "$RUNNER_TEMP/archive.log"; } >> "$report"
@@ -373,7 +385,7 @@ jobs:
                           print(f"    {child.get('name', '')}")
                   return
               for child in node.get("children", []):
-                  walk(child, path + [name] if kind in ("Unit test bundle", "Test Suite") else path)
+                  walk(child, path + [name] if kind in ("Unit test bundle", "UI test bundle", "Test Suite") else path)
           for node in json.load(open(sys.argv[1])).get("testNodes", []):
               walk(node, [])
           PY

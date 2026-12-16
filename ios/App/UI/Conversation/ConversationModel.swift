@@ -10,8 +10,9 @@ import UIKit
 ///
 /// `onHidden()` runs inside a background task, so that `pause` and the save are out before iOS suspends the app. The
 /// router (`AppRouter`) tells the conversation when it is visible or hidden through `ConversationScreen`; screens do
-/// not call `onVisible` / `onHidden` themselves. When the model is discarded, the controller is shut down (the
-/// session stopped, the slot, microphone, player and route let go).
+/// not call `onVisible` / `onHidden` themselves. The model keeps the phone awake exactly while the conversation is
+/// visible: `keepAwake` is called with `isVisible` wherever that changes, here and nowhere else. When the model is
+/// discarded, the controller is shut down (the session stopped, the slot, microphone, player and route let go).
 @MainActor @Observable final class ConversationModel: ConversationScreen {
     private(set) var owner: [Line]
     private(set) var guest: [Line]
@@ -29,17 +30,24 @@ import UIKit
     private(set) var fix: FixUi?
     /// Not nil while the connection has ended; `toggleListening()` begins a new session.
     private(set) var ended: EndReason?
+    /// Whether the conversation is what the user sees: true from `onVisible()` until `onHidden()`. The phone is kept
+    /// awake while it is true.
+    private(set) var isVisible = false
 
     private let controller: ConversationController
     /// Runs `onHidden`'s work: inside a background task in the app, as given in tests.
     private let aroundHidden: @MainActor (_ work: () -> Void) -> Void
+    /// Sets whether the idle timer is off: `UIApplication.isIdleTimerDisabled` in the app, a fake in tests.
+    private let keepAwake: @MainActor (Bool) -> Void
 
     init(
         controller: ConversationController,
-        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) }
+        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) },
+        keepAwake: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
     ) {
         self.controller = controller
         self.aroundHidden = aroundHidden
+        self.keepAwake = keepAwake
         let ui = controller.ui
         owner = ui.owner
         guest = ui.guest
@@ -68,9 +76,13 @@ import UIKit
 
     // MARK: - Forwarded to the controller
 
-    func onVisible() { controller.onVisible() }
+    func onVisible() {
+        setVisible(true)
+        controller.onVisible()
+    }
 
     func onHidden() {
+        setVisible(false)
         aroundHidden { controller.onHidden() }
     }
 
@@ -97,6 +109,12 @@ import UIKit
     func continueSaved(id: Int) { controller.continueSaved(id: id) }
 
     // MARK: -
+
+    /// The one place where `isVisible` changes, and the idle timer with it.
+    private func setVisible(_ visible: Bool) {
+        isVisible = visible
+        keepAwake(visible)
+    }
 
     /// Copies every field. `@Observable` (Swift 6.2) notifies the observers of a field only when its new value differs
     /// from the old one (all these fields are `Equatable`), so a view is still redrawn only for what changed.

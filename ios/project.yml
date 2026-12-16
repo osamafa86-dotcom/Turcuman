@@ -73,8 +73,10 @@ targets:
           DEVELOPMENT_TEAM: Y4R9ZHWK9Y
           PROVISIONING_PROFILE_SPECIFIER: Tercuman AppStore CI
     scheme:
+      # The unit tests, then the UI tests: one test action, so the Mac job runs both.
       testTargets:
         - TercumanTests
+        - TercumanUITests
 
   TercumanTests:
     type: bundle.unit-test
@@ -92,3 +94,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.emdatra.tercuman.tests
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1"
+
+  # Real touches on the app in its debug-only UI-test state (App/Debug/UITestConversation.swift).
+  TercumanUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Tercuman
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.emdatra.tercuman.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        TEST_TARGET_NAME: Tercuman
