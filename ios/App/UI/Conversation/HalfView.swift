@@ -105,39 +105,13 @@ private struct Transcript: View {
     let onCaptionTap: (() -> Void)?
     let onFlagTap: ((_ id: String, _ flag: Int) -> Void)?
     @Environment(\.palette) private var palette
-    /// Whether the reader is at the newest line: the lines' lower edge is at the transcript's.
-    @State private var atNewest = true
 
     var body: some View {
         if lines.isEmpty {
             empty
         } else {
-            GeometryReader { geometry in
-                let room = geometry.size.height
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: Tokens.space[4]) {
-                            ForEach(lines) { line in
-                                row(line).id(line.id)
-                            }
-                        }
-                        // Fewer lines than the room: they gather at the reader's edge.
-                        .frame(maxWidth: .infinity, minHeight: room, alignment: .bottom)
-                        .onGeometryChange(for: Bool.self) { content in
-                            content.frame(in: .named(transcriptSpace)).maxY <= room + 2
-                        } action: { atNewest = $0 }
-                    }
-                    .coordinateSpace(.named(transcriptSpace))
-                    .scrollIndicators(.hidden)
-                    // At the newest line the transcript keeps to it while that line grows; scrolled back, it stays
-                    // where the reader is (a partial does not pull the reader to the newest line).
-                    .defaultScrollAnchor(atNewest ? .bottom : nil)
-                    // A new line brings the transcript back to the newest, as Android (keyed on the newest line's id).
-                    .onChange(of: lines.last?.id) { _, newest in
-                        if let newest { proxy.scrollTo(newest, anchor: .bottom) }
-                    }
-                }
-            }
+            // A scroll view of its own, with its own state: lines that come back after an empty half open at the newest.
+            TranscriptScroll(lines: lines) { line in row(line) }
             .overlay(alignment: .top) {
                 // Older lines fade into the surface towards the controls row.
                 LinearGradient(colors: [palette.surfaceBase, palette.surfaceBase.opacity(0)], startPoint: .top, endPoint: .bottom)
@@ -193,6 +167,57 @@ private struct Transcript: View {
             onFlagTap: tap
         )
         .accessibilityIdentifier(lineIdentifier(side, line.id))
+    }
+}
+
+/// The scrolling lines of a transcript, the newest at the bottom. A new line scrolls to it. While the reader is at the
+/// newest line the transcript keeps to it as that line grows (the bottom anchor); once the reader has scrolled back,
+/// nothing moves until a new line arrives.
+///
+/// "At the newest line" changes only on what the reader does, never on the lines growing: it becomes true when the
+/// lines' lower edge is at the transcript's (within 2 pt), and false only when the lines move towards the reader's
+/// edge while their lower edge is past it, which is a scroll back. A line growing moves the lower edge alone (or, as
+/// the anchor follows, moves the lines away from the reader's edge), so a frame in which the line has grown and the
+/// offset has not yet followed cannot turn the anchor off. The state lives as long as this scroll view.
+private struct TranscriptScroll<Row: View>: View {
+    let lines: [Line]
+    @ViewBuilder let row: (Line) -> Row
+    @State private var atNewest = true
+    /// The lines' upper edge in the transcript's coordinate space at the last change.
+    @State private var lastTop = CGFloat.infinity
+
+    var body: some View {
+        GeometryReader { geometry in
+            let room = geometry.size.height
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Tokens.space[4]) {
+                        ForEach(lines) { line in
+                            row(line).id(line.id)
+                        }
+                    }
+                    // Fewer lines than the room: they gather at the reader's edge.
+                    .frame(maxWidth: .infinity, minHeight: room, alignment: .bottom)
+                    .onGeometryChange(for: CGRect.self) { content in
+                        content.frame(in: .named(transcriptSpace))
+                    } action: { frame in
+                        if frame.maxY <= room + 2 {
+                            atNewest = true
+                        } else if frame.minY > lastTop + 0.25 {
+                            atNewest = false
+                        }
+                        lastTop = frame.minY
+                    }
+                }
+                .coordinateSpace(.named(transcriptSpace))
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(atNewest ? .bottom : nil)
+                // A new line brings the transcript back to the newest, as Android (keyed on the newest line's id).
+                .onChange(of: lines.last?.id) { _, newest in
+                    if let newest { proxy.scrollTo(newest, anchor: .bottom) }
+                }
+            }
+        }
     }
 }
 

@@ -242,6 +242,50 @@ struct ConversationScreenTests {
         #expect(abs(after.minY - oldest.minY) < 1, "the oldest line moved from \(oldest) to \(after)")
     }
 
+    /// A reader at the newest line keeps it wholly in view while it grows, partial by partial, by more than a line of
+    /// text on both halves.
+    @Test func atTheNewestLineTheGrowingLiveLineStaysWhollyAtTheOuterEdge() async throws {
+        var state = ConversationSamples.twelveState
+        let box = UiBox(ConversationSamples.ui(state, seam: .guest, strings: s))
+        let hosted = Hosted(BoxedConversation(box: box, strings: s))
+        defer { hosted.close() }
+        await hosted.settle()
+        let turkish = ["Burada", "ne kadar", "zamandır", "yaşıyorsunuz,", "ve işiniz", "tam olarak", "nerede?", "Merak ettim."]
+        let arabic = ["منذ", "متى", "تسكن", "هنا،", "وأين", "تعمل", "الآن بالضبط؟", "أسأل فقط."]
+        for step in 0..<turkish.count {
+            state.utterances[11].source += " " + turkish[step]
+            state.utterances[11].target += " " + arabic[step]
+            box.ui = ConversationSamples.ui(state, seam: .guest, strings: s)
+            // As partials come: faster than a full settle.
+            hosted.host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(40))
+        }
+        await hosted.settle()
+        try expectNewestAtTheOuterEdges(
+            hosted, mine: state.utterances[11].target, theirs: state.utterances[11].source)
+    }
+
+    /// A reader who had scrolled back, then an empty half, then many lines at once (a conversation continued from
+    /// history): the transcript opens at the newest line on both halves.
+    @Test func linesComingBackAfterAnEmptyHalfOpenAtTheNewest() async throws {
+        let box = UiBox(ConversationSamples.ui(ConversationSamples.twelveState, seam: .guest, strings: s))
+        let hosted = Hosted(BoxedConversation(box: box, strings: s))
+        defer { hosted.close() }
+        await hosted.settle()
+        for scroll in scrollViews(in: hosted.host.view) {
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top(of: scroll)), animated: false)
+        }
+        await hosted.settle()
+        box.ui = ConversationSamples.ui(ConversationState(connection: .online), seam: .idle, strings: s)
+        await hosted.settle()
+        #expect(scrollViews(in: hosted.host.view).isEmpty)
+        box.ui = ConversationSamples.ui(ConversationSamples.twelveState, seam: .guest, strings: s)
+        await hosted.settle()
+        try expectNewestAtTheOuterEdges(
+            hosted, mine: "يبدو أنك لست من هنا، أليس كذلك؟",
+            theirs: "Çekoslovakyalılaştıramadıklarımızdanmışsınız, değil mi?")
+    }
+
     private func scrollViews(in view: UIView) -> [UIScrollView] {
         view.subviews.flatMap { sub in (sub as? UIScrollView).map { [$0] } ?? scrollViews(in: sub) }
     }

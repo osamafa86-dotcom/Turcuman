@@ -323,17 +323,50 @@ jobs:
           sys.exit(0 if all(ok for _, ok in checks) else 1)
           PY
             # The debug-only UI-test launch code (App/Debug/, launch arguments --ui-test-...) must not reach a release
-            # build: no file of the archived app holds the arguments' text. The Debug build of the tests, which has
-            # them, shows that the search finds them where they are.
-            if find "$app" -type f -exec strings -a {} + | grep -F -e '--ui-test-' > "$RUNNER_TEMP/ui-test-strings.txt"; then
-              echo "FAIL no UI-test launch argument in the archived app; found:" >> "$report"
-              sort -u "$RUNNER_TEMP/ui-test-strings.txt" >> "$report"
-              status=1
-            else
-              echo "ok   no UI-test launch argument in the archived app" >> "$report"
-            fi
+            # build: no file of the archived app holds the arguments' text. The search fails closed: every file of the
+            # app is searched with `strings`, and a search that cannot run, an app with no files, or a Debug build of
+            # the tests (the control) in which the same search does not find both arguments fails the check.
             debug_app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Tercuman.app"
-            echo "(the Debug build of the tests holds: $(find "$debug_app" -type f -exec strings -a {} + 2>/dev/null | grep -F -e '--ui-test-' | sort -u | tr '\n' ' '))" >> "$report"
+            searched=1
+            for side in release debug; do
+              if [ "$side" = release ]; then dir="$app"; else dir="$debug_app"; fi
+              files="$RUNNER_TEMP/ui-test-files-$side.txt"
+              text="$RUNNER_TEMP/ui-test-strings-$side.txt"
+              : > "$text"
+              if ! find "$dir" -type f > "$files" 2>> "$report" || [ ! -s "$files" ]; then
+                echo "FAIL the $side app has no files to search ($dir)" >> "$report"
+                searched=0
+                continue
+              fi
+              while IFS= read -r file; do
+                if ! strings -a "$file" >> "$text"; then
+                  echo "FAIL strings could not read $file" >> "$report"
+                  searched=0
+                fi
+              done < "$files"
+              echo "searched $(wc -l < "$files" | tr -d ' ') files of the $side app" >> "$report"
+            done
+            if [ "$searched" -eq 1 ]; then
+              found=0
+              grep -F -e '--ui-test-' "$RUNNER_TEMP/ui-test-strings-release.txt" > "$RUNNER_TEMP/ui-test-found.txt" || found=$?
+              case "$found" in
+                0) echo "FAIL the archived app holds UI-test launch code: $(sort -u "$RUNNER_TEMP/ui-test-found.txt" | tr '\n' ' ')" >> "$report"
+                   status=1 ;;
+                1) echo "ok   no UI-test launch argument in the archived app" >> "$report" ;;
+                *) echo "FAIL the search of the archived app did not run (grep $found)" >> "$report"
+                   status=1 ;;
+              esac
+              for argument in --ui-test-conversation --ui-test-navigation; do
+                if grep -q -F -e "$argument" "$RUNNER_TEMP/ui-test-strings-debug.txt"; then
+                  echo "ok   control: the Debug build of the tests holds $argument" >> "$report"
+                else
+                  echo "FAIL control: the Debug build of the tests does not hold $argument" >> "$report"
+                  status=1
+                fi
+              done
+            else
+              status=1
+            fi
           fi
           if [ -f "$RUNNER_TEMP/archive.log" ]; then
             { echo "== the last 60 lines of the archive log"; tail -n 60 "$RUNNER_TEMP/archive.log"; } >> "$report"
