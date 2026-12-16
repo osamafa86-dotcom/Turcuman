@@ -119,3 +119,46 @@ enum TestDecode {
         }
     }
 }
+
+/// Virtual time for tests: `advance(by:)` runs the work that falls due, in time order (equal times in the
+/// order they were scheduled), synchronously, including work scheduled by work it runs. Nothing waits.
+@MainActor final class ManualScheduler: Scheduler {
+    private(set) var now: Duration = .zero
+    private var queue: [Entry] = []
+    private var scheduled = 0
+
+    private final class Entry: ScheduledWork {
+        let due: Duration
+        let order: Int
+        let work: @MainActor () -> Void
+        var cancelled = false
+
+        init(due: Duration, order: Int, work: @escaping @MainActor () -> Void) {
+            self.due = due
+            self.order = order
+            self.work = work
+        }
+
+        func cancel() { cancelled = true }
+    }
+
+    func after(_ delay: Duration, _ work: @escaping @MainActor () -> Void) -> any ScheduledWork {
+        let entry = Entry(due: now + max(delay, .zero), order: scheduled, work: work)
+        scheduled += 1
+        queue.append(entry)
+        return entry
+    }
+
+    /// Work scheduled and neither run nor cancelled.
+    var pending: Int { queue.filter { !$0.cancelled }.count }
+
+    func advance(by delay: Duration) {
+        let target = now + delay
+        while let next = queue.filter({ !$0.cancelled && $0.due <= target }).min(by: { ($0.due, $0.order) < ($1.due, $1.order) }) {
+            queue.removeAll { $0 === next }
+            now = next.due
+            next.work()
+        }
+        now = target
+    }
+}
