@@ -62,7 +62,7 @@ private func micStarted() -> (AudioEngineRules, UInt64) {
             _ = rules.built(withMic: true)
         }
         let last = rules.graph!.id
-        #expect(rules.trouble(.configurationChange(graph: last)) == .giveUp(notifyStopped: true))
+        #expect(rules.trouble(.configurationChange(graph: last)) == .giveUp(stopped: .now))
         #expect(!rules.mayDeliverFrame(from: last))
         #expect(!rules.mayDeliverFrame(from: id))
     }
@@ -88,26 +88,26 @@ private func micStarted() -> (AudioEngineRules, UInt64) {
         var (rules, id) = micStarted()
         #expect(rules.trouble(.configurationChange(graph: id)) == .rebuild(withMic: true))
         rules.removed() // the app tears the old engine down; the new one does not start
-        #expect(rules.rebuildFailed() == .giveUp(notifyStopped: true))
+        #expect(rules.rebuildFailed(after: .configurationChange(graph: id)) == .giveUp(stopped: .now))
         #expect(!rules.micStarted)
         // Nothing more about it: no second onStopped.
         #expect(rules.trouble(.configurationChange(graph: id)) == .ignore)
         #expect(rules.trouble(.foundStopped) == .ignore)
-        #expect(rules.rebuildFailed() == .giveUp(notifyStopped: false))
+        #expect(rules.rebuildFailed(after: .configurationChange(graph: id)) == .giveUp(stopped: .notDue))
     }
 
     @Test func onStoppedIsNeverDueAfterStop() {
         var (rules, id) = micStarted()
         _ = rules.stop(audioWaiting: false)
         #expect(rules.trouble(.configurationChange(graph: id)) == .rebuild(withMic: true)) // not yet torn down
-        #expect(rules.rebuildFailed() == .giveUp(notifyStopped: false))
+        #expect(rules.rebuildFailed(after: .configurationChange(graph: id)) == .giveUp(stopped: .notDue))
     }
 
     @Test func aSpeakerOnlyEngineThatCannotBeRebuiltGivesUpWithoutOnStopped() {
         var rules = AudioEngineRules()
         let id = rules.built(withMic: false)
         #expect(rules.trouble(.configurationChange(graph: id)) == .rebuild(withMic: false))
-        #expect(rules.rebuildFailed() == .giveUp(notifyStopped: false))
+        #expect(rules.rebuildFailed(after: .configurationChange(graph: id)) == .giveUp(stopped: .notDue))
     }
 
     // MARK: - Rebuilds without audio, and giving up
@@ -119,7 +119,7 @@ private func micStarted() -> (AudioEngineRules, UInt64) {
             #expect(rules.rebuildsWithoutAudio == n)
             _ = rules.built(withMic: true)
         }
-        #expect(rules.trouble(.configurationChange(graph: rules.graph!.id)) == .giveUp(notifyStopped: true))
+        #expect(rules.trouble(.configurationChange(graph: rules.graph!.id)) == .giveUp(stopped: .now))
         #expect(rules.graph == nil)
     }
 
@@ -231,5 +231,96 @@ private func micStarted() -> (AudioEngineRules, UInt64) {
         again.removed()
         #expect(again.start(engineRunning: false) == .build)
         #expect(again.turnAfterStop(audioWaiting: true) == false)
+    }
+
+    // MARK: - Fix round 2: no onStopped from inside a call the engine serves (ruling I45)
+
+    /// The engine found stopped inside `write`, and the rebuild failed: nothing is reported during the call, one
+    /// `onStopped` on the next turn.
+    @Test func foundStoppedInWriteReportsTheStoppedMicrophoneOnTheNextTurnOnly() {
+        var (rules, _) = micStarted()
+        #expect(rules.trouble(.foundStopped) == .rebuild(withMic: true))
+        rules.removed()
+        #expect(rules.rebuildFailed(after: .foundStopped) == .giveUp(stopped: .nextTurn))
+        #expect(!rules.micStarted) // no frame from here on
+        #expect(rules.turnAfterFailure() == true)
+        #expect(rules.turnAfterFailure() == false) // once
+    }
+
+    /// Found stopped beyond the limit gives up without a rebuild; the report still waits for the next turn.
+    @Test func foundStoppedInOpenBeyondTheLimitAlsoReportsOnTheNextTurn() {
+        var (rules, _) = micStarted()
+        for _ in 0..<AudioEngineRules.maxRebuildsWithoutAudio {
+            #expect(rules.trouble(.foundStopped) == .rebuild(withMic: true))
+            _ = rules.built(withMic: true)
+        }
+        #expect(rules.trouble(.foundStopped) == .giveUp(stopped: .nextTurn))
+        #expect(rules.turnAfterFailure() == true)
+    }
+
+    @Test func aStartBeforeTheNextTurnDropsTheWaitingReport() {
+        var (rules, _) = micStarted()
+        _ = rules.trouble(.foundStopped)
+        rules.removed()
+        #expect(rules.rebuildFailed(after: .foundStopped) == .giveUp(stopped: .nextTurn))
+        #expect(rules.start(engineRunning: false) == .build) // the microphone runs again
+        _ = rules.built(withMic: true)
+        rules.micRunning()
+        #expect(rules.turnAfterFailure() == false)
+        #expect(rules.micStarted)
+    }
+
+    @Test func twoFailuresInOneTurnGiveOneReport() {
+        var (rules, _) = micStarted()
+        _ = rules.trouble(.foundStopped)
+        rules.removed()
+        #expect(rules.rebuildFailed(after: .foundStopped) == .giveUp(stopped: .nextTurn))
+        // A speaker-only engine for new audio in the same turn, found stopped and not rebuilt.
+        _ = rules.built(withMic: false)
+        _ = rules.trouble(.foundStopped)
+        rules.removed()
+        #expect(rules.rebuildFailed(after: .foundStopped) == .giveUp(stopped: .notDue))
+        #expect(rules.turnAfterFailure() == true)
+        #expect(rules.turnAfterFailure() == false)
+    }
+
+    @Test func aConfigurationChangeOnItsOwnTurnReportsAtOnce() {
+        var (rules, id) = micStarted()
+        _ = rules.trouble(.configurationChange(graph: id))
+        rules.removed()
+        #expect(rules.rebuildFailed(after: .configurationChange(graph: id)) == .giveUp(stopped: .now))
+        #expect(rules.turnAfterFailure() == false)
+    }
+
+    @Test func aSpeakerOnlyEngineFoundStoppedReportsNothing() {
+        var rules = AudioEngineRules()
+        _ = rules.built(withMic: false)
+        _ = rules.trouble(.foundStopped)
+        rules.removed()
+        #expect(rules.rebuildFailed(after: .foundStopped) == .giveUp(stopped: .notDue))
+        #expect(rules.turnAfterFailure() == false)
+    }
+
+    // MARK: - Fix round 2: the rebuild count of an engine built for a new purpose
+
+    @Test func aSpeakerOnlyEngineBuiltForNewAudioStartsTheCountAgain() {
+        var rules = AudioEngineRules()
+        _ = rules.built(withMic: false)
+        for _ in 0..<AudioEngineRules.maxRebuildsWithoutAudio {
+            #expect(rules.trouble(.foundStopped) == .rebuild(withMic: false))
+            _ = rules.built(withMic: false) // the rebuild: the count goes on
+        }
+        #expect(rules.rebuildsWithoutAudio == AudioEngineRules.maxRebuildsWithoutAudio)
+        rules.removed() // released after the replay
+        _ = rules.built(withMic: false) // new audio: a fresh engine
+        #expect(rules.rebuildsWithoutAudio == 0)
+        #expect(rules.trouble(.configurationChange(graph: rules.graph!.id)) == .rebuild(withMic: false))
+    }
+
+    @Test func aRebuildAskedForByStartKeepsTheCount() {
+        var (rules, _) = micStarted()
+        #expect(rules.start(engineRunning: false) == .rebuild)
+        _ = rules.built(withMic: true)
+        #expect(rules.rebuildsWithoutAudio == 1)
     }
 }

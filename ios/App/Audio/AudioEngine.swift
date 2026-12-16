@@ -24,9 +24,11 @@ import TercumanCore
 /// - The engine stopping by itself while it is meant to run (ruling I42): a configuration change, or the engine found
 ///   not running at one of this class's own entry points (`start` while started, `open`, `write`). Either rebuilds the
 ///   engine and starts it again (ruling I31). When that fails, or when it keeps happening with no audio in between
-///   (`AudioEngineRules.maxRebuildsWithoutAudio`), the engine tears itself down: a started microphone calls
-///   `onStopped` (from `open`, `write` or a configuration change; `start` answers false instead), and an open sink
-///   stops being able to play. No timer watches the engine, and none is needed: the other known causes of a stop, an
+///   (`AudioEngineRules.maxRebuildsWithoutAudio`), the engine tears itself down: an open sink stops being able to
+///   play (`canPlay` false at once), and a started microphone calls `onStopped`: at once after a configuration
+///   change; on the next main-actor turn when found inside `open` or `write` (ruling I45: the handler stops the
+///   player, which must not happen inside the player's own call), unless a `start` came in between; `start` answers
+///   false instead. No timer watches the engine, and none is needed: the other known causes of a stop, an
 ///   interruption and a media-services reset, reach the conversation through the audio route, which stops the
 ///   microphone itself; and the system stops running audio objects when a session is deactivated under them, which
 ///   happens only after the conversation has stopped them.
@@ -316,18 +318,31 @@ import TercumanCore
             return
         case let .rebuild(withMic):
             if install(withMic: withMic) { return }
-            if case let .giveUp(notify) = rules.rebuildFailed() { giveUp(notifyStopped: notify) }
-        case let .giveUp(notify):
-            giveUp(notifyStopped: notify)
+            if case let .giveUp(stopped) = rules.rebuildFailed(after: trouble) { giveUp(stopped) }
+        case let .giveUp(stopped):
+            giveUp(stopped)
         }
     }
 
-    private func giveUp(notifyStopped: Bool) {
+    /// Lets go of the engine and of the sink's audio now; reports the stopped microphone when the rules say: at once
+    /// for a configuration change (its own turn), on the next turn for an engine found stopped inside `open` or
+    /// `write`, so that `onStopped` (whose handler stops the player) never runs inside a call this engine serves.
+    private func giveUp(_ stopped: AudioEngineRules.StoppedReport) {
         removeGraph()
         failPlayback()
-        guard notifyStopped else { return }
-        onFrame = nil
-        onStopped?()
+        if stopped != .notDue { onFrame = nil }
+        switch stopped {
+        case .notDue:
+            return
+        case .now:
+            onStopped?()
+        case .nextTurn:
+            Self.onMain { [weak self] in self?.turnAfterFailure() }
+        }
+    }
+
+    private func turnAfterFailure() {
+        if rules.turnAfterFailure() { onStopped?() }
     }
 
     // MARK: - Reports from the audio threads, on the main actor

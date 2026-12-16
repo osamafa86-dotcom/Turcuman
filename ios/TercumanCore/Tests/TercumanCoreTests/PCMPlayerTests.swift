@@ -533,4 +533,44 @@ private let ended = PlaybackEvent.ended
         rig.playTo(1)
         #expect(rig.events == [started("u1"), ended("u1")])
     }
+
+    // MARK: fix round 2 (ruling I45): a sink that calls back into the player during `write`
+
+    /// The re-review's probe: the engine gave up inside `write` and its `onStopped` made the conversation call
+    /// `stopAll()` there. The written-frame count must not come back stale, or the next id never ends.
+    @Test func aStopAllFromInsideWriteLeavesNoStaleCountAndTheNextIdIsReported() {
+        let rig = Rig()
+        rig.player.handle(.start(id: "u1", sampleRate: 24_000))
+        rig.sink.duringNextWrite = { [unowned rig] in
+            rig.sink.canPlay = false // the sink failed for good, as the engine's failPlayback does
+            rig.player.stopAll()
+        }
+        rig.player.handle(.chunk(id: "u1", pcm: Data(count: 960)))
+        rig.player.handle(.end(id: "u1"))
+        #expect(rig.player.heldBytes == 0)
+        #expect(!rig.player.watching)
+
+        rig.utterance("u2", 4800)
+        rig.playTo(2400) // everything of u2 has played
+        #expect(rig.events == [started("u2"), ended("u2")])
+    }
+
+    /// The same from inside the rewrite of `stop(id)`: nothing more is written after the `stopAll`, and the next id is
+    /// measured from zero.
+    @Test func aStopAllFromInsideTheRewriteOfAStopWritesNothingMoreAndTheNextIdIsReported() {
+        let rig = Rig()
+        rig.utterance("u1", 960)
+        rig.utterance("u2", 960, 960)
+        rig.playTo(240)
+        #expect(rig.events == [started("u1")])
+        rig.sink.duringNextWrite = { [unowned rig] in rig.player.stopAll() }
+        rig.player.handle(.stop(id: "u1"))
+        #expect(rig.sink.calls.suffix(3) == ["flush", "write 960", "release"]) // u2's second chunk is not written
+        #expect(rig.player.heldBytes == 0)
+        #expect(rig.events == [started("u1"), ended("u1")])
+
+        rig.utterance("u3", 960)
+        rig.playTo(480)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u3"), ended("u3")])
+    }
 }

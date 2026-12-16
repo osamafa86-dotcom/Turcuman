@@ -14,6 +14,10 @@ import Foundation
     /// Opens (again, if open) for `sampleRate`; see `canPlay` for whether it worked.
     func open(sampleRate: Int)
     /// Queues `pcm` after everything written before it. The player only ever writes whole frames (an even count).
+    ///
+    /// Neither `open` nor `write` calls back into the player, directly or through anything that does (such as
+    /// `Mic.onStopped`, whose handler stops the player): a failure found during the call is reported on a later
+    /// main-actor turn. (The player still keeps its counts right if a sink does.)
     func write(_ pcm: Data)
     /// Frames of written audio that the speaker has presented since `open` or the last `flush`. Only written audio
     /// counts: the position does not advance while nothing written is waiting (an underrun, or between ids), and it
@@ -83,6 +87,8 @@ import Foundation
     /// Frames the sink's position has counted beyond what was written (silence) since it was opened or flushed.
     private var skew: Int64 = 0
     private var openRate: Int?
+    /// Changed whenever the player lets go of everything it holds (`silence`, `abandon`).
+    private var epoch = 0
     private var watch: (any ScheduledWork)?
 
     private var pending: [PlaybackEvent] = []
@@ -122,6 +128,7 @@ import Foundation
     }
 
     private func silence() {
+        epoch &+= 1
         cancelWatch()
         if let playing = queue.first(where: { $0.started }) { pending.append(.ended(playing.id)) }
         queue.removeAll()
@@ -163,10 +170,12 @@ import Foundation
         }
         guard !bytes.isEmpty else { return }
         _ = position() // audio written now is measured from the position now
-        sink.write(bytes)
+        // Counted before the write, so that a sink calling back into the player from `write` (against its contract)
+        // cannot leave a count that a `stopAll` made inside the call has already reset.
         segment.chunks.append(bytes)
         segment.bytes += bytes.count
         written += Int64(bytes.count / Self.bytesPerFrame)
+        sink.write(bytes)
     }
 
     private func finish(_ segment: Segment) {
@@ -184,10 +193,13 @@ import Foundation
         let played = position()
         queue.remove(at: index)
         if segment.bytes == 0 { return }
-        // Its frames are in the sink: flush, and write again what had not been presented of the others.
+        // Its frames are in the sink: flush, and write again what had not been presented of the others. Everything
+        // is counted before the first write; a `stopAll` made from inside a write (against the sink's contract) ends
+        // the rewrite.
         sink.flush()
         written = 0
         skew = 0
+        var rewrites: [Data] = []
         for other in queue {
             let skipFrames = min(max(played - other.start, 0), other.frames)
             other.start = written - skipFrames
@@ -197,11 +209,15 @@ import Foundation
                     skipBytes -= chunk.count
                     continue
                 }
-                let rest = skipBytes == 0 ? chunk : Data(chunk[(chunk.startIndex + skipBytes)...])
+                rewrites.append(skipBytes == 0 ? chunk : Data(chunk[(chunk.startIndex + skipBytes)...]))
                 skipBytes = 0
-                sink.write(rest)
             }
             written += other.frames - skipFrames
+        }
+        let epoch = self.epoch
+        for data in rewrites {
+            guard self.epoch == epoch else { return }
+            sink.write(data)
         }
     }
 
@@ -225,6 +241,7 @@ import Foundation
 
     /// The sink failed for good: drop everything, report nothing more, stop watching.
     private func abandon() {
+        epoch &+= 1
         cancelWatch()
         queue.removeAll()
         receiving = nil

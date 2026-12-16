@@ -14,8 +14,12 @@ import Foundation
 /// - Trouble is a configuration change of the current engine, or the current engine found stopped at one of the
 ///   app's entry points (ruling I42). Either rebuilds the same engine and starts it again, until
 ///   `maxRebuildsWithoutAudio` rebuilds have come with no frame captured and no audio played in between; the next
-///   gives up. Giving up, or a rebuild that fails, lets go of the engine; `onStopped` is due only if the microphone
-///   was started, once, and never after `stop`.
+///   gives up. The count starts again for an engine built for a new purpose (a `start` from stopped, a speaker-only
+///   engine for new audio), not for a rebuild. Giving up, or a rebuild that fails, lets go of the engine;
+///   `onStopped` is due only if the microphone was started, once, and never after `stop`.
+/// - `onStopped` is never called from inside a call the engine is serving (ruling I45): for a configuration change,
+///   which arrives on its own main-actor turn, it is due at once; for an engine found stopped inside `open` or
+///   `write`, it is due on the next main-actor turn (`turnAfterFailure`), and dropped if a `start` came in between.
 /// - `stop` with written audio still waiting does not build a speaker-only engine at once: one main-actor turn later
 ///   (`turnAfterStop`) it is built only if audio is still waiting and nothing else has built an engine meanwhile. The
 ///   conversation calls `stopAll` in the same turn as `stop`, so a pause normally builds nothing.
@@ -65,8 +69,18 @@ public struct AudioEngineRules: Equatable, Sendable {
         case ignore
         /// Build the same kind of engine again; then, if that fails, `rebuildFailed`.
         case rebuild(withMic: Bool)
-        /// Let go of the engine, stop playback for good, and call `onStopped` if `notifyStopped`.
-        case giveUp(notifyStopped: Bool)
+        /// Let go of the engine, stop playback for good, and report the microphone stopped as `stopped` says.
+        case giveUp(stopped: StoppedReport)
+    }
+
+    /// When `onStopped` is due after giving up.
+    public enum StoppedReport: Equatable, Sendable {
+        /// Not at all: the microphone was not started.
+        case notDue
+        /// Now: the trouble came on its own main-actor turn.
+        case now
+        /// On the next main-actor turn: call `turnAfterFailure` then.
+        case nextTurn
     }
 
     public static let maxRebuildsWithoutAudio = 3
@@ -78,14 +92,21 @@ public struct AudioEngineRules: Equatable, Sendable {
     public private(set) var rebuildsWithoutAudio = 0
     /// Between a `stop` that left audio waiting and the `turnAfterStop` after it.
     public private(set) var waitingAfterStop = false
+    /// An `onStopped` is waiting for the next main-actor turn.
+    public private(set) var stoppedReportDue = false
     private var nextID: UInt64 = 0
+    /// Between a `.rebuild` answer and the engine built for it.
+    private var rebuilding = false
 
     public init() {}
 
     // MARK: - Engines
 
-    /// An engine is being built, replacing any: its number. If it does not start, `removed` follows.
+    /// An engine is being built, replacing any: its number. If it does not start, `removed` follows. Unless it is the
+    /// rebuild that `trouble` or `start` asked for, it is built for a new purpose and the rebuild count starts again.
     public mutating func built(withMic: Bool) -> UInt64 {
+        if !rebuilding { rebuildsWithoutAudio = 0 }
+        rebuilding = false
         let id = nextID
         nextID &+= 1
         graph = Graph(id: id, withMic: withMic)
@@ -103,6 +124,7 @@ public struct AudioEngineRules: Equatable, Sendable {
         guard micStarted else {
             rebuildsWithoutAudio = 0
             waitingAfterStop = false
+            stoppedReportDue = false // the microphone runs again: an `onStopped` still waiting is dropped
             return .build
         }
         if engineRunning && graph?.withMic == true { return .replaceHandler }
@@ -112,6 +134,7 @@ public struct AudioEngineRules: Equatable, Sendable {
             graph = nil
             return .refuse
         }
+        rebuilding = true
         return .rebuild
     }
 
@@ -124,6 +147,7 @@ public struct AudioEngineRules: Equatable, Sendable {
     public mutating func startFailed() {
         micStarted = false
         graph = nil
+        rebuilding = false
     }
 
     public mutating func stop(audioWaiting: Bool) -> Stop {
@@ -164,19 +188,33 @@ public struct AudioEngineRules: Equatable, Sendable {
         guard let graph else { return .ignore }
         if case let .configurationChange(id) = trouble, id != graph.id { return .ignore }
         rebuildsWithoutAudio += 1
-        guard rebuildsWithoutAudio <= Self.maxRebuildsWithoutAudio else { return giveUp() }
+        guard rebuildsWithoutAudio <= Self.maxRebuildsWithoutAudio else { return giveUp(after: trouble) }
+        rebuilding = true
         return .rebuild(withMic: graph.withMic)
     }
 
-    /// The rebuild `trouble` asked for did not start.
-    public mutating func rebuildFailed() -> Response {
-        giveUp()
+    /// The rebuild `trouble` asked for after `trouble` did not start.
+    public mutating func rebuildFailed(after trouble: Trouble) -> Response {
+        giveUp(after: trouble)
     }
 
-    private mutating func giveUp() -> Response {
-        let notify = micStarted
+    /// The next main-actor turn after a `.giveUp(stopped: .nextTurn)`: whether to call `onStopped` now. Once; no if a
+    /// `start` came in between.
+    public mutating func turnAfterFailure() -> Bool {
+        defer { stoppedReportDue = false }
+        return stoppedReportDue
+    }
+
+    private mutating func giveUp(after trouble: Trouble) -> Response {
+        let wasStarted = micStarted
         micStarted = false
         graph = nil
-        return .giveUp(notifyStopped: notify)
+        rebuilding = false
+        guard wasStarted else { return .giveUp(stopped: .notDue) }
+        if case .foundStopped = trouble {
+            stoppedReportDue = true
+            return .giveUp(stopped: .nextTurn)
+        }
+        return .giveUp(stopped: .now)
     }
 }

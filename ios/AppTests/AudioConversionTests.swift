@@ -68,24 +68,22 @@ struct AudioConversionTests {
         #expect(total == 48_000)
     }
 
-    /// At a player format below the sink's rate (16 kHz, as on a Bluetooth HFP route), the engine's 20 ms slices of
-    /// a 1 000-frame chunk (480 + 480 + 40) and a 1-frame tail all convert: none fails, a slice of less than one output
-    /// frame gives an empty buffer rather than nil (the engine then counts it with the slice before it), and together
-    /// they give the whole chunk's share of output.
-    @Test func slicesAtA16kHzOutputAllConvertAndATinyTailGivesAnEmptyBufferNotAFailure() throws {
+    /// At a player format below the sink's rate (16 kHz, as on a Bluetooth HFP route), 3 input frames give 2 output
+    /// frames. After 480 + 480 frames (exactly 640 out) a 1-frame slice is two thirds of an output frame: an empty
+    /// buffer, not nil (the engine then counts it with the slice before it). The next 1-frame
+    /// slice completes the frame: exactly 1. A 40-frame slice after them gives its share, 27 (962 + 40 = 1 002 frames
+    /// in, 668 out).
+    @Test func aSliceOfLessThanOneOutputFrameAt16kHzGivesAnEmptyBufferNotAFailure() throws {
         let output = try #require(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
         let converter = try #require(PCMConvert.playbackConverter(sampleRate: 24_000, to: output))
         var lengths: [AVAudioFrameCount] = []
-        for frames in [480, 480, 40, 1] {
+        for frames in [480, 480, 1, 1, 40] {
             let slice = Data(repeating: 0x10, count: frames * 2)
             let buffer = try #require(PCMConvert.bufferFromInt16Mono24k(slice, to: output, using: converter))
             #expect(buffer.format == output)
             lengths.append(buffer.frameLength)
         }
-        #expect(lengths[0] == 320 && lengths[1] == 320, "\(lengths)")
-        #expect(lengths[3] <= 1, "\(lengths)") // a third or two thirds of a frame: at most one, often none
-        let total = lengths.reduce(0, +)
-        #expect((666...668).contains(total), "\(lengths): 1 001 frames at 24 kHz are 667.3 at 16 kHz")
+        #expect(lengths == [320, 320, 0, 1, 27])
     }
 
     @Test func playbackRefusesAFormatThatIsNotTheConvertersAndEmptyData() throws {
