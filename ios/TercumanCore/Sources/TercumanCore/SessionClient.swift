@@ -9,6 +9,13 @@ public enum TransportEvent: Equatable, Sendable {
 }
 
 /// One WebSocket to the engine. All calls and all events are on the main actor, events in the order they happened.
+///
+/// A transport may report an event from inside any of its methods (`open`, `send` or `close`), for example a
+/// failure noticed while sending: the client is made for that. It treats a failure reported from inside `send` as
+/// the end of that connection, and it stops listening to a transport before it sends its last frame (`bye`) and
+/// before it calls `close()`, so whatever that transport reports from then on is ignored. A transport must not
+/// call the client's methods itself. After `close()` it sends no frame; it may still report its own close or
+/// failure, which the client ignores.
 @MainActor public protocol Transport: AnyObject {
     func open(onEvent: @escaping @MainActor (TransportEvent) -> Void)
     /// True when the text was accepted for sending.
@@ -78,8 +85,19 @@ public enum AudioEvent: Equatable, Sendable {
 /// Android client's `SessionClient`.
 ///
 /// Synchronous and on the main actor: it is driven by calls and transport events and reports by callbacks.
-/// Callbacks run once the call or event that caused them has been handled in full, `onState` and `onEnded`
-/// first (each only when its value differs from the one last reported), then `onAudio` in order.
+///
+/// What an observer may rely on:
+/// - Callbacks run only once the call or event that caused them has been handled in full, so `state` and `ended`
+///   read from inside a callback are already final for it (the screen is archived when `onEnded` is told the
+///   connection ended; `ended` is set when `onState` is told `offline`).
+/// - Then, in this order: `onState`, if `state` differs from the value last reported; `onEnded`, if `ended`
+///   differs from the value last reported; `onAudio` for each audio event not yet reported, in the order the
+///   events happened. Each value and each audio event is reported once.
+/// - A callback may call back into the client (`start`, `stop`, `send`, `setVisible`, `sendAudio`). What that
+///   call changes is reported at once, from inside the call, before the outer callback returns; the remaining
+///   outer callbacks then run with arguments that may already be superseded. So the argument of a callback is
+///   the value at the time it was reported; after calling back in, read `state` and `ended`, which are always
+///   current, rather than keep the argument.
 @MainActor public final class SessionClient {
     public private(set) var state: ConversationState
     /// Not nil while the connection has ended and is not retried; `start()` begins a new session.
@@ -164,8 +182,10 @@ public enum AudioEvent: Equatable, Sendable {
                 state.connection = .offline
                 return
             }
-            if isOnline { t.send(text: Wire.encodeClient(.bye)) }
+            let sayBye = isOnline
+            // Abandon the transport first: an event it reports from inside `send` or `close` is then ignored.
             endConnection(.offline)
+            if sayBye { t.send(text: Wire.encodeClient(.bye)) }
             t.close()
         }
     }
@@ -277,6 +297,8 @@ public enum AudioEvent: Equatable, Sendable {
                 guard let self else { return }
                 self.handling {
                     self.retry = nil
+                    // Only a started, visible client that is waiting for its next connection reconnects.
+                    guard self.started, self.ended == nil, self.visible, self.transport == nil else { return }
                     self.connect()
                 }
             }

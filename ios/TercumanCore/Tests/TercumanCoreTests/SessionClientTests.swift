@@ -38,6 +38,10 @@ private func ms(_ n: Int64) -> Duration { .milliseconds(n) }
     var closed = false
     /// What `send` answers: false models a socket that no longer takes frames.
     var accepts = true
+    /// Runs inside `send(text:)` after the text is taken, as an adapter that reports from inside the call would.
+    var duringSend: ((String) -> Void)?
+    /// Runs inside `close()`.
+    var duringClose: (() -> Void)?
 
     init(createdAt: Duration, autoOpen: Bool) {
         self.createdAt = createdAt
@@ -52,6 +56,7 @@ private func ms(_ n: Int64) -> Duration { .milliseconds(n) }
     func send(text: String) -> Bool {
         guard accepts else { return false }
         texts.append(text)
+        duringSend?(text)
         return true
     }
 
@@ -61,7 +66,10 @@ private func ms(_ n: Int64) -> Duration { .milliseconds(n) }
         return true
     }
 
-    func close() { closed = true }
+    func close() {
+        closed = true
+        duringClose?()
+    }
 
     func emit(_ event: TransportEvent) { onEvent?(event) }
 
@@ -214,6 +222,18 @@ private func ms(_ n: Int64) -> Duration { .milliseconds(n) }
         rig.close(1006); rig.expectRetryAfter(ms(1000))
         rig.serve(ready)
         rig.scheduler.advance(by: ms(9999))
+        rig.close(1006)
+        rig.expectRetryAfter(ms(2000))
+    }
+
+    @Test func theOnlineTimerOfAConnectionThatDroppedDoesNotResetTheBackOffLater() {
+        let rig = Rig()
+        rig.start()
+        rig.close(1006); rig.expectRetryAfter(ms(500))
+        rig.serve(ready) // online at 0.5 s: the back-off would restart at 10.5 s
+        rig.scheduler.advance(by: .seconds(5))
+        rig.close(1006); rig.expectRetryAfter(ms(1000)) // dropped sooner than 10 s
+        rig.scheduler.advance(by: .seconds(5)) // past 10.5 s, no ready on this connection
         rig.close(1006)
         rig.expectRetryAfter(ms(2000))
     }
@@ -659,6 +679,105 @@ private func ms(_ n: Int64) -> Duration { .milliseconds(n) }
         rig.open(); rig.serve(ready); #expect(rig.client.ended == nil)
         rig.close(1006); #expect(rig.client.ended == nil)
         #expect(rig.endings.isEmpty, "onEnded is not called when nothing changed")
+    }
+
+    @Test func aFailureReportedFromInsideSendingByeDoesNotReconnectAStoppedClient() {
+        let rig = Rig()
+        rig.online()
+        rig.serve(final("u1", "a"))
+        let t = rig.last
+        t.duringSend = { [unowned t] text in
+            if text == byeText { t.emit(.failed(httpStatus: nil)) }
+        }
+        rig.audio.removeAll()
+        rig.client.stop()
+        #expect(t.texts.last == byeText)
+        #expect(t.closed)
+        #expect(rig.scheduler.pending == 0, "nothing is scheduled after stop")
+        #expect(rig.audio == [.stop(id: nil)])
+        #expect(rig.connection == .offline)
+        #expect(rig.client.ended == nil)
+        #expect(rig.ids == ["1/u1"])
+        rig.expectNoRetry()
+        #expect(rig.transports.count == 1)
+    }
+
+    @Test func aCloseReportedFromInsideCloseDoesNotReconnectAStoppedClient() {
+        let rig = Rig()
+        rig.online()
+        let t = rig.last
+        t.duringClose = { [unowned t] in t.emit(.closed(code: 1006)) }
+        rig.audio.removeAll()
+        rig.client.stop()
+        #expect(t.closed)
+        #expect(rig.scheduler.pending == 0, "nothing is scheduled after stop")
+        #expect(rig.audio == [.stop(id: nil)])
+        #expect(rig.connection == .offline)
+        rig.expectNoRetry()
+        #expect(rig.transports.count == 1)
+    }
+
+    // MARK: callbacks that call back into the client
+
+    @Test func onEndedThatStartsAgainOnALimitEnd() {
+        let rig = Rig()
+        let client = rig.client!
+        client.onEnded = { [unowned rig] ended in
+            rig.endings.append(ended)
+            if ended == .limit { client.start() }
+        }
+        rig.online()
+        rig.serve(final("u1", "a"))
+        rig.close(4429)
+        #expect(rig.transports.count == 2)
+        #expect(rig.last.hellos == 1)
+        #expect(client.ended == nil)
+        #expect(rig.connection == .connecting)
+        #expect(rig.ids == ["1/u1"])
+        #expect(rig.endings == [.limit, nil])
+        #expect(rig.states.map(\.connection) == [.online, .online, .offline, .connecting])
+        #expect(rig.states.last == client.state)
+        #expect(rig.audio == [.stop(id: nil)])
+        rig.serve(ready)
+        #expect(rig.connection == .online)
+    }
+
+    @Test func onStateThatPausesTheMomentTheStateBecomesOnline() {
+        let rig = Rig()
+        let client = rig.client!
+        var wasOnline = false
+        client.onState = { [unowned rig] state in
+            rig.states.append(state)
+            let online = state.connection == .online
+            if online && !wasOnline { client.send(.pause) }
+            wasOnline = online
+        }
+        rig.online()
+        rig.serve(final("u1", "a"))
+        #expect(rig.last.texts == [helloText, Wire.encodeClient(.pause)])
+        #expect(rig.audio == [.stop(id: nil)])
+        #expect(rig.states.map(\.connection) == [.online, .online])
+    }
+
+    @Test func onAudioThatStopsOnAStopEvent() {
+        let rig = Rig()
+        let client = rig.client!
+        client.onAudio = { [unowned rig] event in
+            rig.audio.append(event)
+            if case .stop = event { client.stop() }
+        }
+        rig.online()
+        rig.serve(final("u1", "a"), final("u2", "b"), audioStart("u2"))
+        let t = rig.last
+        rig.serve(#"{"type":"revised","id":"u2","text":"c","flags":[]}"#)
+        #expect(t.texts.filter { $0 == byeText }.count == 1)
+        #expect(t.closed)
+        #expect(rig.audio == [.start(id: "u2", sampleRate: 24000), .stop(id: "u2"), .stop(id: nil)])
+        #expect(rig.connection == .offline)
+        #expect(rig.ids == ["1/u1", "1/u2"])
+        #expect(rig.scheduler.pending == 0)
+        rig.expectNoRetry()
+        #expect(rig.transports.count == 1)
     }
 
     // MARK: visible and hidden
