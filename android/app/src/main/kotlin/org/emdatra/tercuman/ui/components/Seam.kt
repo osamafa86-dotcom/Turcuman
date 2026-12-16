@@ -44,20 +44,28 @@ internal val RIGHT_BARS = listOf(16, 6, 20, 11, 7, 8, 5, 9, 6, 18, 22, 9, 13, 15
 
 /**
  * The 112 dp band between the two halves, and the main control: a tap anywhere on it calls [onTap] in every
- * state (pause, resume, or a new session after the connection ended — the caller decides). It draws no
+ * state (pause, resume, or a new session after the connection ended — the caller decides). Without [onTap] it is
+ * a picture (Welcome): it takes no taps and is no control for a screen reader. It draws no
  * background: the caller lays it over the line between the guest half (above) and the owner half (below).
  * The colours are fixed, as in Figma: bars in Porcelain; the button's upper half (the guest's side) Ink with the
  * guest's circle, its lower half (the owner's side) Porcelain with the owner's diamond.
  */
 @Composable
-fun Seam(state: SeamState, onTap: () -> Unit, modifier: Modifier = Modifier, contentDescription: String? = null) {
+fun Seam(state: SeamState, onTap: (() -> Unit)?, modifier: Modifier = Modifier, contentDescription: String? = null) {
     val bars = Tokens.porcelain
     Box(
         modifier
             .fillMaxWidth()
             .height(112.dp)
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap)
-            .semantics { if (contentDescription != null) this.contentDescription = contentDescription },
+            .then(
+                if (onTap == null) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap)
+                        .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {

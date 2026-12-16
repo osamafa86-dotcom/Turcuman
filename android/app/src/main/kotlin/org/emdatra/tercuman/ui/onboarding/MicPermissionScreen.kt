@@ -32,11 +32,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +48,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.Who
@@ -77,46 +80,64 @@ private val CONTROLS_TOP = 6.dp // as the handheld controls row
 fun hasMicPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
+/** Where the latest permission request is: none open, open with no dialog seen yet, or a dialog was shown. */
+private enum class Asking { No, Waiting, Dialog }
+
 /**
- * The microphone screen with its behaviour (spec §5, ruling A61), in either place: route `mic` (with [onLater])
- * or in the conversation's place (with [onOpenHistory] and [onOpenSettings], without [onLater]).
+ * The microphone screen with its behaviour (spec §5, rulings A61 and A63), in either place: route `mic` (with
+ * [onLater]) or in the conversation's place (with [onOpenHistory] and [onOpenSettings], without [onLater]).
  *
  * The permission is checked whenever the screen starts (`ON_START`, so also on return from the system settings)
- * and after each answer; once it is granted, [onGranted] is called. The main button requests `RECORD_AUDIO`.
- * After a request came back denied ([denials] counts them; the caller keeps the count for both places and adds
- * one in [onDenied]), when Android would no longer show its dialog (`shouldShowRequestPermissionRationale` is
- * false) the button reads `mic.openSettings` and opens this app's page in the system settings instead. Each
- * denial changes [denials], so the question is asked again after each one.
+ * and after each answer; once it is granted, [onGranted] is called. Every tap on the main button asks for
+ * `RECORD_AUDIO`. A denial for which the system showed no dialog — it will no longer ask — opens this app's page
+ * in the system settings at once and turns the label into `mic.openSettings`; a denial through the dialog
+ * (refused or dismissed) turns it back into `mic.allow`. The system's dialog is an activity over this one, so
+ * "a dialog was shown" is read as "this activity was paused between the request and its answer". This state
+ * lives with the screen (and across a configuration change); nothing of it is kept between launches.
  */
 @Composable
 fun MicPermission(
-    denials: Int,
-    onDenied: () -> Unit,
     onGranted: () -> Unit,
     onLater: (() -> Unit)?,
     onOpenHistory: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
+    val activityLifecycle = (LocalActivity.current as? LifecycleOwner)?.lifecycle
     val granted by rememberUpdatedState(onGranted)
     var allowed by remember { mutableStateOf(hasMicPermission(context)) }
+    var asking by rememberSaveable { mutableStateOf(Asking.No) }
+    var openSettings by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { allowed = hasMicPermission(context) }
     LaunchedEffect(allowed) { if (allowed) granted() }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) allowed = true else onDenied()
+    if (activityLifecycle != null) {
+        DisposableEffect(activityLifecycle) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_PAUSE && asking == Asking.Waiting) asking = Asking.Dialog
+            }
+            activityLifecycle.addObserver(observer)
+            onDispose { activityLifecycle.removeObserver(observer) }
+        }
     }
-    val openSettings = denials > 0 && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, RECORD_AUDIO)
-    MicPermissionScreen(
-        openSettings = openSettings,
-        onAllow = {
-            if (openSettings) {
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val dialog = asking == Asking.Dialog
+        asking = Asking.No
+        when {
+            ok -> allowed = true
+            dialog -> openSettings = false
+            else -> {
+                openSettings = true
                 context.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                 )
-            } else {
-                request.launch(RECORD_AUDIO)
             }
+        }
+    }
+    MicPermissionScreen(
+        openSettings = openSettings,
+        onAllow = {
+            asking = Asking.Waiting
+            request.launch(RECORD_AUDIO)
         },
         onLater = onLater,
         onOpenHistory = onOpenHistory,

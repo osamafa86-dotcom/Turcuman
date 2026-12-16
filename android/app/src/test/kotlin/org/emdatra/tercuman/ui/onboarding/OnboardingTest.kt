@@ -7,13 +7,26 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,7 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +58,7 @@ import org.emdatra.tercuman.ui.conversation.FakeMic
 import org.emdatra.tercuman.ui.conversation.FakePlayer
 import org.emdatra.tercuman.ui.conversation.FakeRoute
 import org.emdatra.tercuman.ui.conversation.FakeTransport
+import org.emdatra.tercuman.ui.LocalStrings
 import org.emdatra.tercuman.ui.nav.AppNav
 import org.emdatra.tercuman.ui.nav.Routes
 import org.junit.Rule
@@ -52,6 +66,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 private val S = Strings.load()
@@ -98,7 +113,6 @@ class OnboardingTest {
     private lateinit var nav: NavHostController
     private var started = false
     private var launches by mutableIntStateOf(0)
-    private var strings by mutableStateOf(S)
 
     private fun newViewModel() = ConversationViewModel(
         sessions = { scope, hello, pair, initial ->
@@ -126,20 +140,34 @@ class OnboardingTest {
         store = MemorySettingsStore(Settings(onboarded = onboarded, layoutHandheld = handheld))
         if (!started) {
             started = true
-            val owner = object : ActivityResultRegistryOwner {
-                override val activityResultRegistry: ActivityResultRegistry = registry
-            }
-            rule.setContent {
-                key(launches) {
-                    nav = rememberNavController()
-                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                        AppNav(store, strings, ::newViewModel, nav)
-                    }
-                }
-            }
+            rule.setContent { App() }
         } else {
             launches++
         }
+        rule.waitForIdle()
+    }
+
+    private val owner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry: ActivityResultRegistry = registry
+    }
+
+    @Composable
+    private fun App() {
+        key(launches) {
+            nav = rememberNavController()
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                AppNav(store, S, ::newViewModel, nav)
+            }
+        }
+    }
+
+    /**
+     * A configuration change: the activity is made again and its content composed from nothing, as
+     * `MainActivity.onCreate` does; navigation state and view-models are kept.
+     */
+    private fun recreate() {
+        rule.activityRule.scenario.recreate()
+        rule.activityRule.scenario.onActivity { it.setContent { App() } }
         rule.waitForIdle()
     }
 
@@ -161,10 +189,61 @@ class OnboardingTest {
         rule.waitForIdle()
     }
 
+    /** The answer to the latest request, given without a system dialog (the activity is never paused). */
     private fun answer(granted: Boolean) {
         if (granted) permission(true)
         rule.runOnIdle { registry.answer(granted) }
         rule.waitForIdle()
+    }
+
+    /** The answer to the latest request, given in the system's dialog: the activity is paused while it is shown. */
+    private fun answerInDialog(granted: Boolean) {
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        if (granted) permission(true)
+        rule.runOnIdle { registry.answer(granted) }
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+    }
+
+    private fun settingsOpened(): Boolean {
+        val intent = shadowOf(app).nextStartedActivity ?: return false
+        assertEquals(ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
+        assertEquals("package:${app.packageName}", intent.dataString)
+        return true
+    }
+
+    /**
+     * Ruling A63 on the microphone screen shown now: every tap asks; a denial without a dialog opens the system
+     * settings at once and the label becomes "open settings"; a denial through a dialog keeps or returns it to
+     * "allow"; a grant opens the conversation.
+     */
+    private fun checkAnswers() {
+        click("mic.allow")
+        answerInDialog(granted = false)
+        shows("mic.allow")
+        assertFalse(settingsOpened(), "a denial through the dialog opens nothing")
+
+        click("mic.allow")
+        answer(granted = false)
+        assertTrue(settingsOpened(), "a denial without a dialog opens the system settings on the same tap")
+        shows("mic.openSettings")
+        showsNo("mic.allow")
+
+        click("mic.openSettings")
+        assertEquals(3, registry.requests.size, "every tap asks")
+        answerInDialog(granted = false)
+        shows("mic.allow")
+        assertFalse(settingsOpened())
+
+        click("mic.allow")
+        answer(granted = false)
+        assertTrue(settingsOpened())
+        click("mic.openSettings")
+        assertEquals(5, registry.requests.size)
+        answerInDialog(granted = true)
+        assertEquals(Routes.CONVERSATION, route())
+        showsNo("mic.title")
+        assertEquals(1, micStarts(), log.toString())
     }
 
     /** The activity goes to the background and comes back; [meanwhile] runs while it is stopped. */
@@ -219,29 +298,36 @@ class OnboardingTest {
         assertEquals(1, micStarts(), log.toString())
     }
 
-    @Test fun `after a permanent denial the allow button opens the app's system settings screen`() {
+    @Test fun `on route mic a denial with a dialog keeps allow, one without opens the app's system settings`() {
         launch(onboarded = false, granted = false)
         click("welcome.start")
+        assertEquals(Routes.MIC, route())
+        checkAnswers()
+    }
 
-        // Denied, and Android would still explain: the button asks again.
-        shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(RECORD_AUDIO, true)
+    @Test fun `in the conversation's place a denial with a dialog keeps allow, one without opens the app's system settings`() {
+        launch(onboarded = true, granted = false)
+        shows("mic.title")
+        checkAnswers()
+    }
+
+    @Test fun `after a denial through the dialog, a grant opens the conversation`() {
+        launch(onboarded = false, granted = false)
+        click("welcome.start")
+        click("mic.allow")
+        answerInDialog(granted = false)
+        click("mic.allow")
+        answerInDialog(granted = true)
+        assertEquals(Routes.CONVERSATION, route())
+        assertEquals(1, micStarts(), log.toString())
+    }
+
+    @Test fun `granted in the system settings, the conversation opens on return`() {
+        launch(onboarded = false, granted = false)
+        click("welcome.start")
         click("mic.allow")
         answer(granted = false)
-        showsNo("mic.openSettings")
-        click("mic.allow")
-        assertEquals(2, registry.requests.size)
-
-        // Denied for good: Android would no longer ask, so the button opens the app's settings.
-        shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(RECORD_AUDIO, false)
-        answer(granted = false)
-        showsNo("mic.allow")
-        click("mic.openSettings")
-        assertEquals(2, registry.requests.size, "no further request")
-        val intent = assertNotNull(shadowOf(app).nextStartedActivity)
-        assertEquals(ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
-        assertEquals("package:${app.packageName}", intent.dataString)
-
-        // Granted in the system settings: back in the app, the conversation opens.
+        assertTrue(settingsOpened())
         background { permission(true) }
         assertEquals(Routes.CONVERSATION, route())
         assertEquals(1, micStarts(), log.toString())
@@ -304,7 +390,7 @@ class OnboardingTest {
         assertEquals(1, transports.size)
     }
 
-    @Test fun `continueSaved is called once for the conversation route with saved=7 and not again after a recomposition`() {
+    @Test fun `continueSaved is called once for the conversation route with saved=7, not again after the activity is re-created or on return`() {
         launch(onboarded = true, granted = true)
         assertEquals(emptyList(), history.asked)
 
@@ -315,9 +401,9 @@ class OnboardingTest {
         assertEquals(Routes.CONVERSATION, route())
         assertEquals(listOf(7L), history.asked)
 
-        // Everything under the app root composes again.
-        strings = Strings.load()
-        rule.waitForIdle()
+        // A configuration change: the conversation composes from nothing; its view-model is the same one.
+        recreate()
+        assertEquals(Routes.CONVERSATION, route())
         assertEquals(listOf(7L), history.asked)
 
         // Away and back.
@@ -339,14 +425,16 @@ class OnboardingTest {
         click("welcome.start")
         assertEquals(true to true, bars(), "microphone screen, light system setting")
         click("mic.later")
-        assertEquals(true to true, bars(), "microphone screen in the conversation's place")
         click("mic.allow")
-        answer(granted = true)
+        answerInDialog(granted = true)
         assertEquals(true to false, bars(), "facing conversation: the guest's Porcelain above, the owner's Ink below")
         tap("history.title")
         assertEquals(true to true, bars(), "history, light system setting")
         tap("a11y.back")
         assertEquals(true to false, bars(), "facing conversation again")
+        background { permission(false) }
+        shows("mic.title")
+        assertEquals(true to true, bars(), "microphone screen in the conversation's place, light system setting")
 
         launch(onboarded = true, granted = true, handheld = true)
         assertEquals(false to false, bars(), "handheld conversation: Ink")
@@ -363,6 +451,85 @@ class AppRootTest {
             rule.onAllNodes(hasText(ar("welcome.title"))).fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText(ar("welcome.start")).assertExists()
+    }
+}
+
+/**
+ * A small phone at large font scales (360×640 dp): the main button of each first-run screen stays on screen and
+ * can be pressed; the Welcome screen's Latin wordmark stays inside its Porcelain part.
+ */
+@RunWith(RobolectricTestRunner::class)
+class SmallScreenTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private var pressed = 0
+
+    private fun show(content: @Composable () -> Unit) {
+        rule.setContent { CompositionLocalProvider(LocalStrings provides S, content = content) }
+        rule.waitForIdle()
+    }
+
+    /** The button [key] lies wholly inside the window, is displayed, and a press reaches it. */
+    private fun pressable(key: String) {
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val button = rule.onNodeWithText(ar(key)).assertIsDisplayed().assertHasClickAction()
+        val bounds = button.fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.top >= root.top && bounds.bottom <= root.bottom, "the button $bounds lies inside the window $root")
+        button.performClick()
+        rule.waitForIdle()
+        assertEquals(1, pressed)
+    }
+
+    private fun welcome() {
+        show { WelcomeScreen(onStart = { pressed++ }) }
+        pressable("welcome.start")
+        val part = rule.onNodeWithTag(WELCOME_GUEST_PART, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val latin = rule.onNodeWithTag(WELCOME_LATIN, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(latin.top >= part.top && latin.bottom <= part.bottom, "the Latin wordmark $latin lies inside its part $part")
+    }
+
+    private fun micRoute() {
+        show { MicPermissionScreen(openSettings = false, onAllow = { pressed++ }, onLater = {}) }
+        pressable("mic.allow")
+    }
+
+    private fun micInPlace() {
+        show { MicPermissionScreen(openSettings = false, onAllow = { pressed++ }, onLater = null, onOpenHistory = {}, onOpenSettings = {}) }
+        pressable("mic.allow")
+    }
+
+    @Config(qualifiers = SMALL, fontScale = 1.3f)
+    @Test fun `welcome at font scale 1_3`() = welcome()
+
+    @Config(qualifiers = SMALL, fontScale = 2.0f)
+    @Test fun `welcome at font scale 2_0`() = welcome()
+
+    @Config(qualifiers = SMALL, fontScale = 1.3f)
+    @Test fun `microphone route at font scale 1_3`() = micRoute()
+
+    @Config(qualifiers = SMALL, fontScale = 2.0f)
+    @Test fun `microphone route at font scale 2_0`() = micRoute()
+
+    @Config(qualifiers = SMALL, fontScale = 1.3f)
+    @Test fun `microphone in place at font scale 1_3`() = micInPlace()
+
+    @Config(qualifiers = SMALL, fontScale = 2.0f)
+    @Test fun `microphone in place at font scale 2_0`() = micInPlace()
+
+    @Test fun `the welcome seam is a picture - it takes no taps and is no control`() {
+        var under = 0
+        show {
+            Box(Modifier.fillMaxSize().clickable { under++ }) { WelcomeScreen(onStart = {}) }
+        }
+        val seam = rule.onNodeWithTag(WELCOME_SEAM, useUnmergedTree = true)
+        seam.assert(hasClickAction().not())
+        seam.performTouchInput { click(center) }
+        rule.waitForIdle()
+        assertEquals(1, under, "the tap went through the seam")
+    }
+
+    private companion object {
+        const val SMALL = "w360dp-h640dp-xhdpi"
     }
 }
 

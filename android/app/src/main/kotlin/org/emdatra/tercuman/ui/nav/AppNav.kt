@@ -15,12 +15,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,8 +96,6 @@ internal fun AppNav(
     val start by produceState<String?>(null, settings) {
         value = if (settings.settings.first().onboarded) Routes.CONVERSATION else Routes.WELCOME
     }
-    // How many requests for the microphone came back denied: shared by both places of the microphone screen.
-    var denials by rememberSaveable { mutableIntStateOf(0) }
     val nav = navController
     val history = { nav.navigate(Routes.HISTORY) }
     val settingsScreen = { nav.navigate(Routes.SETTINGS) }
@@ -127,8 +123,6 @@ internal fun AppNav(
             }
             composable(Routes.MIC) {
                 MicPermission(
-                    denials = denials,
-                    onDenied = { denials++ },
                     onGranted = { toConversation(Routes.MIC) },
                     onLater = { toConversation(Routes.MIC) },
                 )
@@ -148,8 +142,6 @@ internal fun AppNav(
                 }
                 Conversation(
                     viewModel,
-                    denials = denials,
-                    onDenied = { denials++ },
                     onOpenHistory = history,
                     onOpenSettings = settingsScreen,
                 )
@@ -178,8 +170,6 @@ private class SavedContinuation : ViewModel() {
 @Composable
 private fun Conversation(
     viewModel: ConversationViewModel,
-    denials: Int,
-    onDenied: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -196,8 +186,6 @@ private fun Conversation(
         }
     } else {
         MicPermission(
-            denials = denials,
-            onDenied = onDenied,
             onGranted = gate::recheck,
             onLater = null,
             onOpenHistory = onOpenHistory,
