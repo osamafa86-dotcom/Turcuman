@@ -2,41 +2,6 @@ import Foundation
 import Testing
 @testable import TercumanCore
 
-/// A sink whose playback position the test moves; it records every call made to it.
-@MainActor private final class FakeSink: PCMSink {
-    var calls: [String] = []
-    /// Every write, as given.
-    var writes: [Data] = []
-    var played: Int64 = 0
-    /// Whether the next `open` works.
-    var canOpen = true
-    var canPlay = false
-
-    func open(sampleRate: Int) {
-        calls.append("open \(sampleRate)")
-        played = 0
-        canPlay = canOpen
-    }
-
-    func write(_ pcm: Data) {
-        calls.append("write \(pcm.count)")
-        writes.append(pcm)
-    }
-
-    func framesPlayed() -> Int64 { played }
-
-    func flush() {
-        calls.append("flush")
-        played = 0
-    }
-
-    func release() {
-        calls.append("release")
-        played = 0
-        canPlay = false
-    }
-}
-
 /// One player on a virtual clock, with a fake sink, recording what it reports.
 @MainActor private final class Rig {
     let scheduler = ManualScheduler()
@@ -461,6 +426,102 @@ private let ended = PlaybackEvent.ended
         #expect(rig.events == [started("u1"), ended("u1")])
         #expect(rig.sink.calls.last == "release")
         #expect(!rig.player.watching)
+    }
+
+    // MARK: fix round 1
+
+    @Test func aPositionThatCountsSilenceBetweenTwoIdsDoesNotStartTheSecondBeforeItsFirstSamplePlays() {
+        let rig = Rig()
+        rig.utterance("u1", 4800) // 2400 frames
+        rig.playTo(2400)
+        #expect(rig.events == [started("u1"), ended("u1")])
+
+        rig.sink.played = 3000 // a sink that wrongly counts 600 frames of silence after u1
+        rig.utterance("u2", 4800) // written when the position is 3000: its first sample is position 3001
+        rig.playTo(3000)
+        #expect(rig.events == [started("u1"), ended("u1")], "u2 has not been heard yet")
+        rig.playTo(3001)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2")])
+        rig.playTo(5399)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2")])
+        rig.playTo(5400)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2"), ended("u2")])
+    }
+
+    @Test func aPositionThatCountsSilenceDuringAnUnderrunDoesNotEndAudioNotYetWritten() {
+        let rig = Rig()
+        rig.utterance("u1", 2400, end: false) // 1200 frames so far
+        rig.playTo(1200)
+        #expect(rig.events == [started("u1")])
+
+        rig.playTo(2000) // the network is late; the sink wrongly counts 800 frames of silence
+        rig.player.handle(.chunk(id: "u1", pcm: Data(count: 2400))) // 1200 more, from position 2000
+        rig.player.handle(.end(id: "u1"))
+        rig.playTo(2000)
+        #expect(rig.events == [started("u1")], "the second chunk has not played")
+        rig.playTo(3199)
+        #expect(rig.events == [started("u1")])
+        rig.playTo(3200)
+        #expect(rig.events == [started("u1"), ended("u1")])
+    }
+
+    @Test func aPositionPastWhatWasWrittenMeansEverythingWrittenHasPlayedNeverMore() {
+        let rig = Rig()
+        rig.utterance("u1", 4800)
+        rig.utterance("u2", 4800, end: false)
+        rig.playTo(1_000_000) // far past the 4800 frames written
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2")], "u2 is not ended: it has no end yet")
+        rig.player.handle(.chunk(id: "u2", pcm: Data(count: 2)))
+        rig.player.handle(.end(id: "u2"))
+        rig.playTo(1_000_000)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2")], "the last frame of u2 was written later")
+        rig.playTo(1_000_001)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2"), ended("u2")])
+    }
+
+    @Test func stopOfAStartedIdOnASinkThatFailedBeforeThePlayerLookedReportsNoEnded() {
+        let rig = Rig()
+        rig.utterance("u1", 4800, end: false)
+        rig.playTo(10)
+        rig.sink.canPlay = false
+        rig.sink.calls.removeAll()
+
+        rig.player.handle(.stop(id: "u1"))
+        #expect(rig.sink.calls == [])
+        #expect(rig.events == [started("u1")])
+        #expect(rig.player.heldBytes == 0)
+        #expect(!rig.player.watching)
+    }
+
+    @Test func aRateChangeWhoseOpenFailsEndsThePlayingIdAndThenHoldsNothing() {
+        let rig = Rig()
+        rig.utterance("u1", 4800, end: false)
+        rig.playTo(10)
+        rig.sink.calls.removeAll()
+        rig.sink.canOpen = false
+
+        rig.utterance("u2", 4800, sampleRate: 16_000)
+        #expect(rig.sink.calls == ["release", "open 16000"])
+        #expect(rig.events == [started("u1"), ended("u1")])
+        #expect(rig.player.heldBytes == 0)
+        #expect(!rig.player.watching)
+        rig.playTo(5000)
+        #expect(rig.events == [started("u1"), ended("u1")])
+    }
+
+    @Test func aStartWithNoEndWhileThePreviousIdPlaysCompletesThePreviousOne() {
+        let rig = Rig()
+        rig.utterance("u1", 4800, end: false)
+        rig.playTo(10)
+        rig.utterance("u2", 4800) // u1 gets no end of its own
+        rig.playTo(2399)
+        #expect(rig.events == [started("u1")])
+        rig.playTo(2400)
+        #expect(rig.events == [started("u1"), ended("u1")])
+        rig.playTo(2401)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2")])
+        rig.playTo(4800)
+        #expect(rig.events == [started("u1"), ended("u1"), started("u2"), ended("u2")])
     }
 
     @Test func thePlayerIsAPlayer() {

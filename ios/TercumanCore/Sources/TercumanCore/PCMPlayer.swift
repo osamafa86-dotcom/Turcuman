@@ -15,7 +15,10 @@ import Foundation
     func open(sampleRate: Int)
     /// Queues `pcm` after everything written before it. The player only ever writes whole frames (an even count).
     func write(_ pcm: Data)
-    /// Frames presented since `open` or the last `flush`.
+    /// Frames of written audio that the speaker has presented since `open` or the last `flush`. Only written audio
+    /// counts: the position does not advance while nothing written is waiting (an underrun, or between ids), and it
+    /// never exceeds the frames written since `open` or `flush`. (A player node's render time counts silence and
+    /// is not this position.)
     func framesPlayed() -> Int64
     /// Discards everything written and not yet presented; `framesPlayed` counts from zero again.
     func flush()
@@ -27,7 +30,14 @@ import Foundation
 /// one after the id's `end`. Ids are opaque: utterance and replay ids are treated alike.
 ///
 /// Synchronous and on the main actor. While anything is queued it looks at the sink's position every 20 ms through
-/// the scheduler.
+/// the scheduler; so it keeps looking while an id has a `start` and no `end` or `stop` (the engine ends every id).
+/// As on Android, an id that is stopped less than one look after its first sample was presented gets neither
+/// `started` nor `ended`.
+///
+/// The player does not trust the sink's position past what it has written: a position beyond the frames written
+/// counts as "everything written has played", never more, and audio written after that is measured from the
+/// position at the time it was written. So a sink that counts silence cannot make an id `started` before its first
+/// sample is presented, nor `ended` before its last.
 ///
 /// When the sink cannot play (`canPlay` false after opening, or later), the player drops everything it holds and
 /// reports nothing more for it; an id already started gets no `ended` (the engine closes it by itself). The next
@@ -70,6 +80,8 @@ import Foundation
     private var receiving: Segment?
     /// Frames written to the sink since it was opened or flushed.
     private var written: Int64 = 0
+    /// Frames the sink's position has counted beyond what was written (silence) since it was opened or flushed.
+    private var skew: Int64 = 0
     private var openRate: Int?
     private var watch: (any ScheduledWork)?
 
@@ -115,6 +127,7 @@ import Foundation
         queue.removeAll()
         receiving = nil
         written = 0
+        skew = 0
         if openRate != nil {
             sink.release()
             openRate = nil
@@ -127,6 +140,7 @@ import Foundation
             if openRate != nil { silence() }
             sink.open(sampleRate: sampleRate)
             openRate = sampleRate
+            skew = 0
             guard sink.canPlay else {
                 openRate = nil // nothing is queued, so this id's chunks and end are dropped
                 return
@@ -148,6 +162,7 @@ import Foundation
             bytes.removeLast()
         }
         guard !bytes.isEmpty else { return }
+        _ = position() // audio written now is measured from the position now
         sink.write(bytes)
         segment.chunks.append(bytes)
         segment.bytes += bytes.count
@@ -166,12 +181,13 @@ import Foundation
         let segment = queue[index]
         if receiving === segment { receiving = nil }
         if segment.started { pending.append(.ended(id)) }
-        let played = sink.framesPlayed()
+        let played = position()
         queue.remove(at: index)
         if segment.bytes == 0 { return }
         // Its frames are in the sink: flush, and write again what had not been presented of the others.
         sink.flush()
         written = 0
+        skew = 0
         for other in queue {
             let skipFrames = min(max(played - other.start, 0), other.frames)
             other.start = written - skipFrames
@@ -198,7 +214,7 @@ import Foundation
 
     private func poll() {
         watch = nil
-        if sink.canPlay { report(played: sink.framesPlayed()) } else { abandon() }
+        if sink.canPlay { report(played: position()) } else { abandon() }
         if !queue.isEmpty { scheduleWatch() }
     }
 
@@ -213,7 +229,18 @@ import Foundation
         queue.removeAll()
         receiving = nil
         written = 0
+        skew = 0
         openRate = nil
+    }
+
+    /// The sink's position in frames written: a position past what was written means everything written has
+    /// played, and the excess (silence the sink counted) is remembered so that later audio is not measured
+    /// against it.
+    private func position() -> Int64 {
+        let played = sink.framesPlayed() - skew
+        guard played > written else { return played }
+        skew += played - written
+        return written
     }
 
     /// Reports, in order, what `played` frames mean for each queued id.

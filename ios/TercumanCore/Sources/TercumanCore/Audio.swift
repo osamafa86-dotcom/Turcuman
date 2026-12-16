@@ -21,8 +21,14 @@ public enum AudioInterruption: Equatable, Sendable {
     case ended
 }
 
-/// The microphone. `start` is false when there is no microphone to be had (no permission, or the engine would not
-/// start). Frames are 1280 bytes of PCM s16le mono 16 kHz, delivered on the main actor in order.
+/// The microphone. Frames are 1280 bytes of PCM s16le mono 16 kHz, delivered to `onFrame` on the main actor in
+/// order.
+///
+/// - `start` is false when there is no microphone to be had (no permission, or the engine would not start).
+/// - `start` while already running replaces the frame handler and answers true, without starting a second engine.
+/// - `stop` when not started does nothing.
+/// - No `onFrame` call arrives after `stop()` has returned or after `onStopped` has been called, until the next
+///   `start`: a frame still on its way to the main actor then is dropped.
 @MainActor public protocol Mic: AnyObject {
     /// Called when a started microphone has stopped by itself and could not be started again (ruling I31): the
     /// microphone is gone until the next `start`. A microphone that recovers by itself (it rebuilds and restarts

@@ -163,31 +163,42 @@ enum TestDecode {
     }
 }
 
-/// A microphone the test drives: it records starts and stops, can refuse to start, delivers the frames the test
-/// chooses while started, and can stop by itself as a microphone that could not be restarted does.
+/// A microphone the test drives, keeping the `Mic` contract exactly: it records the engines it starts and the
+/// stops that stop one, can refuse to start, delivers the frames the test chooses only while started, and can stop
+/// by itself as a microphone that could not be restarted does.
 @MainActor final class FakeMic: Mic {
     var onStopped: (@MainActor () -> Void)?
-    /// What the next `start` answers.
+    /// What the next `start` from stopped answers.
     var available = true
-    private(set) var starts = 0
+    /// Every call of `start`.
+    private(set) var startCalls = 0
+    /// Starts that started an engine (from stopped, and answered true).
+    private(set) var engineStarts = 0
+    /// Stops that stopped a running microphone.
     private(set) var stops = 0
     private var onFrame: (@MainActor (Data) -> Void)?
 
     var running: Bool { onFrame != nil }
 
     func start(onFrame: @escaping @MainActor (Data) -> Void) -> Bool {
-        starts += 1
+        startCalls += 1
+        if running {
+            self.onFrame = onFrame // replaces the handler; no second engine
+            return true
+        }
         guard available else { return false }
+        engineStarts += 1
         self.onFrame = onFrame
         return true
     }
 
     func stop() {
+        guard running else { return }
         stops += 1
         onFrame = nil
     }
 
-    /// Delivers `frame` if started; false otherwise.
+    /// Delivers `frame` if started; a frame that arrives after `stop()` or `onStopped` is dropped (false).
     @discardableResult func emit(_ frame: Data) -> Bool {
         guard let onFrame else { return false }
         onFrame(frame)
@@ -199,5 +210,92 @@ enum TestDecode {
         guard running else { return }
         onFrame = nil
         onStopped?()
+    }
+}
+
+/// A sink whose playback position the test moves; it records every call made to it.
+@MainActor final class FakeSink: PCMSink {
+    var calls: [String] = []
+    /// Every write, as given.
+    var writes: [Data] = []
+    var played: Int64 = 0
+    /// Whether the next `open` works.
+    var canOpen = true
+    var canPlay = false
+
+    func open(sampleRate: Int) {
+        calls.append("open \(sampleRate)")
+        played = 0
+        canPlay = canOpen
+    }
+
+    func write(_ pcm: Data) {
+        calls.append("write \(pcm.count)")
+        writes.append(pcm)
+    }
+
+    func framesPlayed() -> Int64 { played }
+
+    func flush() {
+        calls.append("flush")
+        played = 0
+    }
+
+    func release() {
+        calls.append("release")
+        played = 0
+        canPlay = false
+    }
+}
+
+/// A player the test drives: it records the audio events and `stopAll` calls it is given and reports only what
+/// the test tells it to, as the speaker would.
+@MainActor final class FakePlayer: Player {
+    var onEvent: (@MainActor (PlaybackEvent) -> Void)?
+    private(set) var handled: [AudioEvent] = []
+    private(set) var stopAlls = 0
+
+    func handle(_ event: AudioEvent) { handled.append(event) }
+
+    /// Reports nothing by itself.
+    func stopAll() { stopAlls += 1 }
+
+    /// The speaker started or ended `event`'s id.
+    func report(_ event: PlaybackEvent) { onEvent?(event) }
+}
+
+/// An audio route the test drives, keeping the `AudioRoute` contract: `acquire` answers what the test sets,
+/// `release` when not acquired does nothing, and interruptions reach `onInterruption` only while acquired; a
+/// permanent one lets go of the route by itself.
+@MainActor final class FakeRoute: AudioRoute {
+    var onInterruption: (@MainActor (AudioInterruption) -> Void)?
+    /// What the next `acquire` answers.
+    var acquireAnswer = true
+    private(set) var acquired = false
+    /// Every call of `acquire`.
+    private(set) var acquires = 0
+    /// Releases that let go of an acquired route.
+    private(set) var releases = 0
+
+    func acquire() -> Bool {
+        acquires += 1
+        guard acquireAnswer else { return false }
+        acquired = true
+        return true
+    }
+
+    func release() {
+        guard acquired else { return }
+        acquired = false
+        releases += 1
+    }
+
+    /// Reports `interruption` if acquired (false otherwise); a permanent `began` lets go first, as the real route
+    /// does.
+    @discardableResult func interrupt(_ interruption: AudioInterruption, permanent: Bool = false) -> Bool {
+        guard acquired else { return false }
+        if permanent { acquired = false }
+        onInterruption?(interruption)
+        return true
     }
 }
