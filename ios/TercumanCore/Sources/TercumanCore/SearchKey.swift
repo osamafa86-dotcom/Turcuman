@@ -3,7 +3,7 @@ import Foundation
 /// The form in which history text and queries are compared (spec §5 "History").
 public func searchKey(_ text: String) -> String {
     var scalars = String.UnicodeScalarView()
-    for scalar in text.unicodeScalars {
+    for scalar in text.precomposedStringWithCanonicalMapping.unicodeScalars {
         switch scalar.value {
         case 0x064B...0x065F, 0x0670, 0x0640:
             continue  // Arabic diacritics and tatweel
@@ -32,5 +32,7 @@ public func searchKey(_ text: String) -> String {
 public func matches(_ query: String, in text: String) -> Bool {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     if trimmed.isEmpty { return true }
-    return searchKey(text).range(of: searchKey(trimmed), options: .literal) != nil
+    let key = searchKey(trimmed)
+    if key.isEmpty { return true }  // a lone mark or tatweel: the empty string is in every text
+    return searchKey(text).range(of: key, options: .literal) != nil
 }

@@ -74,4 +74,29 @@ import TercumanCore
         #expect(!key.unicodeScalars.contains { $0.value == 0x0307 })
         #expect(searchKey("ISPARTA") == "isparta")
     }
+
+    @Test(arguments: ["\u{0640}", "\u{064E}", "\u{0307}", " \u{0640} "])
+    func aQueryWithAnEmptyKeyFindsEverything(query: String) {
+        #expect(matches(query, in: "abc"))
+        #expect(matches(query, in: ""))
+    }
+
+    @Test func composedAndDecomposedLettersAreOne() {
+        #expect(matches("\u{015F}", in: "s\u{0327}eker"))
+        #expect(matches("s\u{0327}", in: "\u{015F}eker"))
+        #expect(Array(searchKey("a\u{0302}").unicodeScalars) == Array(searchKey("\u{00E2}").unicodeScalars))
+        for text in ["s\u{0327}eker", "a\u{0302}", "\u{0627}\u{0653}"] {
+            #expect(searchKey(searchKey(text)) == searchKey(text))
+        }
+    }
+
+    @Test func iVariantsEndAsPlainI() {
+        #expect(searchKey("I\u{0307}") == "i")
+        #expect(searchKey("\u{0131}") == "i")
+    }
+
+    @Test func unrelatedTextsAreNotFound() {
+        #expect(!matches("ايجار", in: "مرحبا"))
+        #expect(!matches("dag", in: "da\u{011F}"))
+    }
 }
