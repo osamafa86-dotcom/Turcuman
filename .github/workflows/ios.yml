@@ -250,11 +250,13 @@ jobs:
           if [ -f "$RUNNER_TEMP/xcodebuild.log" ]; then
             tail -n 400 "$RUNNER_TEMP/xcodebuild.log" > "$out/xcodebuild-tail.txt"
             # Every error and every warning of the whole log, which the tail can cut off (first 300 of each,
-            # duplicates removed).
+            # duplicates removed). Xcode's appintentsmetadataprocessor notes that the app uses no App Intents; that
+            # line is Apple's tool talking, not our code, so it stays out and an empty file means a clean build.
             { grep -F 'error:' "$RUNNER_TEMP/xcodebuild.log" || true; } | awk '!seen[$0]++' | head -n 300 \
               > "$out/build-errors.txt"
-            { grep -F 'warning:' "$RUNNER_TEMP/xcodebuild.log" || true; } | awk '!seen[$0]++' | head -n 300 \
-              > "$out/build-warnings.txt"
+            { grep -F 'warning:' "$RUNNER_TEMP/xcodebuild.log" || true; } \
+              | { grep -vE 'appintentsmetadataprocessor.*warning: Metadata extraction skipped\. No AppIntents\.framework dependency found\.' || true; } \
+              | awk '!seen[$0]++' | head -n 300 > "$out/build-warnings.txt"
           fi
           xcresult="$RUNNER_TEMP/Tests.xcresult"
           if [ -d "$xcresult" ]; then

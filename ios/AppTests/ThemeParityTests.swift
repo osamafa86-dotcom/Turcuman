@@ -1,4 +1,6 @@
+import CoreText
 import Foundation
+import SwiftUI
 import Testing
 import UIKit
 @testable import Tercuman
@@ -67,24 +69,54 @@ struct ThemeParityTests {
         }
     }
 
+    /// Measured, not recomputed: each style drawn through `.typeStyle` at the default text size is `line` high for
+    /// one line and 3 × `line` for three. Tolerance: one device pixel (1/3 pt on this 3x simulator) per line plus
+    /// one for the total. SwiftUI rounds each line of the font up to the pixel grid (Body/L's 22.5 pt line is
+    /// drawn 22.67 pt), so three Body/L lines measure 91 pt against 90; without the modifier's padding every style
+    /// is off by 1.7 to 9 pt.
+    @Test func renderedLinesAreTheTokensLineHeight() throws {
+        for (name, fields) in try typeTokens() {
+            let style = try #require(Typo.byToken[name], "no style \(name)")
+            let line = try CGFloat(#require(fields["line"]))
+            let one = renderedHeight("Ag حديث 12", style: style)
+            let three = renderedHeight("Ag حديث 12\nAg\nحديث", style: style)
+            let pixel: CGFloat = 1.0 / 3
+            #expect(abs(one - line) <= 2 * pixel + 0.001, "\(name): one line is \(one) pt, the token says \(line)")
+            #expect(
+                abs(three - 3 * line) <= 4 * pixel + 0.001,
+                "\(name): three lines are \(three) pt, the token says \(3 * line)")
+        }
+    }
+
     @Test func readexProIsRegistered() {
         #expect(UIFont(name: "ReadexPro-Regular", size: 16) != nil)
     }
 
-    @Test func theThreeWeightsAreThreeDifferentFonts() throws {
-        var fonts: [UIFont] = []
-        for weight in [400, 500, 600] {
-            let style = TypeStyle(weight: weight, size: 32, line: 40)
-            fonts.append(try #require(style.uiFont, "no font at weight \(weight)"))
+    /// Every weight in tokens.json resolves to the font the variable file draws at that `wght`, each a different font,
+    /// and a weight with no instance resolves to no font (it must not fall back to Regular unseen).
+    @Test func everyWeightInTokensIsTheFontOfThatWeight() throws {
+        let weights = try Set(typeTokens().values.compactMap { $0["weight"] }).map { Int($0) }.sorted()
+        #expect(!weights.isEmpty)
+        var ink: [Int] = []
+        for weight in weights {
+            let font = try #require(TypeStyle(weight: weight, size: 32, line: 40).uiFont, "no font at weight \(weight)")
+            let reference = fontAtVariation(weight, size: 32)
+            #expect(font.fontName == reference.fontName, "weight \(weight): \(font.fontName), not \(reference.fontName)")
+            #expect(font.familyName == "Readex Pro", "weight \(weight)")
+            let sample = "حديث واحد Speak 0532"
+            #expect(inkCoverage(sample, font: font) == inkCoverage(sample, font: reference), "weight \(weight)")
+            ink.append(inkCoverage(sample, font: font))
         }
-        #expect(Set(fonts.map(\.fontName)).count == 3, "\(fonts.map(\.fontName))")
-        #expect(Set(fonts.map(\.familyName)) == ["Readex Pro"])
         // Heavier is darker: the same Arabic and Latin line covers strictly more pixels at each step.
-        let ink = fonts.map { inkCoverage("حديث واحد Speak 0532", font: $0) }
-        #expect(ink[0] < ink[1] && ink[1] < ink[2], "ink per weight: \(ink)")
+        #expect(zip(ink, ink.dropFirst()).allSatisfy { $0 < $1 }, "ink per weight \(weights): \(ink)")
+        #expect(TypeStyle(weight: 450, size: 32, line: 40).uiFont == nil, "an unknown weight resolved a font")
     }
 
     @Test func everyDesignIconResolvesToAnImage() throws {
+        // The list is read from design/icons/ in the repository checkout, at the path this file had when it was
+        // compiled (`designIconNames`), not from the app bundle. That works because the tests run in the iOS
+        // simulator, whose processes see the Mac's own file system, on the machine that built them from that
+        // checkout. On a real iPhone the path does not exist and this test would fail.
         let names = try designIconNames()
         #expect(names.count == 25)
         for name in names {
@@ -118,6 +150,25 @@ private func colorTokens() throws -> [String: [String: String]] {
 
 private func typeTokens() throws -> [String: [String: Double]] {
     try #require(try bundledTokens()["type"] as? [String: [String: Double]])
+}
+
+/// The height SwiftUI gives `text` in `style` at the default text size, 360 pt wide.
+@MainActor
+private func renderedHeight(_ text: String, style: TypeStyle) -> CGFloat {
+    let view = Text(verbatim: text)
+        .typeStyle(style)
+        .environment(\.dynamicTypeSize, .large)
+    let controller = UIHostingController(rootView: view)
+    return controller.sizeThatFits(in: CGSize(width: 360, height: CGFloat.greatestFiniteMagnitude)).height
+}
+
+/// Readex Pro with its `wght` axis set to `weight` through the font descriptor: an independent way to the font of
+/// that weight.
+private func fontAtVariation(_ weight: Int, size: CGFloat) -> UIFont {
+    let variation = UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String)
+    let wght = 0x7767_6874  // the four letters "wght"
+    let descriptor = UIFontDescriptor(fontAttributes: [.name: "ReadexPro-Regular", variation: [wght: weight]])
+    return UIFont(descriptor: descriptor, size: size)
 }
 
 /// The number of pixels darker than mid-grey when `text` is drawn black on white in `font`.

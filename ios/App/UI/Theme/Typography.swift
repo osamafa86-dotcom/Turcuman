@@ -11,16 +11,20 @@ struct TypeStyle: Equatable {
     let line: CGFloat
     var textStyle: Font.TextStyle = .body
 
-    /// Readex Pro is one variable file, listed in `UIAppFonts`; each weight the scale uses is one of its named
-    /// instances, which the system registers under its own PostScript name.
+    /// Readex Pro is one variable file, listed in `UIAppFonts`; each of its named instances (wght 200 to 700 in
+    /// steps of 100) is registered under its own PostScript name. The scale uses 400, 500 and 600.
     private static let instanceNames: [Int: String] = [
+        200: "ReadexPro-ExtraLight",
+        300: "ReadexPro-Light",
         400: "ReadexPro-Regular",
         500: "ReadexPro-Medium",
         600: "ReadexPro-SemiBold",
+        700: "ReadexPro-Bold",
     ]
 
-    /// The PostScript name of the font instance at this weight.
-    var fontName: String { Self.instanceNames[weight] ?? "ReadexPro-Regular" }
+    /// The PostScript name of the font instance at this weight. A weight with no instance gets a name no font has,
+    /// so `uiFont` is nil and the text shows in the system font: never Regular in its place unseen.
+    var fontName: String { Self.instanceNames[weight] ?? "ReadexPro-NoInstanceAtWeight\(weight)" }
 
     /// The font at this style's size, scaled with Dynamic Type from the environment like `textStyle`.
     var font: Font { .custom(fontName, size: size, relativeTo: textStyle) }

@@ -1,5 +1,7 @@
+import Foundation
 import SnapshotTesting
 import SwiftUI
+import Testing
 import UIKit
 @testable import Tercuman
 
@@ -12,8 +14,10 @@ enum SnapshotLayout {
     case component(width: CGFloat = 402)
 }
 
-/// Asserts, or records, the image of `view` as `__Snapshots__/<test file>/<name>.<mode>.png` next to the calling
-/// test file, drawn at scale 2 (the pixel size of the reference frames: a screen is 804×1748) on the mode's
+/// Asserts, or records, the image of `view` as `ios/AppTests/__Snapshots__/<test file>/<name>.<variant>.png`, wherever
+/// under `ios/AppTests/` the calling test file is (the workflow copies back only that folder). The variant is the
+/// mode, followed by `_rtl` for right-to-left and by `_<size>` for a Dynamic Type size other than `.large`
+/// (`snapshotVariant`), so the same name in another direction or size is another image. Drawn at scale 2 (the pixel size of the reference frames: a screen is 804×1748) on the mode's
 /// `surface/base`, with the mode, layout direction and Dynamic Type size given. The record mode comes from the
 /// environment only (`SNAPSHOT_TESTING_RECORD`, which the workflow sets); nothing here turns recording on.
 @MainActor
@@ -48,16 +52,48 @@ func assertViewSnapshot<V: View>(
     case .component:
         strategy = .image(perceptualPrecision: 0.98, layout: .sizeThatFits, traits: traits)
     }
-    assertSnapshot(
+    let testFile = URL(fileURLWithPath: "\(filePath)").deletingPathExtension().lastPathComponent
+    let failure = verifySnapshot(
         of: framed,
         as: strategy,
-        named: mode == .ink ? "ink" : "porcelain",
+        named: snapshotVariant(mode: mode, direction: direction, dynamicType: dynamicType),
+        snapshotDirectory: snapshotsFolder.appendingPathComponent(testFile).path,
         fileID: fileID,
         file: filePath,
         testName: name,
         line: line,
         column: column
     )
+    if let failure {
+        Issue.record(
+            Comment(rawValue: failure),
+            sourceLocation: SourceLocation(
+                fileID: "\(fileID)", filePath: "\(filePath)", line: Int(line), column: Int(column))
+        )
+    }
+}
+
+/// `ios/AppTests/__Snapshots__`, found from this file's own path (this file is directly in `ios/AppTests/`).
+private let snapshotsFolder = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent()
+    .appendingPathComponent("__Snapshots__")
+
+/// The part of a snapshot's file name after its name: `porcelain`, `ink_rtl`, `porcelain_xxxLarge`,
+/// `ink_rtl_accessibility2`, ...
+func snapshotVariant(mode: Mode, direction: LayoutDirection, dynamicType: DynamicTypeSize) -> String {
+    var parts = [mode == .ink ? "ink" : "porcelain"]
+    if direction == .rightToLeft { parts.append("rtl") }
+    if dynamicType != .large { parts.append(dynamicTypeNames[dynamicType] ?? "\(dynamicType)") }
+    return parts.joined(separator: "_")
+}
+
+private var dynamicTypeNames: [DynamicTypeSize: String] {
+    [
+        .xSmall: "xSmall", .small: "small", .medium: "medium", .large: "large", .xLarge: "xLarge",
+        .xxLarge: "xxLarge", .xxxLarge: "xxxLarge", .accessibility1: "accessibility1",
+        .accessibility2: "accessibility2", .accessibility3: "accessibility3", .accessibility4: "accessibility4",
+        .accessibility5: "accessibility5",
+    ]
 }
 
 /// The view under its mode's theme and background. Direction and Dynamic Type go in through the environment as
