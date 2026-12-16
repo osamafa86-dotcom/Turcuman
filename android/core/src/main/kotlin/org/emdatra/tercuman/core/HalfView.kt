@@ -17,7 +17,20 @@ data class Line(
     val failed: Boolean,
 )
 
-data class Caption(val title: String, val body: String? = null)
+/** Which status caption a [Caption] is; [key] names the copy of its title in `design/strings.json`. */
+enum class CaptionKind(val key: String) {
+    idle("idle.title"),
+    listening("status.listening"),
+    translating("status.translating"),
+    reading("status.reading"),
+    paused("status.paused"),
+    offline("status.offline"),
+    ended("status.ended"),
+    limit("status.limit"),
+}
+
+/** A status caption: its [title] (and [body], for the idle hint) as drawn, and [kind], which caption it is. */
+data class Caption(val title: String, val body: String? = null, val kind: CaptionKind? = null)
 
 /** What [side] shows, oldest first. Owner half: own speech as heard, the guest's as translated; guest half: the reverse. */
 fun halfLines(state: ConversationState, side: Side): List<Line> {
@@ -51,26 +64,27 @@ fun statusCaption(
     ended: EndReason? = null,
 ): Caption? {
     val lang = if (side == Side.owner) pair.mine else pair.guest
-    fun status(key: String) = Caption(strings.get(key, lang))
-    if (ended != null) return status(if (ended == EndReason.limit) "status.limit" else "status.ended")
-    if (state.connection == Connection.reconnecting || state.connection == Connection.offline) return status("status.offline")
+    fun status(kind: CaptionKind) = Caption(strings.get(kind.key, lang), kind = kind)
+    if (ended != null) return status(if (ended == EndReason.limit) CaptionKind.limit else CaptionKind.ended)
+    if (state.connection == Connection.reconnecting || state.connection == Connection.offline) return status(CaptionKind.offline)
     val mine = side == Side.owner
     return when (state.phase) {
         Phase.idle -> Caption(
-            strings.get("idle.title", lang),
+            strings.get(CaptionKind.idle.key, lang),
             strings.get("idle.body", lang, mapOf("guestLanguage" to strings.languageName(pair.guest, lang))),
+            CaptionKind.idle,
         )
         Phase.hearing -> when (state.who) {
             null -> null
-            Who.me -> status(if (mine) "status.listening" else "status.translating")
-            Who.guest -> status(if (mine) "status.translating" else "status.listening")
+            Who.me -> status(if (mine) CaptionKind.listening else CaptionKind.translating)
+            Who.guest -> status(if (mine) CaptionKind.translating else CaptionKind.listening)
         }
-        Phase.translating -> status("status.translating")
+        Phase.translating -> status(CaptionKind.translating)
         Phase.speaking -> when (state.who) {
             null -> null
-            Who.me -> if (mine) status("status.reading") else null
-            Who.guest -> if (mine) null else status("status.reading")
+            Who.me -> if (mine) status(CaptionKind.reading) else null
+            Who.guest -> if (mine) null else status(CaptionKind.reading)
         }
-        Phase.paused -> status("status.paused")
+        Phase.paused -> status(CaptionKind.paused)
     }
 }

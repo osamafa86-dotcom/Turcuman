@@ -93,7 +93,7 @@ class ComponentsBehaviourTest {
         assertEquals(listOf(true, false), holds)
     }
 
-    @Test fun `an exchange block draws its grouped numbers wrapped`() {
+    @Test fun `an exchange block draws its grouped numbers wrapped and unbroken`() {
         val own = "رقمي 0532 555 12 34"
         val other = "Numaram 0532 555 12 34."
         rule.setContent {
@@ -103,8 +103,9 @@ class ComponentsBehaviourTest {
                 }
             }
         }
-        rule.onNodeWithText("رقمي \u20660532 555 12 34\u2069").assertExists()
-        rule.onNodeWithText("Numaram \u20660532 555 12 34\u2069.").assertExists()
+        // Wrapped, with no-break spaces inside the number.
+        rule.onNodeWithText("رقمي \u20660532\u00A0555\u00A012\u00A034\u2069").assertExists()
+        rule.onNodeWithText("Numaram \u20660532\u00A0555\u00A012\u00A034\u2069.").assertExists()
         rule.onNodeWithText(own).assertDoesNotExist()
         rule.onNodeWithText(other).assertDoesNotExist()
     }

@@ -95,7 +95,8 @@ class UtteranceTextTest {
         text = numberText,
         flags = listOf(Flag(n = 7, start = numberText.indexOf(flaggedWord), end = numberText.length)),
     )
-    private val drawn = "رقمي \u20660532 555 12 34\u2069 صحيح"
+    // Wrapped, and with no-break spaces inside the number so that it stays on one line.
+    private val drawn = "رقمي \u20660532\u00A0555\u00A012\u00A034\u2069 صحيح"
 
     @Test fun `a line with a grouped number underlines exactly the flagged word`() {
         rule.setContent { TercumanTheme(Mode.Ink) { UtteranceText(numberLine, onFlagTap = {}, modifier = Modifier.width(360.dp)) } }

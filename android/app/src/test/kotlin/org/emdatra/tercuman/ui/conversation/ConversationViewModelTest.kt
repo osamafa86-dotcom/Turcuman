@@ -21,6 +21,7 @@ import org.emdatra.tercuman.audio.AudioInterruption
 import org.emdatra.tercuman.audio.PlaybackEvent
 import org.emdatra.tercuman.core.AudioEvent
 import org.emdatra.tercuman.core.Caption
+import org.emdatra.tercuman.core.CaptionKind
 import org.emdatra.tercuman.core.ClientMsg
 import org.emdatra.tercuman.core.EndReason
 import org.emdatra.tercuman.core.Lang
@@ -422,6 +423,29 @@ class ConversationViewModelTest {
     }
 
     @Test
+    fun `the speaker follows who while hearing, translating or speaking and is null when idle or paused, in both modes`() = runTest {
+        for (mode in ListenMode.entries) {
+            val rig = Rig(this, Settings(mode = mode))
+            rig.online()
+            rig.serve(state("idle"))
+            assertNull(rig.ui.speaker, "$mode idle")
+            rig.serve(state("hearing", "me"))
+            assertEquals(Who.me, rig.ui.speaker, "$mode hearing me")
+            rig.serve(state("translating", "guest"))
+            assertEquals(Who.guest, rig.ui.speaker, "$mode translating guest")
+            rig.serve(state("speaking", "me"))
+            assertEquals(Who.me, rig.ui.speaker, "$mode speaking me")
+            rig.serve(state("hearing", "guest"))
+            assertEquals(Who.guest, rig.ui.speaker, "$mode hearing guest")
+            rig.serve(state("paused"))
+            assertNull(rig.ui.speaker, "$mode paused")
+            rig.serve(state("idle"))
+            assertNull(rig.ui.speaker, "$mode idle again")
+            rig.vm.shutDown()
+        }
+    }
+
+    @Test
     fun `when the connection has ended the seam is Off, the microphone stops, and a tap starts a new session`() = runTest {
         val rig = Rig(this)
         rig.online()
@@ -429,15 +453,15 @@ class ConversationViewModelTest {
         assertEquals(listOf("mic.stop", "player.stopAll", "route.release"), stops)
         assertEquals(EndReason.other, rig.ui.ended)
         assertEquals(SeamState.Off, rig.ui.seam)
-        assertEquals(Caption(STRINGS.get("status.ended", Lang.ar)), rig.ui.ownerCaption)
-        assertEquals(Caption(STRINGS.get("status.ended", Lang.tr)), rig.ui.guestCaption)
+        assertEquals(Caption(STRINGS.get("status.ended", Lang.ar), kind = CaptionKind.ended), rig.ui.ownerCaption)
+        assertEquals(Caption(STRINGS.get("status.ended", Lang.tr), kind = CaptionKind.ended), rig.ui.guestCaption)
         assertEquals(listOf("route.acquire", "mic.start"), rig.act { rig.vm.toggleListening() })
         assertEquals(2, rig.transports.size)
         assertNull(rig.ui.ended)
         rig.serve(READY)
         rig.close(4429)
         assertEquals(EndReason.limit, rig.ui.ended)
-        assertEquals(Caption(STRINGS.get("status.limit", Lang.ar)), rig.ui.ownerCaption)
+        assertEquals(Caption(STRINGS.get("status.limit", Lang.ar), kind = CaptionKind.limit), rig.ui.ownerCaption)
     }
 
     @Test

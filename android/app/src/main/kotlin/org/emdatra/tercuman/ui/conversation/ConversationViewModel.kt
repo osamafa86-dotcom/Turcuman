@@ -49,6 +49,11 @@ data class ConversationUi(
     val ownerCaption: Caption?,
     val guestCaption: Caption?,
     val seam: SeamState,
+    /**
+     * Whose turn the phase belongs to while it is hearing, translating or speaking; null otherwise. From the session
+     * state, in both modes: the captions take this person's colour.
+     */
+    val speaker: Who?,
     val pair: LanguagePair,
     val mode: ListenMode,
     val handheld: Boolean,
@@ -545,6 +550,7 @@ class ConversationViewModel(
             ownerCaption = statusCaption(state, Side.owner, pair, strings, ended),
             guestCaption = statusCaption(state, Side.guest, pair, strings, ended),
             seam = seam(state, s.mode, ended),
+            speaker = speaker(state),
             pair = pair,
             mode = s.mode,
             handheld = s.layoutHandheld,
@@ -562,6 +568,9 @@ class ConversationViewModel(
         state.who == Who.me -> SeamState.Me
         else -> SeamState.Guest
     }
+
+    private fun speaker(state: ConversationState): Who? =
+        if (state.phase == Phase.hearing || state.phase == Phase.translating || state.phase == Phase.speaking) state.who else null
 
     private fun canReplay(c: Conversation): Boolean =
         running && c.client.state.value.connection == Connection.online

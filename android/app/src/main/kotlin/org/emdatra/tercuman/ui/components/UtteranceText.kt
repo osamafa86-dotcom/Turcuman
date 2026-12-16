@@ -42,6 +42,7 @@ import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.Level
 import org.emdatra.tercuman.core.Line
 import org.emdatra.tercuman.core.Who
+import org.emdatra.tercuman.core.DisplayText
 import org.emdatra.tercuman.core.displayText
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.Palette
@@ -53,6 +54,25 @@ import org.emdatra.tercuman.ui.theme.Type
 /** Opacity of the marker of an Old line (measured on the Figma board: the faded diamond and circle). */
 private const val OLD_MARKER_ALPHA = 0.45f
 
+/**
+ * [text] as a line draws it: [displayText] (each number written in groups wrapped in U+2066 … U+2069, the flags
+ * moved with it), and inside each wrapped number the spaces made no-break, so that the number does not break
+ * across lines. Same length as [displayText]'s text, so the flags still fit. For drawing only.
+ */
+internal fun drawnText(text: String, flags: List<Flag> = emptyList()): DisplayText {
+    val display = displayText(text, flags)
+    val out = StringBuilder(display.text)
+    var inside = false
+    for (i in out.indices) {
+        when (out[i]) {
+            '\u2066' -> inside = true
+            '\u2069' -> inside = false
+            ' ' -> if (inside) out.setCharAt(i, '\u00A0')
+        }
+    }
+    return display.copy(text = out.toString())
+}
+
 /** The text direction of [lang]: Arabic right-to-left, the others left-to-right. */
 internal fun directionOf(lang: Lang): LayoutDirection = if (lang == Lang.ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -60,7 +80,7 @@ internal fun directionOf(lang: Lang): LayoutDirection = if (lang == Lang.ar) Lay
  * One line of a half: the marker of who spoke at its leading edge, then the text. Live is Display/Live in
  * `text/primary`; Recent and Old are Body/L in `text/secondary` and `text/tertiary`, and an Old line's marker
  * fades. The line lays itself out in the direction of [Line.lang], whatever its parent's direction.
- * A number written in groups is drawn as one left-to-right unit (see [displayText]); the text of [line] is not
+ * A number written in groups is drawn as one left-to-right unit that does not break (see [drawnText]); the text of [line] is not
  * changed. A flagged range is underlined in `flag/text`. [onFlagTap] gets the `n` of a tapped flag; null makes the
  * flags plain text that cannot be tapped (the guest half).
  */
@@ -74,7 +94,7 @@ fun UtteranceText(line: Line, onFlagTap: ((flag: Int) -> Unit)?, modifier: Modif
         Level.old -> Type.bodyL to p.textTertiary
     }
     // Drawn from the display text: numbers written in groups are wrapped, the flags move with them.
-    val display = remember(line.text, line.flags) { displayText(line.text, line.flags) }
+    val display = remember(line.text, line.flags) { drawnText(line.text, line.flags) }
     val text = remember(display, p.flagText) { annotatedLine(display.text, display.flags, p.flagText) }
     // The marker sits in the middle of the first line, which grows with the font scale.
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.emdatra.tercuman.core.Who
-import org.emdatra.tercuman.core.displayText
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.TercumanIcon
 import org.emdatra.tercuman.ui.theme.Tokens
@@ -47,7 +46,7 @@ private val REPLAY_TARGET = 48.dp
  * leading edge, the reader's [text] as the headline (Display/Live when [live], else Body/L), [otherLanguage]
  * under it in Body/M `text/secondary`, both aligned to the leading edge of the layout. With [onReplay] a 20 dp
  * speaker at the trailing edge replays the translation ([replayDescription] is what a screen reader says);
- * Numbers written in groups are drawn left to right ([displayText]). [replayEnabled] false shows it dimmed and
+ * Numbers written in groups are drawn left to right and kept on one line ([drawnText]). [replayEnabled] false shows it dimmed and
  * inert (paused, offline, text too long).
  */
 @Composable
@@ -72,8 +71,8 @@ fun ExchangeBlock(
             Marker(role, markerColor(role, p))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
-            BasicText(remember(text) { displayText(text).text }, style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content))
-            BasicText(remember(otherLanguage) { displayText(otherLanguage).text }, style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content))
+            BasicText(remember(text) { drawnText(text).text }, style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content))
+            BasicText(remember(otherLanguage) { drawnText(otherLanguage).text }, style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content))
         }
         if (onReplay != null) {
             Box(Modifier.height(lineHeight), contentAlignment = Alignment.Center) {

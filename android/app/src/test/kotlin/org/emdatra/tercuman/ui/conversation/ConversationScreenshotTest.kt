@@ -52,10 +52,19 @@ class ConversationScreenshotTest {
     }
 
     // Plan Review Focus 5: twelve utterances at font scale 1.3; nothing clipped or overlapping, the flag on its word.
+    // The long Turkish word is the newest line (Live), the Arabic line with a name and a phone number Recent.
     @Test fun long_conversation_font_scale_1_3() = shot("conversation/long_1_3") {
+        AtScale(1.3f) { Screen(uiOf(TWELVE_STATE, SeamState.Guest, canReplayForGuest = true)) }
+    }
+
+    // The same at 1.3 with the two hard lines the other way round: the mixed Arabic line Live, the long word Recent.
+    @Test fun long_conversation_mixed_line_live_font_scale_1_3() = shot("conversation/long_1_3_mixed") {
+        AtScale(1.3f) { Screen(uiOf(TWELVE_MIXED_LAST_STATE, SeamState.Me, canReplayForGuest = true)) }
+    }
+
+    @Composable
+    private fun AtScale(fontScale: Float, content: @Composable () -> Unit) {
         val d = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 1.3f)) {
-            Screen(uiOf(TWELVE_STATE, SeamState.Guest, canReplayForGuest = true))
-        }
+        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale), content = content)
     }
 }

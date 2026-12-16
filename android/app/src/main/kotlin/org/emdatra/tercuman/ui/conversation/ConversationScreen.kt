@@ -21,11 +21,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.emdatra.tercuman.core.Caption
+import org.emdatra.tercuman.core.CaptionKind
 import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.Side
 import org.emdatra.tercuman.core.Strings
@@ -69,11 +72,8 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
     val bottom = insets.getBottom(density)
     val mine = ui.pair.mine
     val guest = ui.pair.guest
-    val speaking = when (ui.seam) {
-        SeamState.Me -> Who.me
-        SeamState.Guest -> Who.guest
-        else -> null
-    }
+    val guestLook = ui.guestCaption?.let { captionLook(it, ui.speaker) }
+    val ownerLook = ui.ownerCaption?.let { captionLook(it, ui.speaker) }
     val captionTap: (() -> Unit)? = if (ui.ended != null) actions::toggleListening else null
     Box(
         Modifier.fillMaxSize().drawBehind {
@@ -87,7 +87,11 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
             Seam(
                 ui.seam,
                 onTap = actions::toggleListening,
-                modifier = Modifier.align(Alignment.Center),
+                // Off and not ended (push-to-talk, reconnecting) a tap does nothing: a screen reader does not
+                // announce the seam then, though the view-model still gets every tap (A10).
+                modifier = Modifier.align(Alignment.Center).then(
+                    if (ui.seam == SeamState.Off && ui.ended == null) Modifier.semantics { hideFromAccessibility() } else Modifier,
+                ),
                 contentDescription = seamDescription(ui, strings),
             )
             Column(Modifier.fillMaxSize()) {
@@ -109,8 +113,8 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
                     onFlagTap = null,
                     modifier = Modifier.weight(1f),
                     title = guestName,
-                    captionRole = speaking,
-                    captionIcon = ui.guestCaption?.let { captionIcon(it, guest, strings) },
+                    captionRole = guestLook?.role,
+                    captionIcon = guestLook?.icon,
                     onCaptionTap = captionTap,
                 )
                 val mineName = strings.languageName(mine, mine)
@@ -130,8 +134,8 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
                     onFlagTap = actions::openFix,
                     modifier = Modifier.weight(1f),
                     title = mineName,
-                    captionRole = speaking,
-                    captionIcon = ui.ownerCaption?.let { captionIcon(it, mine, strings) },
+                    captionRole = ownerLook?.role,
+                    captionIcon = ownerLook?.icon,
                     onCaptionTap = captionTap,
                 )
             }
@@ -149,16 +153,22 @@ private fun seamDescription(ui: ConversationUi, strings: Strings): String? = whe
     else -> strings.get("a11y.pause", Lang.ar)
 }
 
+/** How a status caption is drawn: in the colour of [role] (neutral when null), after [icon] (none when null). */
+internal data class CaptionLook(val role: Who?, val icon: String?)
+
 /**
- * The icon before a status caption in [lang], as Figma draws them: the microphone while listening, the speaker
- * while reading, pause while paused, no connection while offline or ended; none while translating.
+ * The look of [caption] while [speaker] has the turn, as Figma draws it. Listening, translating and reading take the
+ * speaker's colour; paused, offline, ended, limit and idle stay neutral. The icon follows what the caption is: the
+ * microphone while listening, the speaker while reading, pause while paused, no connection while offline or ended;
+ * none while translating or idle. Chosen from [Caption.kind], never from the text.
  */
-private fun captionIcon(caption: Caption, lang: Lang, strings: Strings): String? = when (caption.title) {
-    strings.get("status.listening", lang) -> "mic"
-    strings.get("status.reading", lang) -> "speaker"
-    strings.get("status.paused", lang) -> "pause"
-    strings.get("status.offline", lang), strings.get("status.ended", lang), strings.get("status.limit", lang) -> "wifi-off"
-    else -> null
+internal fun captionLook(caption: Caption, speaker: Who?): CaptionLook = when (caption.kind) {
+    CaptionKind.listening -> CaptionLook(speaker, "mic")
+    CaptionKind.translating -> CaptionLook(speaker, null)
+    CaptionKind.reading -> CaptionLook(speaker, "speaker")
+    CaptionKind.paused -> CaptionLook(null, "pause")
+    CaptionKind.offline, CaptionKind.ended, CaptionKind.limit -> CaptionLook(null, "wifi-off")
+    CaptionKind.idle, null -> CaptionLook(null, null)
 }
 
 /**

@@ -7,6 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import org.emdatra.tercuman.core.Caption
+import org.emdatra.tercuman.core.CaptionKind
+import org.emdatra.tercuman.core.ListenMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -252,6 +259,69 @@ class ConversationScreenTest {
 
         tapAt(screen.right / 2, seamY)
         assertEquals(listOf("toggleListening", "toggleListening", "toggleListening"), actions.calls)
+    }
+
+    @Test fun `the seam is hidden from a screen reader while a tap does nothing, and announced when it starts a new session`() {
+        val unnamedClickable = hasClickAction() and
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility) and
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription) and
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.Text)
+        val hiddenClickable = hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+
+        // Push-to-talk: the seam is Off for the whole mode.
+        show(uiOf(ConversationState(connection = Connection.online), SeamState.Off).copy(mode = ListenMode.ptt))
+        rule.onAllNodes(unnamedClickable).assertCountEquals(0)
+        rule.onAllNodes(hiddenClickable).assertCountEquals(1)
+        // Still a pointer target: the view-model gets the tap (A10).
+        tapAt(screen.right / 2, seamY)
+        assertEquals(listOf("toggleListening"), actions.calls)
+
+        // Reconnecting: the same.
+        ui = uiOf(ConversationState(connection = Connection.reconnecting), SeamState.Off)
+        rule.waitForIdle()
+        rule.onAllNodes(unnamedClickable).assertCountEquals(0)
+        rule.onAllNodes(hiddenClickable).assertCountEquals(1)
+
+        // Ended: a tap starts a new session, so the seam is an announced button.
+        ui = uiOf(ConversationState(connection = Connection.offline), SeamState.Off, ended = EndReason.other)
+        rule.waitForIdle()
+        rule.onAllNodes(hiddenClickable).assertCountEquals(0)
+        rule.onNodeWithContentDescription(s.get("a11y.resume", Lang.ar))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    @Test fun `a caption's icon follows what it is and its colour who is speaking, also with the seam Off in push-to-talk`() {
+        val listening = uiOf(
+            ConversationState(connection = Connection.online, phase = Phase.hearing, who = Who.me), SeamState.Off,
+        ).copy(mode = ListenMode.ptt)
+        assertEquals(CaptionLook(Who.me, "mic"), captionLook(listening.ownerCaption!!, listening.speaker))
+        assertEquals(CaptionLook(Who.me, null), captionLook(listening.guestCaption!!, listening.speaker))
+        val reading = uiOf(ConversationState(connection = Connection.online, phase = Phase.speaking, who = Who.guest), SeamState.Off)
+        assertEquals(CaptionLook(Who.guest, "speaker"), captionLook(reading.guestCaption!!, reading.speaker))
+
+        // Two captions with the same text keep their own icon and colour.
+        assertEquals(CaptionLook(Who.me, "mic"), captionLook(Caption("same", kind = CaptionKind.listening), Who.me))
+        assertEquals(CaptionLook(null, "pause"), captionLook(Caption("same", kind = CaptionKind.paused), Who.me))
+        assertEquals(CaptionLook(null, "wifi-off"), captionLook(Caption("same", kind = CaptionKind.offline), Who.me))
+        assertEquals(CaptionLook(null, null), captionLook(Caption("same", kind = CaptionKind.idle), Who.me))
+    }
+
+    @Test fun `while idle each half shows the idle title alone over lines, and title and body when it has none`() {
+        val idle = ConversationState(connection = Connection.online)
+        show(uiOf(idle, SeamState.Idle))
+        val empty = ui
+        for (caption in listOf(empty.ownerCaption!!, empty.guestCaption!!)) {
+            rule.onNodeWithText(caption.title).assertExists()
+            rule.onNodeWithText(caption.body!!).assertExists()
+        }
+        ui = uiOf(replayed("rent-dialogue"), SeamState.Idle)
+        rule.waitForIdle()
+        assertTrue(ui.owner.isNotEmpty() && ui.guest.isNotEmpty())
+        for (caption in listOf(ui.ownerCaption!!, ui.guestCaption!!)) {
+            rule.onNodeWithText(caption.title).assertExists()
+            rule.onNodeWithText(caption.body!!).assertDoesNotExist()
+        }
     }
 
     @Test fun `the route tells the view-model when it is visible and keeps the screen awake while shown`() {

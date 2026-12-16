@@ -44,6 +44,7 @@ internal fun uiOf(
     ownerCaption = statusCaption(state, Side.owner, pair, SAMPLE_STRINGS, ended),
     guestCaption = statusCaption(state, Side.guest, pair, SAMPLE_STRINGS, ended),
     seam = seam,
+    speaker = state.who.takeIf { state.phase == Phase.hearing || state.phase == Phase.translating || state.phase == Phase.speaking },
     pair = pair,
     mode = ListenMode.auto,
     handheld = false,
@@ -68,36 +69,52 @@ internal fun said(
     options = emptyMap(), failed = null,
 )
 
-/** The newest translation for the owner: "القسط" is flagged in it. */
+/** The Arabic of the date line: "القسط" is flagged in it. */
 internal const val LONG_NEWEST_AR = "ممكن، القسط الأول بتاريخ 15-01-2027."
 
-/**
- * Twelve utterances of a rent conversation (plan Review Focus 5): an Arabic line with a Latin name and a phone
- * number, a long Turkish word, a date in groups, and a flag on the newest line of the owner half.
- */
-internal val TWELVE: List<Utterance> = listOf(
-    said("u1", Who.me, "مرحبا، البيت لسّا للإيجار؟", "Merhaba, ev hâlâ kiralık mı?"),
-    said("u2", Who.guest, "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.", "نعم، ما زال للإيجار. خمسة وعشرون ألف ليرة في الشهر."),
-    said("u3", Who.me, "ممكن أشوفه اليوم بعد العصر؟", "Bugün ikindiden sonra görebilir miyim?"),
-    said("u4", Who.guest, "Tabii, beşte olur mu?", "طبعاً، هل الساعة الخامسة مناسبة لك؟"),
-    said(
-        "u5", Who.me, "تمام. إذا تأخرت اتصل بـ Mehmet Yılmaz على 0532 555 12 34",
-        "Tamam. Gecikirsem Mehmet Yılmaz'ı 0532 555 12 34'ten arayın.",
-    ),
-    said("u6", Who.guest, "Çekoslovakyalılaştıramadıklarımızdanmışsınız, değil mi?", "يبدو أنك لست من هنا، أليس كذلك؟"),
-    said("u7", Who.me, "هل الفواتير مشمولة بالإيجار؟", "Faturalar kiraya dahil mi?"),
-    said("u8", Who.guest, "Su dahil, elektrik ve doğalgaz değil.", "الماء مشمول، أما الكهرباء والغاز فلا."),
-    said("u9", Who.me, "كم التأمين المطلوب؟", "Ne kadar depozito gerekiyor?"),
-    said("u10", Who.guest, "İki kira, yani elli bin lira.", "إيجار شهرين، أي خمسون ألف ليرة."),
-    said("u11", Who.me, "ممكن أدفع على دفعتين؟", "İki taksitte ödeyebilir miyim?"),
-    said(
-        "u12", Who.guest, "Olur, ilk taksit 15-01-2027 tarihinde.", LONG_NEWEST_AR,
-        targetFlags = listOf(Flag(1, LONG_NEWEST_AR.indexOf("القسط"), LONG_NEWEST_AR.indexOf("القسط") + 5)),
-    ),
+private val B1 = said("", Who.me, "مرحبا، البيت لسّا للإيجار؟", "Merhaba, ev hâlâ kiralık mı?")
+private val B2 = said("", Who.guest, "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.", "نعم، ما زال للإيجار. خمسة وعشرون ألف ليرة في الشهر.")
+private val B3 = said("", Who.me, "ممكن أشوفه اليوم بعد العصر؟", "Bugün ikindiden sonra görebilir miyim?")
+private val B4 = said("", Who.guest, "Tabii, beşte olur mu?", "طبعاً، هل الساعة الخامسة مناسبة لك؟")
+private val B7 = said("", Who.me, "هل الفواتير مشمولة بالإيجار؟", "Faturalar kiraya dahil mi?")
+private val B8 = said("", Who.guest, "Su dahil, elektrik ve doğalgaz değil.", "الماء مشمول، أما الكهرباء والغاز فلا.")
+private val B9 = said("", Who.me, "كم التأمين المطلوب؟", "Ne kadar depozito gerekiyor?")
+private val B10 = said("", Who.guest, "İki kira, yani elli bin lira.", "إيجار شهرين، أي خمسون ألف ليرة.")
+private val B11 = said("", Who.me, "ممكن أدفع على دفعتين؟", "İki taksitte ödeyebilir miyim?")
+
+/** Arabic with a Latin name and a phone number; its Turkish translation has both too. */
+internal val MIXED = said(
+    "", Who.me, "تمام. إذا تأخرت اتصل بـ Mehmet Yılmaz على 0532 555 12 34",
+    "Tamam. Gecikirsem Mehmet Yılmaz'ı 0532 555 12 34'ten arayın.",
 )
+
+/** The long Turkish word, wider than a line at font scale 1.3. */
+internal val LONG_WORD = said("", Who.guest, "Çekoslovakyalılaştıramadıklarımızdanmışsınız, değil mi?", "يبدو أنك لست من هنا، أليس كذلك؟")
+
+/** The date in groups; "القسط" is flagged in its Arabic translation (the owner half). */
+internal val FLAGGED_DATE = said(
+    "", Who.guest, "Olur, ilk taksit 15-01-2027 tarihinde.", LONG_NEWEST_AR,
+    targetFlags = listOf(Flag(1, LONG_NEWEST_AR.indexOf("القسط"), LONG_NEWEST_AR.indexOf("القسط") + 5)),
+)
+
+private fun numbered(vararg u: Utterance) = u.mapIndexed { i, it -> it.copy(id = "u${i + 1}") }
+
+/**
+ * Twelve utterances of a rent conversation (plan Review Focus 5), the hard ones newest so that they are on screen:
+ * the long Turkish word is the newest (Live on both halves), the Arabic line with a Latin name and a phone number
+ * before it and the flagged date line before that (Recent). Older lines scroll away under the controls row.
+ */
+internal val TWELVE: List<Utterance> = numbered(B1, B2, B3, B4, B7, B8, B9, B10, B11, FLAGGED_DATE, MIXED, LONG_WORD)
+
+/** The same conversation with the two hard lines the other way round: the mixed Arabic line Live, the long word Recent. */
+internal val TWELVE_MIXED_LAST: List<Utterance> = numbered(B1, B2, B3, B4, B7, B8, B9, B10, B11, FLAGGED_DATE, LONG_WORD, MIXED)
 
 internal val TWELVE_STATE = ConversationState(
     connection = Connection.online, phase = Phase.translating, who = Who.guest, utterances = TWELVE,
+)
+
+internal val TWELVE_MIXED_LAST_STATE = ConversationState(
+    connection = Connection.online, phase = Phase.translating, who = Who.me, utterances = TWELVE_MIXED_LAST,
 )
 
 /** Records every action, by name and arguments, in the order called. */
