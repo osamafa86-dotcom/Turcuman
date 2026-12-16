@@ -360,7 +360,8 @@ again. The screen stays awake during a conversation.
 
 A conversation is saved when it has at least one translated utterance and saving is on: start time, language pair,
 and each utterance's `who`, source and target. Title = the first source line. Search matches source and target text,
-ignoring case (Turkish rules), Arabic diacritics, tatweel and the alef forms `أ إ آ ٱ`.
+ignoring case (Turkish rules, and the difference between dotted and dotless i), Arabic diacritics, tatweel and the
+alef forms `أ إ آ ٱ`.
 Replay uses `speak` with the stored translation text and language. A row of the list is deleted by swiping it to its
 trailing edge (the same action is offered to the screen reader). On a saved conversation, `saved.copy` puts the whole
 text on the clipboard (for each exchange: the source line, the translation line, an empty line) and `saved.continue`
