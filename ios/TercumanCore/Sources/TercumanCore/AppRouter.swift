@@ -99,6 +99,8 @@ public enum MicAction: Equatable, Sendable {
     private var active = false
     /// What the conversation was last told.
     private var told = false
+    /// The system's question is up: from the call to `request()` until its answer is handled.
+    private var asking = false
 
     /// Called after a change of `screen`, `micAction` or `path`.
     public var onChange: (@MainActor () -> Void)?
@@ -127,7 +129,15 @@ public enum MicAction: Equatable, Sendable {
     public var path: [PushedScreen] { state.path }
 
     /// What the main button of the microphone screen does now.
-    public var micAction: MicAction { state.status == .undetermined ? .allow : .openSettings }
+    ///
+    /// `nil` when the permission is granted: no microphone screen is shown then.
+    public var micAction: MicAction? {
+        switch state.status {
+        case .undetermined: return .allow
+        case .denied: return .openSettings
+        case .granted: return nil
+        }
+    }
 
     // MARK: - Events
 
@@ -150,18 +160,20 @@ public enum MicAction: Equatable, Sendable {
         reconcile()
     }
 
-    /// The microphone screen's main button: asks the system when `micAction` is `allow` (the answer is the rule that
-    /// follows: granted opens the conversation, refused leaves `openSettings`), opens the app's page in Settings when it is
+    /// The microphone screen's main button: asks the system when `micAction` is `allow` (then the permission's status
+    /// decides: granted opens the conversation, refused leaves `openSettings`; a second press while the system is
+    /// asking does nothing), opens the app's page in Settings when it is
     /// `openSettings`.
     public func allow() async {
         guard state.root != .welcome else { return }
         switch state.status {
         case .undetermined:
-            let granted = await permission.request()
-            change {
-                $0.status = granted ? .granted : .denied
-                if granted && $0.root == .mic { $0.root = .place }
-            }
+            guard !asking else { return }
+            asking = true
+            // The answer is read from the permission's status, the one source of truth.
+            _ = await permission.request()
+            asking = false
+            refresh()
             reconcile()
         case .denied:
             openAppSettings()

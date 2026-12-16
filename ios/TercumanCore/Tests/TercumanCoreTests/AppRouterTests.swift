@@ -2,12 +2,15 @@ import Foundation
 import Testing
 @testable import TercumanCore
 
-/// A microphone permission that answers `request()` at once; `status` follows the answer as the system's does.
+/// A microphone permission; `status` follows the answer as the system's does. By default `request()` answers at once.
+/// With `hold`, it suspends until the test calls `resolve`, as the system's dialog does.
 @MainActor private final class FakePermission: MicPermission {
     var status: MicStatus
-    /// What the user answers when asked.
+    /// What the user answers when asked, unless held.
     var answer: Bool
+    var hold = false
     private(set) var requests = 0
+    private var pending: [CheckedContinuation<Bool, Never>] = []
 
     init(_ status: MicStatus, answer: Bool = true) {
         self.status = status
@@ -16,9 +19,25 @@ import Testing
 
     func request() async -> Bool {
         requests += 1
-        status = answer ? .granted : .denied
-        return answer
+        if !hold {
+            status = answer ? .granted : .denied
+            return answer
+        }
+        return await withCheckedContinuation { pending.append($0) }
     }
+
+    /// The user answers the held question: the status changes, then `request()` returns.
+    func resolve(_ granted: Bool) {
+        status = granted ? .granted : .denied
+        for waiting in pending { waiting.resume(returning: granted) }
+        pending = []
+    }
+}
+
+/// Lets the task that called `allow()` run until it is waiting for the answer.
+@MainActor private func untilAsked(_ permission: FakePermission, requests: Int = 1) async {
+    for _ in 0..<100 where permission.requests < requests { await Task.yield() }
+    #expect(permission.requests >= requests, "request() was reached")
 }
 
 /// The conversation's controller as the router sees it: it records what it was told, in order.
@@ -176,6 +195,113 @@ import Testing
         r.router.setActive(true)
         #expect(r.router.screen == .conversation)
         #expect(r.calls == ["visible"])
+    }
+
+    // MARK: events between the request and its answer (the system's dialog makes the scene inactive)
+
+    @Test(arguments: [false, true])
+    func theSceneLeavingWhileTheDialogIsUpThenTheAnswerThenTheSceneReturningTellsTheModelOnceAtTheEnd(granted: Bool) async {
+        let r = rig(onboarded: true, .undetermined)
+        r.permission.hold = true
+        let asking = Task { await r.router.allow() }
+        await untilAsked(r.permission)
+        r.router.setActive(false)
+        r.permission.resolve(granted)
+        await asking.value
+        #expect(r.calls.isEmpty, "the scene is inactive")
+        r.router.setActive(true)
+        if granted {
+            #expect(r.router.screen == .conversation)
+            #expect(r.calls == ["visible"])
+        } else {
+            #expect(r.router.screen == .microphone(inPlace: true))
+            #expect(r.router.micAction == .openSettings)
+            #expect(r.calls.isEmpty)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func theSceneReturningBeforeTheAnswerReachesTheRouterTellsTheModelOnceNotTwice(granted: Bool) async {
+        let r = rig(onboarded: true, .undetermined)
+        r.permission.hold = true
+        let asking = Task { await r.router.allow() }
+        await untilAsked(r.permission)
+        r.router.setActive(false)
+        // The system's status has changed already; the answer is still on its way.
+        r.permission.status = granted ? .granted : .denied
+        r.router.setActive(true)
+        #expect(r.calls == (granted ? ["visible"] : []))
+        r.permission.resolve(granted)
+        await asking.value
+        #expect(r.calls == (granted ? ["visible"] : []))
+        #expect(r.router.screen == (granted ? .conversation : .microphone(inPlace: true)))
+        if !granted { #expect(r.router.micAction == .openSettings) }
+    }
+
+    @Test func aSecondAllowWhileTheSystemIsAskingDoesNothing() async {
+        let r = rig(onboarded: true, .undetermined)
+        r.permission.hold = true
+        let first = Task { await r.router.allow() }
+        await untilAsked(r.permission)
+        let second = Task { await r.router.allow() }
+        for _ in 0..<20 { await Task.yield() }
+        r.permission.resolve(true)
+        await first.value
+        await second.value
+        #expect(r.permission.requests == 1)
+        #expect(r.calls == ["visible"])
+    }
+
+    @Test func theMainButtonWorksAgainOnceAnAnswerHasBeenHandled() async {
+        let r = rig(onboarded: true, .undetermined, answer: false)
+        r.permission.hold = true
+        let asking = Task { await r.router.allow() }
+        await untilAsked(r.permission)
+        r.permission.resolve(false)
+        await asking.value
+        await r.router.allow()
+        #expect(r.permission.requests == 1)
+        #expect(r.opened.settingsOpened == 1)
+    }
+
+    @Test(arguments: [PushedScreen.history, .settings])
+    func aScreenPushedBetweenTheRequestAndAGrantKeepsTheModelQuietUntilItCloses(pushed: PushedScreen) async {
+        let r = rig(onboarded: false, .undetermined)
+        r.permission.hold = true
+        r.router.start()
+        r.router.later()
+        #expect(r.router.screen == .microphone(inPlace: true))
+        let asking = Task { await r.router.allow() }
+        await untilAsked(r.permission)
+        if pushed == .history { r.router.openHistory() } else { r.router.openSettings() }
+        r.permission.resolve(true)
+        await asking.value
+        #expect(r.router.path == [pushed])
+        #expect(r.router.screen == .conversation)
+        #expect(r.calls.isEmpty, "told nothing while the pushed screen is up")
+        r.router.back()
+        #expect(r.calls == ["visible"])
+    }
+
+    @Test func aRefusalAnsweredWhileAScreenIsPushedLeavesTheMicrophoneScreenWhenItCloses() async {
+        let r = rig(onboarded: true, .undetermined)
+        r.permission.hold = true
+        let asking = Task { await r.router.allow() }
+        await untilAsked(r.permission)
+        r.router.openSettings()
+        r.permission.resolve(false)
+        await asking.value
+        r.router.back()
+        #expect(r.router.screen == .microphone(inPlace: true))
+        #expect(r.router.micAction == .openSettings)
+        #expect(r.calls.isEmpty)
+    }
+
+    @Test func thereIsNoMainActionWhenThePermissionIsGranted() {
+        let r = rig(onboarded: true, .granted)
+        #expect(r.router.micAction == nil, "no microphone screen is shown then")
+        #expect(rig(onboarded: true, .undetermined).router.micAction == .allow)
+        #expect(rig(onboarded: true, .denied).router.micAction == .openSettings)
     }
 
     // MARK: not now
