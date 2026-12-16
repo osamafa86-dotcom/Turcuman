@@ -29,6 +29,9 @@ import UIKit
     private(set) var fix: FixUi?
     /// Not nil while the connection has ended; `toggleListening()` begins a new session.
     private(set) var ended: EndReason?
+    /// Whether the conversation is what the user sees: true from `onVisible()` until `onHidden()`. The screen keeps the
+    /// phone awake while it is true.
+    private(set) var isVisible = false
 
     private let controller: ConversationController
     /// Runs `onHidden`'s work: inside a background task in the app, as given in tests.
@@ -68,9 +71,13 @@ import UIKit
 
     // MARK: - Forwarded to the controller
 
-    func onVisible() { controller.onVisible() }
+    func onVisible() {
+        isVisible = true
+        controller.onVisible()
+    }
 
     func onHidden() {
+        isVisible = false
         aroundHidden { controller.onHidden() }
     }
 

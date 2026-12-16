@@ -76,9 +76,9 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           set -o pipefail
-          # Paths whose change needs the app built and tested. When app tests start reading protocol/ (for example
-          # replaying protocol/fixtures in snapshot tests), add `protocol/` here.
-          pattern='^(ios/App/|ios/AppTests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/Package\.resolved$|ios/project\.yml$|design/|\.github/workflows/ios\.yml$)'
+          # Paths whose change needs the app built and tested: the app tests replay protocol/fixtures in the
+          # conversation's snapshots, and ios/UITests/ holds the UI tests.
+          pattern='^(ios/App/|ios/AppTests/|ios/UITests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/Package\.resolved$|ios/project\.yml$|design/|protocol/|\.github/workflows/ios\.yml$)'
           run=true
           # Runs are listed newest first; status=success keeps completed runs whose conclusion is success.
           if ! base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs" -X GET \
@@ -364,7 +364,7 @@ jobs:
                           print(f"    {child.get('name', '')}")
                   return
               for child in node.get("children", []):
-                  walk(child, path + [name] if kind in ("Unit test bundle", "Test Suite") else path)
+                  walk(child, path + [name] if kind in ("Unit test bundle", "UI test bundle", "Test Suite") else path)
           for node in json.load(open(sys.argv[1])).get("testNodes", []):
               walk(node, [])
           PY
