@@ -103,7 +103,9 @@ private struct DateText {
         let day = calendar.startOfDay(for: date)
         let today = calendar.startOfDay(for: now)
         if day == today { return strings.get("history.today", .ar) }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: today), day == yesterday {
+        // The start of the day before: on a day whose midnight a clock change skipped, `today` is 01:00, and a day
+        // earlier at 01:00 is not a start of day.
+        if let before = calendar.date(byAdding: .day, value: -1, to: today), day == calendar.startOfDay(for: before) {
             return strings.get("history.yesterday", .ar)
         }
         let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)

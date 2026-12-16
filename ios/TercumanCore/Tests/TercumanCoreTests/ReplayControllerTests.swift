@@ -235,7 +235,8 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         rig.player.log = log
         rig.replayOnline(0)
         #expect(rig.route.acquired)
-        #expect(log.entries.first == "route.acquire")
+        #expect(log.entries == ["player.stopAll", "route.acquire"])
+        #expect(rig.player.handled.isEmpty)
         rig.serve(audioStart("r1"))
         rig.last.emit(.binary(Data(count: 960)))
         rig.serve(audioEnd("r1"))
@@ -392,23 +393,143 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(rig.last.closed)
     }
 
-    @Test func theConversationsPlayerAndRouteHandlersAreBackOnceTheSessionIsStopped() {
+    // MARK: - The player and the route (ruling I37)
+
+    @Test func thePlayerIsEmptiedWhenASessionOpensAndTheListenersAreTheReplays() {
         let rig = Rig()
         var conversationEvents: [PlaybackEvent] = []
         var conversationInterruptions: [AudioInterruption] = []
         rig.player.onEvent = { conversationEvents.append($0) }
         rig.route.onInterruption = { conversationInterruptions.append($0) }
-        rig.replayOnline(0)
+        rig.player.report(.started("u3")) // conversation audio still in the player
+        #expect(rig.player.stopAlls == 0)
+        rig.vm.replay(line: 0)
+        #expect(rig.player.stopAlls == 1)
+        #expect(conversationEvents == [.started("u3"), .ended("u3")]) // emptied before the replay listens
+        rig.serve(ready)
         rig.player.report(.started("r1"))
-        rig.player.report(.ended("r1"))
-        #expect(conversationEvents.isEmpty)
+        #expect(rig.route.interrupt(.began))
+        #expect(conversationEvents == [.started("u3"), .ended("u3")])
+        #expect(conversationInterruptions.isEmpty)
+        #expect(rig.playbacks == [.playback(id: "r1", state: .started), .playback(id: "r1", state: .ended)])
+    }
+
+    @Test func playbackIsReportedOnlyForTheReplaysItSent() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.player.report(.started("u7"))
+        rig.player.report(.ended("u7"))
+        rig.player.report(.started("r9"))
+        #expect(rig.playbacks.isEmpty)
+        #expect(rig.ui.playing == nil)
+        #expect(rig.ui.waiting == 0)
+    }
+
+    /// Opens a session in which line 0 plays, with a recording listener in place before as the conversation's.
+    private func playingWithConversationListener() -> (Rig, () -> [PlaybackEvent]) {
+        let rig = Rig()
+        var conversationEvents: [PlaybackEvent] = []
+        rig.player.onEvent = { conversationEvents.append($0) }
+        rig.replayOnline(0)
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        conversationEvents = []
+        return (rig, { conversationEvents })
+    }
+
+    @Test func theEndedThatEmptyingThePlayerReportsAtShutDownGoesNowhere() {
+        let (rig, conversationEvents) = playingWithConversationListener()
+        let stops = rig.player.stopAlls
+        rig.vm.shutDown()
+        #expect(rig.player.stopAlls == stops + 1)
+        #expect(rig.last.sent.last == .bye)
+        #expect(!rig.playbacks.contains(.playback(id: "r1", state: .ended)))
+        #expect(conversationEvents().isEmpty)
+    }
+
+    @Test func theEndedThatEmptyingThePlayerReportsAfterAnEndedConnectionGoesNowhere() {
+        let (rig, conversationEvents) = playingWithConversationListener()
+        let sent = rig.last.texts.count
+        rig.last.emit(.closed(code: 4401))
+        #expect(!rig.route.acquired)
+        #expect(rig.last.texts.count == sent)
+        #expect(conversationEvents().isEmpty)
+        #expect(rig.ui.playing == nil)
+    }
+
+    @Test func theEndedThatEmptyingThePlayerReportsAtTheIdleStopGoesNowhere() {
+        let rig = Rig()
+        var conversationEvents: [PlaybackEvent] = []
+        rig.player.onEvent = { conversationEvents.append($0) }
+        rig.replayOnline(0)
+        conversationEvents = []
         rig.scheduler.advance(by: .seconds(60))
         #expect(rig.last.closed)
-        rig.player.report(.started("u1"))
-        #expect(conversationEvents == [.started("u1")])
-        #expect(rig.route.acquire())
-        rig.route.interrupt(.began)
-        #expect(conversationInterruptions == [.began])
+        rig.player.report(.started("r1")) // a late report after the stop
+        rig.player.report(.ended("r1"))
+        #expect(rig.last.sent.last == .bye)
+        #expect(conversationEvents.isEmpty)
+        #expect(rig.ui.playing == nil)
+    }
+
+    // MARK: - The line asked for (ruling I38)
+
+    @Test func theLineAskedForIsWaitingUntilItPlays() {
+        let rig = Rig()
+        rig.vm.replay(line: 1)
+        #expect(rig.ui.waiting == 1) // connecting
+        rig.serve(ready)
+        #expect(rig.speaks.count == 1)
+        #expect(rig.ui.waiting == 1) // the speech is being made
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        #expect(rig.ui.playing == 1)
+        #expect(rig.ui.waiting == nil)
+        rig.player.report(.ended("r1"))
+        #expect(rig.ui.waiting == nil)
+    }
+
+    @Test func aNewerTapMovesTheWaitingMark() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        rig.vm.replay(line: 1)
+        #expect(rig.ui.playing == nil)
+        #expect(rig.ui.waiting == 1)
+        rig.vm.replay(line: 0)
+        #expect(rig.ui.waiting == 0)
+    }
+
+    @Test func theWaitingMarkGoesWithAnEndedConnectionAndAtShutDown() {
+        let ended = Rig()
+        ended.vm.replay(line: 0)
+        #expect(ended.ui.waiting == 0)
+        ended.last.emit(.closed(code: 4401))
+        #expect(ended.ui.waiting == nil)
+        #expect(ended.ui.caption == .ended)
+
+        let sentNotPlayed = Rig()
+        sentNotPlayed.replayOnline(0)
+        sentNotPlayed.last.emit(.closed(code: 4429))
+        #expect(sentNotPlayed.ui.waiting == nil)
+
+        let left = Rig()
+        left.replayOnline(1)
+        #expect(left.ui.waiting == 1)
+        left.vm.shutDown()
+        #expect(left.ui.waiting == nil)
+        #expect(left.reported.last?.waiting == nil)
+    }
+
+    @Test func aRouteRefusedAtOpenLeavesNoSessionAndNothingToRelease() {
+        let rig = Rig()
+        rig.route.acquireAnswer = false
+        rig.vm.replay(line: 0)
+        #expect(rig.ui.waiting == nil)
+        rig.vm.shutDown()
+        #expect(rig.route.releases == 0)
+        #expect(rig.player.stopAlls == 1) // the one at open
     }
 
     // MARK: - The status caption

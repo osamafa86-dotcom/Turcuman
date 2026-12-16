@@ -102,6 +102,41 @@ private func rentDialogue() throws -> [SavedExchange] {
         #expect(inUTC[0].rows.map(\.time) == ["22:30"])
     }
 
+    @Test func yesterdayIsFoundAfterASpringChangeThatSkipsMidnight() {
+        // Beirut moves from 00:00 to 01:00 on 2026-03-29: that day starts at 01:00.
+        let beirut = TimeZone(identifier: "Asia/Beirut")!
+        let now = at(2026, 3, 29, 12, 0, in: beirut)
+        let sections = historySections(
+            [saved(3, at(2026, 3, 29, 9, 0, in: beirut)), saved(2, at(2026, 3, 28, 0, 0, in: beirut)),
+             saved(1, at(2026, 3, 27, 23, 59, in: beirut))],
+            now: now, timeZone: beirut, strings: strings
+        )
+        #expect(sections.map(\.header) == ["اليوم", "أمس", "الجمعة 27 مارس"])
+        #expect(sections.map { $0.rows.map(\.time) } == [["09:00"], ["00:00"], ["23:59"]])
+    }
+
+    @Test func yesterdayIsFoundAfterCairosSpringChange() {
+        // Cairo moves from 00:00 to 01:00 on 2026-04-24.
+        let cairo = TimeZone(identifier: "Africa/Cairo")!
+        let now = at(2026, 4, 24, 12, 0, in: cairo)
+        let sections = historySections(
+            [saved(3, at(2026, 4, 24, 10, 0, in: cairo)), saved(2, at(2026, 4, 23, 18, 0, in: cairo)),
+             saved(1, at(2026, 4, 22, 18, 0, in: cairo))],
+            now: now, timeZone: cairo, strings: strings
+        )
+        #expect(sections.map(\.header) == ["اليوم", "أمس", "الأربعاء 22 أبريل"])
+    }
+
+    @Test func yesterdayIsFoundAroundAnAutumnChange() {
+        // Beirut goes back from 00:00 to 23:00 on the night of 2026-10-24: that day has 25 hours.
+        let beirut = TimeZone(identifier: "Asia/Beirut")!
+        let conversations = [saved(2, at(2026, 10, 25, 9, 0, in: beirut)), saved(1, at(2026, 10, 24, 9, 0, in: beirut))]
+        let onTheDayAfter = historySections(conversations, now: at(2026, 10, 25, 12, 0, in: beirut), timeZone: beirut, strings: strings)
+        #expect(onTheDayAfter.map(\.header) == ["اليوم", "أمس"])
+        let twoDaysAfter = historySections(conversations, now: at(2026, 10, 26, 12, 0, in: beirut), timeZone: beirut, strings: strings)
+        #expect(twoDaysAfter.map(\.header) == ["أمس", "السبت 24 أكتوبر"])
+    }
+
     @Test func aRowShowsTheTitleAndTheGuestLanguagesArabicName() {
         let sections = historySections(
             [saved(2, at(2026, 12, 16, 14, 20), guest: .en, title: "Hello"), saved(1, at(2026, 12, 16, 9, 15))],

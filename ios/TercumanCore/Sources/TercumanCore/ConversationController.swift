@@ -67,8 +67,8 @@ public typealias SessionFactory = @MainActor (
 /// has been handled in full and only when `ui` changed. The session is **held** — `pause` sent, microphone and player
 /// stopped — while the user has paused, the screen is hidden, an audio interruption is in progress, the microphone or
 /// the audio route could not be had, or the connection has ended; the connection is kept while held. It sets the
-/// callbacks of the microphone, player, route and settings it is given (one controller at a time uses them); call
-/// `shutDown()` when it is discarded.
+/// callbacks of the microphone and settings it is given when it is made, and those of the player and the route each
+/// time it takes the session slot (ruling I37); call `shutDown()` when it is discarded.
 @MainActor public final class ConversationController {
     /// What the screen draws; current once a call or event has been handled.
     public private(set) var ui: ConversationUi
@@ -155,14 +155,6 @@ public typealias SessionFactory = @MainActor (
             guard let self else { return }
             handling { onMicStopped() }
         }
-        player.onEvent = { [weak self] event in
-            guard let self else { return }
-            handling { onPlayback(event) }
-        }
-        route.onInterruption = { [weak self] event in
-            guard let self else { return }
-            handling { onInterruption(event) }
-        }
         settings.onChange = { [weak self] next in
             guard let self else { return }
             handling { onSettings(next) }
@@ -221,7 +213,7 @@ public typealias SessionFactory = @MainActor (
             guard let current = conversation else { return }
             if current.client.ended != nil {
                 clearHolds()
-                slot.take(current.client)
+                takeSlot(current.client)
                 current.client.start()
                 reconcile()
             } else if current.client.state.connection != .online {
@@ -479,10 +471,26 @@ public typealias SessionFactory = @MainActor (
 
     /// The screen shows `c`: it holds the slot, it is visible, and it is started unless its connection has ended.
     private func show(_ c: Conversation) {
-        slot.take(c.client)
+        takeSlot(c.client)
         c.client.setVisible(true)
         if c.client.ended == nil { c.client.start() }
         reconcile()
+    }
+
+    /// Takes the session slot for `client` and, with it, the phone's audio: the player's and the route's listeners are
+    /// this controller's from here on (ruling I37). Always before the route is acquired or the microphone started. A
+    /// client stopped by another taker needs no callback: the screen is hidden then, and `onVisible` takes the slot
+    /// again.
+    private func takeSlot(_ client: SessionClient) {
+        slot.take(client)
+        player.onEvent = { [weak self] event in
+            guard let self else { return }
+            handling { onPlayback(event) }
+        }
+        route.onInterruption = { [weak self] event in
+            guard let self else { return }
+            handling { onInterruption(event) }
+        }
     }
 
     private func hello(_ pair: LanguagePair) -> ClientMsg {

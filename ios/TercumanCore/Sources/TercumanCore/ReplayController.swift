@@ -38,14 +38,18 @@ public struct ReplayUi: Equatable, Sendable {
     public var lines: [SavedLineUi]
     /// The index in `lines` of the line whose replay the speaker is playing.
     public var playing: Int?
+    /// The index in `lines` of the line that was asked for and is not playing yet: set at the tap, cleared when its
+    /// playback starts, when another line replaces it, when the waiting replay is dropped and when the session closes.
+    public var waiting: Int?
     /// The status caption at the bottom of the screen (in Arabic, through `Strings` with `kind.key`): `offline`,
     /// `ended` or `limit`; nil for none.
     public var caption: CaptionKind?
 
-    public init(pair: LanguagePair, lines: [SavedLineUi], playing: Int?, caption: CaptionKind?) {
+    public init(pair: LanguagePair, lines: [SavedLineUi], playing: Int?, waiting: Int?, caption: CaptionKind?) {
         self.pair = pair
         self.lines = lines
         self.playing = playing
+        self.waiting = waiting
         self.caption = caption
     }
 }
@@ -53,21 +57,28 @@ public struct ReplayUi: Equatable, Sendable {
 /// The saved-conversation screen's logic for playing a saved line. There is one live session per install and no
 /// microphone on this screen.
 ///
-/// - A tap on a line's replay acquires the audio route (if the system refuses, nothing happens) and, when the screen
-///   has no open session, takes the session slot (the conversation's session says `bye`) and starts a client whose
-///   `hello` has the saved pair, push-to-talk, `speak` on and the voice and rate of the settings.
+/// - A tap on a line's replay, when the screen has no open session, takes the session slot (the conversation's
+///   session says `bye`), empties the player, takes the player's and the route's listeners, acquires the audio route
+///   and starts a client whose `hello` has the saved pair, push-to-talk, `speak` on and the voice and rate of the
+///   settings. With a session open, it acquires the route afresh. If the system refuses the route, the tap does
+///   nothing more (a session it was opening is given up before it connects).
 /// - The replay is sent as `speak` (`r1`, `r2`, …, the stored translation and its language) once the session is
 ///   online. One replay waits at a time; a newer tap replaces it. A tap while a replay plays or is on its way stops
 ///   it in the player first, and audio for it that arrives later is dropped: the newer replay replaces it.
-/// - The session's audio goes to the player; the player's events are reported as `playback`.
+/// - The session's audio goes to the player; the player's events for the replays it sent are reported as
+///   `playback`.
 /// - With nothing playing, the client is stopped (`bye`) 60 s after the last playback ended, after it came online
 ///   or after the last replay was sent; the next tap opens a new session.
 /// - A connection that ends for good closes the session; a replay that was waiting is dropped and the screen shows
 ///   `status.ended` or `status.limit` until the next tap. While a replay waits and the connection is down, it shows
 ///   `status.offline`.
 ///
-/// While its session is open it holds the player's `onEvent` and the route's `onInterruption`, and gives back the
-/// ones it found there when the session closes. Synchronous and on the main actor; it reports through `onChange`,
+/// - When another client takes the slot (the conversation is shown again, or another saved conversation plays), the
+///   session closes at that moment, inside that `take`: the waiting replay is dropped, the player is emptied and the
+///   route acquisition released, so the taker finds the audio free (ruling I37).
+///
+/// A session is open only once the route was acquired for it; nothing touches the player or the route when no session
+/// is open. Synchronous and on the main actor; it reports through `onChange`,
 /// called with the new `ui` once a call or event has been handled in full and only when `ui` changed. Call
 /// `shutDown()` when the screen is left.
 @MainActor public final class ReplayController {
@@ -99,9 +110,8 @@ public struct ReplayUi: Equatable, Sendable {
     private var ended: EndReason?
     private var idle: (any ScheduledWork)?
     private var replays = 0
-    /// What the player and the route reported to before the session took them.
-    private var previousOnEvent: (@MainActor (PlaybackEvent) -> Void)?
-    private var previousOnInterruption: (@MainActor (AudioInterruption) -> Void)?
+    /// The line asked for and not playing yet (`ReplayUi.waiting`).
+    private var asked: Int?
     /// After `shutDown()` nothing reaches the controller.
     private var closed = false
     private var depth = 0
@@ -125,7 +135,7 @@ public struct ReplayUi: Equatable, Sendable {
         ui = ReplayUi(
             pair: pair,
             lines: exchanges.map { SavedLineUi(who: $0.who, source: $0.source, target: $0.target, replay: Self.offer($0)) },
-            playing: nil, caption: nil
+            playing: nil, waiting: nil, caption: nil
         )
     }
 
@@ -133,14 +143,18 @@ public struct ReplayUi: Equatable, Sendable {
     public func replay(line: Int) {
         handling {
             guard exchanges.indices.contains(line), Self.offer(exchanges[line]) == .enabled else { return }
-            guard route.acquire() else { return }
+            if client == nil {
+                guard open() else { return }
+            } else {
+                guard route.acquire() else { return }
+            }
             ended = nil
             if let old = current {
                 current = nil
                 player.handle(.stop(id: old))
             }
             waiting = line
-            if client == nil { open() }
+            asked = line
             sendWaiting()
         }
     }
@@ -149,7 +163,6 @@ public struct ReplayUi: Equatable, Sendable {
     /// reaches the controller afterwards; calling it again does nothing.
     public func shutDown() {
         handling {
-            waiting = nil
             ended = nil
             close()
         }
@@ -158,17 +171,9 @@ public struct ReplayUi: Equatable, Sendable {
 
     // MARK: - Session
 
-    private func open() {
-        previousOnEvent = player.onEvent
-        previousOnInterruption = route.onInterruption
-        player.onEvent = { [weak self] event in
-            guard let self else { return }
-            handling { onPlayback(event) }
-        }
-        route.onInterruption = { [weak self] event in
-            guard let self else { return }
-            handling { onInterruption(event) }
-        }
+    /// Opens a session: takes the slot, empties the player, takes the player's and the route's listeners, acquires
+    /// the route and starts the client. False, with nothing open, when the route cannot be had.
+    private func open() -> Bool {
         let pair = pair
         let settings = settings
         let c = newSession({ Self.hello(pair, settings.current) }, { pair }, [])
@@ -186,12 +191,30 @@ public struct ReplayUi: Equatable, Sendable {
             guard let self, let c else { return }
             handling { onAudio(c, event) }
         }
-        slot.take(c)
+        slot.take(c) { [weak self, weak c] in
+            guard let self, let c else { return }
+            handling { onLost(c) }
+        }
+        player.stopAll() // what is still queued is the conversation's
+        player.onEvent = { [weak self] event in
+            guard let self else { return }
+            handling { onPlayback(event) }
+        }
+        route.onInterruption = { [weak self] event in
+            guard let self else { return }
+            handling { onInterruption(event) }
+        }
+        guard route.acquire() else {
+            client = nil
+            slot.release(c)
+            return false
+        }
         c.start()
+        return true
     }
 
-    /// Stops the client, releases the slot, silences the player, releases the route and gives the player and the
-    /// route their handlers back. Nothing when no session is open.
+    /// Stops the client, releases the slot, empties the player and releases the route it acquired; the screen has no
+    /// session after it. Nothing when no session is open.
     private func close() {
         guard let c = client else { return }
         client = nil // what it reports from here on is ignored
@@ -201,12 +224,10 @@ public struct ReplayUi: Equatable, Sendable {
         player.stopAll()
         current = nil
         playing = nil
+        waiting = nil
+        asked = nil
         wasOnline = false
-        route.release()
-        player.onEvent = previousOnEvent
-        route.onInterruption = previousOnInterruption
-        previousOnEvent = nil
-        previousOnInterruption = nil
+        route.release() // an open session has acquired the route
     }
 
     private func sendWaiting() {
@@ -239,6 +260,13 @@ public struct ReplayUi: Equatable, Sendable {
         }
     }
 
+    /// Another client took the slot and stopped `c`: close now, before the taker acquires the route.
+    private func onLost(_ c: SessionClient) {
+        guard client === c else { return }
+        ended = nil
+        close()
+    }
+
     private func onEnded(_ c: SessionClient) {
         guard client === c, let reason = c.ended else { return }
         if waiting != nil {
@@ -263,12 +291,15 @@ public struct ReplayUi: Equatable, Sendable {
     private func onPlayback(_ event: PlaybackEvent) {
         switch event {
         case let .started(id):
+            guard lineOf[id] != nil else { return } // not a replay of this screen
             if id == current {
                 playing = lineOf[id]
+                asked = nil
                 cancelIdle()
             }
             client?.send(.playback(id: id, state: .started))
         case let .ended(id):
+            guard lineOf[id] != nil else { return }
             // `current` is nil while a tap stops the replay it replaces.
             if id == current || current == nil { playing = nil }
             client?.send(.playback(id: id, state: .ended))
@@ -318,6 +349,7 @@ public struct ReplayUi: Equatable, Sendable {
         guard depth == 0, !closed else { return }
         var next = ui
         next.playing = playing
+        next.waiting = asked
         next.caption = caption()
         guard next != ui else { return }
         ui = next
