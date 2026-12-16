@@ -92,12 +92,32 @@ import TercumanCore
         player.stopAll()
         #expect(player.handled == [.start(id: "u1", sampleRate: 24_000), .chunk(id: "u1", pcm: Data([1, 2]))])
         #expect(player.stopAlls == 1)
-        #expect(events == [], "stopAll reports nothing by itself")
+        #expect(events == [], "nothing had started: stopAll reports nothing")
         let asProtocol: any Player = player
         player.report(.started("u1"))
         player.report(.ended("u1"))
         #expect(events == [.started("u1"), .ended("u1")])
+        player.stopAll()
+        #expect(events == [.started("u1"), .ended("u1")], "u1 had ended: stopAll reports nothing")
         #expect(asProtocol.onEvent != nil)
+    }
+
+    @Test func stopAllReportsEndedForTheIdThatHadStartedAndNotEndedOnce() {
+        let player = FakePlayer()
+        var events: [PlaybackEvent] = []
+        player.onEvent = { events.append($0) }
+        player.report(.started("u1"))
+        player.report(.ended("u1"))
+        player.report(.started("u2"))
+        player.stopAll()
+        #expect(events == [.started("u1"), .ended("u1"), .started("u2"), .ended("u2")], "as the real player does")
+        player.stopAll()
+        #expect(events.count == 4, "once")
+        player.report(.started("r1"))
+        player.report(.ended("r1"))
+        player.stopAll()
+        #expect(events.suffix(2) == [.started("r1"), .ended("r1")])
+        #expect(player.stopAlls == 3)
     }
 }
 
@@ -134,5 +154,31 @@ import TercumanCore
         #expect(seen == [.began, .ended, .began])
         let asProtocol: any AudioRoute = route
         #expect(asProtocol.onInterruption != nil)
+    }
+}
+
+@MainActor @Suite struct CallLogTests {
+    @Test func theFakesLogEveryCallInOrderEvenOnesThatChangeNothing() {
+        let log = CallLog()
+        let mic = FakeMic(), player = FakePlayer(), route = FakeRoute()
+        mic.log = log
+        player.log = log
+        route.log = log
+        route.release()
+        route.acquireAnswer = false
+        _ = route.acquire()
+        route.acquireAnswer = true
+        _ = route.acquire()
+        mic.stop()
+        _ = mic.start { _ in }
+        player.stopAll()
+        mic.stop()
+        route.release()
+        #expect(log.entries == [
+            "route.release", "route.acquire", "route.acquire", "mic.stop", "mic.start", "player.stopAll", "mic.stop",
+            "route.release",
+        ])
+        #expect(route.releases == 1)
+        #expect(mic.stops == 1)
     }
 }

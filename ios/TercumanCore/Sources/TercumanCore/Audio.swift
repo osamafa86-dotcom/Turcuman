@@ -42,7 +42,8 @@ public enum AudioInterruption: Equatable, Sendable {
 @MainActor public protocol Player: AnyObject {
     var onEvent: (@MainActor (PlaybackEvent) -> Void)? { get set }
     func handle(_ event: AudioEvent)
-    /// Silences everything at once and forgets what was queued.
+    /// Silences everything at once and forgets what was queued. Reports `ended` for the id that had been reported
+    /// `started` and not yet `ended`, if there is one, and nothing otherwise.
     func stopAll()
 }
 

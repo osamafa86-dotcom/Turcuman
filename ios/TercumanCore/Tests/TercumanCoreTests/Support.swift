@@ -57,6 +57,8 @@ struct FixtureLine {
     let dir: String
     /// The `msg` object as JSON text; nil for a binary line.
     let msg: String?
+    /// The size of a binary line's frame; nil for a text line.
+    var binary: Int? = nil
 }
 
 enum Fixtures {
@@ -74,7 +76,9 @@ enum Fixtures {
             for raw in text.split(separator: "\n") where !raw.isEmpty {
                 let v = try JSONValue(String(raw))
                 guard case .string(let d)? = v["dir"] else { continue }
-                out.append(FixtureLine(file: file, dir: d, msg: v["msg"]?.json))
+                var size: Int?
+                if case .number(let n)? = v["binary"] { size = Int(n) }
+                out.append(FixtureLine(file: file, dir: d, msg: v["msg"]?.json, binary: size))
             }
         }
         return out
@@ -168,6 +172,8 @@ enum TestDecode {
 /// by itself as a microphone that could not be restarted does.
 @MainActor final class FakeMic: Mic {
     var onStopped: (@MainActor () -> Void)?
+    /// Records every call of `start` ("mic.start") and `stop` ("mic.stop") when set.
+    var log: CallLog?
     /// What the next `start` from stopped answers.
     var available = true
     /// Every call of `start`.
@@ -182,6 +188,7 @@ enum TestDecode {
 
     func start(onFrame: @escaping @MainActor (Data) -> Void) -> Bool {
         startCalls += 1
+        log?.add("mic.start")
         if running {
             self.onFrame = onFrame // replaces the handler; no second engine
             return true
@@ -193,6 +200,7 @@ enum TestDecode {
     }
 
     func stop() {
+        log?.add("mic.stop")
         guard running else { return }
         stops += 1
         onFrame = nil
@@ -248,20 +256,40 @@ enum TestDecode {
     }
 }
 
-/// A player the test drives: it records the audio events and `stopAll` calls it is given and reports only what
-/// the test tells it to, as the speaker would.
+/// A player the test drives: it records the audio events and `stopAll` calls it is given and reports what the test
+/// tells it to, as the speaker would; `stopAll` reports `ended` for the id it last reported `started` for and has not
+/// yet reported `ended` for, as the real player does, and nothing otherwise.
 @MainActor final class FakePlayer: Player {
     var onEvent: (@MainActor (PlaybackEvent) -> Void)?
+    /// Records `player.stopAll` when set.
+    var log: CallLog?
     private(set) var handled: [AudioEvent] = []
     private(set) var stopAlls = 0
+    /// The id reported started and not yet reported ended.
+    private var playing: String?
 
     func handle(_ event: AudioEvent) { handled.append(event) }
 
-    /// Reports nothing by itself.
-    func stopAll() { stopAlls += 1 }
+    func stopAll() {
+        stopAlls += 1
+        log?.add("player.stopAll")
+        if let id = playing { report(.ended(id)) }
+    }
 
     /// The speaker started or ended `event`'s id.
-    func report(_ event: PlaybackEvent) { onEvent?(event) }
+    func report(_ event: PlaybackEvent) {
+        switch event {
+        case let .started(id): playing = id
+        case let .ended(id): if playing == id { playing = nil }
+        }
+        onEvent?(event)
+    }
+}
+
+/// What the fakes were asked to do, in order, as text ("mic.start", "route.release", "send pause", ...).
+@MainActor final class CallLog {
+    private(set) var entries: [String] = []
+    func add(_ entry: String) { entries.append(entry) }
 }
 
 /// An audio route the test drives, keeping the `AudioRoute` contract: `acquire` answers what the test sets,
@@ -276,15 +304,19 @@ enum TestDecode {
     private(set) var acquires = 0
     /// Releases that let go of an acquired route.
     private(set) var releases = 0
+    /// Records every call of `acquire` ("route.acquire") and `release` ("route.release") when set.
+    var log: CallLog?
 
     func acquire() -> Bool {
         acquires += 1
+        log?.add("route.acquire")
         guard acquireAnswer else { return false }
         acquired = true
         return true
     }
 
     func release() {
+        log?.add("route.release")
         guard acquired else { return }
         acquired = false
         releases += 1
