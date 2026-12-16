@@ -1,7 +1,14 @@
 name: ios
 
-# One run per commit: push only, as in engine.yml (private repository, no forks). Branches only: GitHub does not
-# apply `paths` to tag pushes, so without this filter a tag would start a Mac job.
+# One run per commit, on pushes only: the repository is public, but no pull request (and so no fork) starts this
+# workflow, and it uses no secret (only the run's own token). Branches only: GitHub does not apply `paths` to tag
+# pushes, so without this filter a tag would start a Mac job.
+#
+# Scratch branches: every branch whose name starts with `shots/ios` (`shots/ios`, `shots/ios-b`, one per
+# implementer) runs only the job `record`, which pushes its results to the branch's own name followed by `-out`
+# (`shots/ios` -> `shots/ios-out`, `shots/ios-b` -> `shots/ios-b-out`). Those results branches also start with
+# `shots/ios`, and so does `shots/ios-app-out`, but they are harmless: they are pushed only by the step "Push
+# results" with this workflow's own token (GITHUB_TOKEN), and a push made with that token starts no workflow run.
 on:
   push:
     branches: ["**"]
@@ -28,9 +35,9 @@ env:
   SIM_OS: "26.5"
 
 jobs:
-  # The core on Linux, on every matching push except to the scratch branch.
+  # The core on Linux, on every matching push except to a scratch branch (shots/ios*).
   core:
-    if: github.ref != 'refs/heads/shots/ios'
+    if: ${{ !startsWith(github.ref, 'refs/heads/shots/ios') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # The official Swift image at the Swift that Xcode 26.6 ships (6.3.3), so a core test that needs a newer Swift
@@ -47,8 +54,9 @@ jobs:
   # successful run, so a cancelled or red app run is never masked by a later push. No such run, a base that cannot
   # be fetched, or any error on the way: the Mac runs. Changes to protocol/ or to the core's tests alone do not
   # need a Mac.
+  # Not on a scratch branch (shots/ios*): record runs there instead.
   app-changed:
-    if: github.ref != 'refs/heads/shots/ios'
+    if: ${{ !startsWith(github.ref, 'refs/heads/shots/ios') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -232,8 +240,8 @@ jobs:
             -destination "platform=iOS Simulator,name=$SIM_NAME,OS=$SIM_OS" \
             -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
-      # Always on the scratch branch (record, to shots/ios-out); elsewhere only when something failed (app, to
-      # shots/ios-app-out). Both jobs run this same step.
+      # Always on a scratch branch (record, to that branch's name followed by -out, e.g. shots/ios-out); elsewhere
+      # only when something failed (app, to shots/ios-app-out). Both jobs run this same step.
       - name: Push results to ${{ env.OUT_BRANCH }}
         if: ${{ !cancelled() && (env.RECORD == 'true' || failure()) }}
         env:
@@ -292,18 +300,19 @@ jobs:
             commit -q -m "ios $GITHUB_JOB: run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT of $GITHUB_SHA"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$OUT_BRANCH"
 
-  # Only on the scratch branch: the same step list as app (one YAML anchor, so every scratch run exercises the
-  # failure report a red app run sends), recording snapshots, with failing tests allowed; the results always come
-  # back as one orphan commit on shots/ios-out.
+  # Only on a scratch branch (every branch whose name starts with shots/ios): the same step list as app (one YAML
+  # anchor, so every scratch run exercises the failure report a red app run sends), recording snapshots, with
+  # failing tests allowed; the results always come back as one orphan commit on the pushed branch's own name
+  # followed by -out (shots/ios -> shots/ios-out, shots/ios-b -> shots/ios-b-out).
   record:
-    if: github.ref == 'refs/heads/shots/ios'
+    if: ${{ startsWith(github.ref, 'refs/heads/shots/ios') }}
     runs-on: macos-26
     timeout-minutes: 30
     permissions:
       contents: write
     env:
       RECORD: "true"
-      OUT_BRANCH: shots/ios-out
+      OUT_BRANCH: ${{ github.ref_name }}-out
       SNAPSHOT_TESTING_RECORD: all
       TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
     steps: *mac-steps
