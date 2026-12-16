@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.AudioDeviceInfoBuilder
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -123,6 +124,152 @@ class AudioRouterTest {
         shadow.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
         assertFalse(router.acquire())
         assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
+    }
+
+    private fun connect(type: Int): AudioDeviceInfo {
+        val info = device(type)
+        shadow.addOutputDevice(info, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        return info
+    }
+
+    @Test fun `router - a headset connecting while acquired emits one Began, lets go, and no Ended follows`() = runTest {
+        audioManager.mode = AudioManager.MODE_NORMAL
+        listen()
+        assertTrue(router.acquire())
+        connect(AudioDeviceInfo.TYPE_WIRED_HEADSET)
+        assertEquals(listOf(Began), seen)
+        assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
+        focus(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(listOf(Began), seen)
+    }
+
+    @Test fun `router - devices already connected at acquire emit nothing`() = runTest {
+        shadow.addOutputDevice(device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO), false)
+        listen()
+        assertTrue(router.acquire())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(emptyList(), seen)
+        assertEquals(AudioManager.MODE_IN_COMMUNICATION, audioManager.mode)
+    }
+
+    @Test fun `router - a device that is not a headset connecting emits nothing`() = runTest {
+        listen()
+        assertTrue(router.acquire())
+        val hdmi = connect(AudioDeviceInfo.TYPE_HDMI)
+        shadow.removeOutputDevice(hdmi, false)
+        connect(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+        assertEquals(emptyList(), seen)
+    }
+
+    @Test fun `router - a headset connecting when not acquired emits nothing`() = runTest {
+        listen()
+        val first = connect(AudioDeviceInfo.TYPE_USB_HEADSET)
+        assertTrue(router.acquire())
+        router.release()
+        shadow.removeOutputDevice(first, false)
+        connect(AudioDeviceInfo.TYPE_WIRED_HEADSET)
+        assertEquals(emptyList(), seen)
+    }
+
+    @Test fun `router - after a headset connects, acquire routes to it`() = runTest {
+        shadow.addAvailableCommunicationDevice(device(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER), false)
+        listen()
+        assertTrue(router.acquire())
+        assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audioManager.communicationDevice?.type)
+
+        val headset = device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        shadow.addAvailableCommunicationDevice(headset, false)
+        shadow.addOutputDevice(headset, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(Began), seen)
+
+        assertTrue(router.acquire())
+        assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, audioManager.communicationDevice?.type)
+    }
+
+    @Test fun `router - after a permanent focus loss it lets go, and acquire starts afresh`() = runTest {
+        audioManager.mode = AudioManager.MODE_NORMAL
+        listen()
+        assertTrue(router.acquire())
+        focus(AudioManager.AUDIOFOCUS_LOSS)
+        assertEquals(listOf(Began), seen)
+        assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
+        assertNotNull(shadow.lastAbandonedAudioFocusRequest)
+
+        audioManager.mode = AudioManager.MODE_RINGTONE // release() after letting go must touch nothing
+        router.release()
+        assertEquals(AudioManager.MODE_RINGTONE, audioManager.mode)
+        audioManager.mode = AudioManager.MODE_NORMAL
+
+        assertTrue(router.acquire())
+        assertEquals(AudioManager.MODE_IN_COMMUNICATION, audioManager.mode)
+        focus(AudioManager.AUDIOFOCUS_LOSS)
+        assertEquals(listOf(Began, Began), seen)
+        assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
+    }
+
+    @Test fun `router - after becoming noisy it lets go`() = runTest {
+        audioManager.mode = AudioManager.MODE_NORMAL
+        listen()
+        assertTrue(router.acquire())
+        becomingNoisy()
+        assertEquals(listOf(Began), seen)
+        assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
+        assertNotNull(shadow.lastAbandonedAudioFocusRequest)
+    }
+
+    @Test fun `router - after a transient loss it stays acquired until focus comes back`() = runTest {
+        audioManager.mode = AudioManager.MODE_NORMAL
+        listen()
+        assertTrue(router.acquire())
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(listOf(Began), seen)
+        assertEquals(AudioManager.MODE_IN_COMMUNICATION, audioManager.mode)
+        assertNull(shadow.lastAbandonedAudioFocusRequest)
+        focus(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(listOf(Began, Ended), seen)
+
+        // Resuming by hand during a transient loss: focus is asked for again, and the next loss is a new one.
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertTrue(router.acquire())
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(listOf(Began, Ended, Began, Began), seen)
+    }
+
+    @Test fun `router - a permanent loss during a transient one lets go, and no Ended follows`() = runTest {
+        audioManager.mode = AudioManager.MODE_NORMAL
+        listen()
+        assertTrue(router.acquire())
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        focus(AudioManager.AUDIOFOCUS_LOSS)
+        assertEquals(listOf(Began), seen)
+        assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
+        focus(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(listOf(Began), seen)
+    }
+
+    @Suppress("DEPRECATION")
+    @Config(sdk = [30])
+    @Test fun `router below API 31 - no headset turns the speakerphone on, release restores it`() {
+        audioManager.isSpeakerphoneOn = false
+        assertTrue(router.acquire())
+        assertTrue(audioManager.isSpeakerphoneOn)
+        router.release()
+        assertFalse(audioManager.isSpeakerphoneOn)
+    }
+
+    @Suppress("DEPRECATION")
+    @Config(sdk = [30])
+    @Test fun `router below API 31 - a Bluetooth headset starts SCO, release stops it`() {
+        audioManager.isSpeakerphoneOn = false
+        shadow.addOutputDevice(device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO), false)
+        assertTrue(router.acquire())
+        assertTrue(audioManager.isBluetoothScoOn)
+        assertFalse(audioManager.isSpeakerphoneOn)
+        router.release()
+        assertFalse(audioManager.isBluetoothScoOn)
+        assertFalse(audioManager.isSpeakerphoneOn)
     }
 
     @Test fun `route choice - a headset wins over the loudspeaker, wired before Bluetooth`() {
