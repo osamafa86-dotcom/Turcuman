@@ -1,7 +1,9 @@
 // The conversation screen's logic (spec section 5, "Controls", "Status caption", "Connection", "Recording", "History").
 import Foundation
 
-public enum SeamState: Sendable { case idle, me, guest, paused, off }
+/// The seam between the halves: idle; me and guest while that person is heard, translated or voiced; paused; off
+/// (push-to-talk, or not online).
+public enum SeamState: CaseIterable, Sendable { case idle, me, guest, paused, off }
 
 public struct FixUi: Equatable, Sendable {
     public let id: String
