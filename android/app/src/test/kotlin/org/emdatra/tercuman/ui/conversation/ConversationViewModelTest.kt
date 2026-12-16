@@ -647,6 +647,23 @@ class ConversationViewModelTest {
         assertNull(rig.ui.fix)
     }
 
+    // A58: a choice that cannot be sent is not lost; the sheet, and the word typed in it, stay.
+    @Test
+    fun `while not online chooseFix and keepWord send nothing and the sheet stays open`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(FINAL_FLAGGED, options("u1", 0, "العصر", "الظهر"))
+        rig.serve(fatalError("internal")) // offline, the line and its flag stay
+        rig.vm.openFix("u1", 0)
+        val open = rig.ui.fix
+        assertNotNull(open)
+        rig.vm.chooseFix("العصر")
+        assertEquals(open, rig.ui.fix, "the sheet stays open")
+        rig.vm.keepWord()
+        assertEquals(open, rig.ui.fix, "the sheet stays open")
+        assertEquals(emptyList(), rig.last.types.filter { it == "fix" || it == "keep" })
+    }
+
     @Test
     fun `fix limits - blank or over 200 characters is not sent, nothing is sent offline, only live flags open`() = runTest {
         val rig = Rig(this)
@@ -664,12 +681,6 @@ class ConversationViewModelTest {
         rig.vm.chooseFix("x".repeat(200))
         assertEquals(wire(ClientMsg.Fix("u1", 0, "x".repeat(200))), rig.sent().last())
 
-        rig.serve(fatalError("internal")) // offline, the line and its flag stay
-        rig.vm.openFix("u1", 0)
-        assertNotNull(rig.ui.fix)
-        rig.vm.keepWord()
-        assertNull(rig.ui.fix)
-        assertEquals(emptyList(), rig.last.types.filter { it == "keep" })
 
         val other = Rig(this)
         other.online()

@@ -12,23 +12,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +42,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.emdatra.tercuman.core.Flag
 import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.Line
@@ -147,8 +152,11 @@ private fun TypedWord(state: TextFieldState, onConfirm: () -> Unit) {
     val strings = LocalStrings.current
     val p = LocalPalette.current
     val shape = RoundedCornerShape(Tokens.radius.getValue("12"))
+    // When the field takes focus the row (field and check) is scrolled into the sheet's view, above the keyboard (A57).
+    val inView = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().bringIntoViewRequester(inView),
         horizontalArrangement = Arrangement.spacedBy(Tokens.space[2]),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -160,6 +168,7 @@ private fun TypedWord(state: TextFieldState, onConfirm: () -> Unit) {
                 .background(p.surfaceSunken, shape)
                 .border(1.dp, p.borderSubtle, shape)
                 .padding(horizontal = Tokens.space[3], vertical = Tokens.space[2])
+                .onFocusChanged { if (it.isFocused) scope.launch { inView.bringIntoView() } }
                 .semantics { contentDescription = strings.get("fix.own", Lang.ar) },
             textStyle = Type.bodyMStrong.copy(color = p.textPrimary, textAlign = TextAlign.Start, textDirection = TextDirection.Rtl),
             inputTransformation = InputTransformation.maxLengthTrim(MAX_TYPED_FIX),
@@ -168,10 +177,9 @@ private fun TypedWord(state: TextFieldState, onConfirm: () -> Unit) {
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = { onConfirm() },
         )
-        // No copy names this button; it re-translates with the typed word, which is what fix.caption says.
         IconButton(
             "check", tonal = true,
-            contentDescription = strings.get("fix.caption", Lang.ar),
+            contentDescription = strings.get("a11y.fix.confirm", Lang.ar),
             onClick = onConfirm,
             enabled = state.text.isNotBlank(),
         )

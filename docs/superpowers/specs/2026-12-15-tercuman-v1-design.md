@@ -307,6 +307,8 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
   a missing microphone first resumes the session; if that works the press counts as a press.
 - **Handheld:** one Ink screen: a controls row (the three tools, then both language chips), a list of `Exchange`
   blocks (node `11:146`), and one listen button (`Button/Listen`, node `9:128`) that pauses and resumes.
+  Both language chips open the owner's language sheet; the guest's own sheet exists only in the facing layout, inside
+  the guest half.
 
 ### Status caption per half (in that half's language)
 
@@ -490,6 +492,7 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 | `a11y.speaker.me` | أنا | | |
 | `a11y.speaker.guest` | الضيف | | |
 | `a11y.fix` | تصحيح كلمة غير مؤكَّدة | | |
+| `a11y.fix.confirm` | تأكيد الكلمة | | |
 | `languages.guest.title` | | Konuştuğunuz dil | The language you speak† |
 | `languages.more` | لغات أخرى تُضاف قريباً. | Yakında başka diller de eklenecek. | More languages are coming soon.† |
 

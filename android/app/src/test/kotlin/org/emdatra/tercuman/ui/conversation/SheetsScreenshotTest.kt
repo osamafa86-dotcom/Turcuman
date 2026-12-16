@@ -1,7 +1,9 @@
 package org.emdatra.tercuman.ui.conversation
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -42,6 +44,19 @@ class SheetsScreenshotTest {
     @Test fun fix_a_word() {
         show(fixUi())
         record("fix_a_word")
+    }
+
+    // A57 / Plan Review Focus 5: the same at font scale 1.3. With the options shown the sheet still fits its half and
+    // is drawn as without scrolling: nothing clipped or overlapping. Once the typed-word field opens it no longer
+    // fits and scrolls under the handle (SheetsTest).
+    @Test fun fix_a_word_font_scale_1_3() {
+        rule.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalStrings provides s, LocalDensity provides Density(d.density, 1.3f)) {
+                ConversationScreen(fixUi(), RecordingActions())
+            }
+        }
+        record("fix_a_word_1_3")
     }
 
     // Figma iOS 07 (12:474): Arabic selected; the guest languages Turkish (selected) and English; the "more" line.

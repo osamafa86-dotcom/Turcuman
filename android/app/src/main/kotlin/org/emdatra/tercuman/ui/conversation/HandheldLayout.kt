@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -123,7 +124,11 @@ internal fun HandheldLayout(
                     ) {
                         LanguageChip(strings.languageName(ui.pair.mine, ui.pair.mine), { onOpenSheet(LanguageSheet.mine) })
                         Spacer(Modifier.width(Tokens.space[2]))
-                        LanguageChip(strings.languageName(ui.pair.guest, ui.pair.guest), { onOpenSheet(LanguageSheet.guest) })
+                        // The guest's language reads left to right, chevron on its right, as in frame 10; like the
+                        // Arabic chip it opens the owner's language sheet (A56).
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            LanguageChip(strings.languageName(ui.pair.guest, ui.pair.guest), { onOpenSheet(LanguageSheet.mine) })
+                        }
                         Spacer(Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space[1])) {
                             IconButton("history", false, strings.get("history.title", Lang.ar), actions::openHistory)
@@ -248,13 +253,25 @@ private fun Exchange(
     val target = if (e.role == Who.me) e.guest else e.mine
     val fixable = e.role == Who.me && e.mine != null
     val flags = if (fixable) head.flags.filter { it.start >= 0 && it.start < it.end && it.end <= head.text.length } else emptyList()
+    // A screen reader reads the exchange as one node, as a line of the owner half: the speaker, then both texts as
+    // stored (never as drawn), with one fix action per flag; the replay button is its own node.
+    val strings = LocalStrings.current
+    val speaker = strings.get(if (e.role == Who.me) "a11y.speaker.me" else "a11y.speaker.guest", Lang.ar)
+    val spoken = listOfNotNull(speaker, head.text, other?.text?.takeIf { it.isNotEmpty() }).joinToString("\n")
     ExchangeBlock(
         role = e.role,
         text = head.text,
         otherLanguage = other?.text.orEmpty(),
         live = live,
         onReplay = target?.let { t -> { actions.replay(t.text, t.lang) } },
-        modifier = modifier.semantics {
+        modifier = modifier,
+        replayEnabled = target != null && ui.canReplay && target.text.length <= MAX_REPLAY,
+        replayDescription = replayDescription,
+        flags = head.flags,
+        otherFlags = other?.flags.orEmpty(),
+        onFlagTap = if (fixable) { n -> actions.openFix(e.id, n) } else null,
+        textSemantics = {
+            contentDescription = spoken
             if (flags.isNotEmpty()) {
                 customActions = flags.map { f ->
                     CustomAccessibilityAction(fixLabel + " " + head.text.substring(f.start, f.end)) {
@@ -264,10 +281,5 @@ private fun Exchange(
                 }
             }
         },
-        replayEnabled = target != null && ui.canReplay && target.text.length <= MAX_REPLAY,
-        replayDescription = replayDescription,
-        flags = head.flags,
-        otherFlags = other?.flags.orEmpty(),
-        onFlagTap = if (fixable) { n -> actions.openFix(e.id, n) } else null,
     )
 }

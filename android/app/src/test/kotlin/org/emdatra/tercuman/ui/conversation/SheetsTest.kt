@@ -6,10 +6,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -46,6 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -96,7 +103,8 @@ class SheetsTest {
 
     @Test fun `type it myself shows a field, confirming sends the typed word, an empty field cannot be confirmed`() {
         show(fixUi())
-        val confirm = s.get("fix.caption", Lang.ar)
+        // The check button has its own name (A55).
+        val confirm = s.get("a11y.fix.confirm", Lang.ar)
         rule.onNodeWithContentDescription(confirm).assertDoesNotExist()
         rule.onNodeWithText(ownSentence).performClick()
         rule.waitForIdle()
@@ -272,6 +280,64 @@ class SheetsTest {
         assertEquals(listOf("dismissFix"), actions.calls)
     }
 
+    @Test fun `a fix opened while the guest's sheet is open closes it for good`() {
+        show(fixUi().copy(fix = null))
+        val guestTitle = s.get("languages.guest.title", Lang.tr)
+        rule.onNodeWithText(s.languageName(Lang.tr, Lang.tr)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(guestTitle).assertExists()
+        // The owner opens the fix sheet from the owner half, which the guest's sheet leaves reachable.
+        val flagged = rule.onNode(hasContentDescription("القصر", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+            .fetchSemanticsNode()
+        rule.runOnIdle { flagged.config[SemanticsActions.CustomActions].single().action() }
+        assertTrue(actions.calls.last().startsWith("openFix "), actions.calls.toString())
+        ui = fixUi()
+        rule.waitForIdle()
+        rule.onNodeWithText(s.get("fix.heard", Lang.ar)).assertExists()
+        rule.onNodeWithText(guestTitle).assertDoesNotExist()
+        // The fix sheet closes: no language sheet comes back.
+        ui = fixUi().copy(fix = null)
+        rule.waitForIdle()
+        rule.onNodeWithText(guestTitle).assertDoesNotExist()
+        rule.onNodeWithText(s.get("languages.mine.title", Lang.ar)).assertDoesNotExist()
+        rule.runOnIdle { assertFalse(rule.activity.onBackPressedDispatcher.hasEnabledCallbacks()) }
+    }
+
+    // --- sheets that do not fit (A57) ---
+
+    private fun typedWordReachable() {
+        rule.onNodeWithText(ownSentence).performScrollTo().performClick()
+        rule.waitForIdle()
+        for (node in listOf(
+            rule.onNodeWithContentDescription(ownSentence),
+            rule.onNodeWithContentDescription(s.get("a11y.fix.confirm", Lang.ar)),
+            rule.onNodeWithText(s.get("fix.correct", Lang.ar)),
+        )) {
+            node.performScrollTo()
+            rule.waitForIdle()
+            node.assertIsDisplayed()
+        }
+    }
+
+    @Test fun `at font scale 1_3 the fix sheet scrolls to the typed-word field, its confirm button and the correct button`() {
+        ui = fixUi()
+        rule.setContent {
+            CompositionLocalProvider(LocalStrings provides s, LocalDensity provides Density(LocalDensity.current.density, 1.3f)) {
+                ConversationScreen(ui, actions)
+            }
+        }
+        rule.waitForIdle()
+        typedWordReachable()
+    }
+
+    // 412×560 dp: each half gets 280 dp, about what a half keeps on a 412×915 phone once the status bar (24 dp) and a
+    // keyboard with its navigation row (about 336 dp) take their share and adjustResize gives the rest to the halves.
+    @Config(qualifiers = "w412dp-h560dp-xhdpi")
+    @Test fun `on a short screen the fix sheet scrolls to the typed-word field, its confirm button and the correct button`() {
+        show(fixUi())
+        typedWordReachable()
+    }
+
     // --- handheld ---
 
     @Test fun `handheld - the listen button, the layout button, replay and a flagged word call their actions`() {
@@ -286,26 +352,72 @@ class SheetsTest {
         // The newest exchange: its replay speaks the Turkish translation of the owner's sentence.
         val replays = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(s.get("a11y.replay", Lang.ar))))
         replays.assertCountEquals(5)
-        val newest = rule.onNodeWithText(flagged.source).getBoundsInRoot()
+        val newest = rule.onNodeWithContentDescription(flagged.source, substring = true).getBoundsInRoot()
         (0 until 5).map { replays[it] }.minBy { abs((it.getBoundsInRoot().top - newest.top).value) }.performClick()
         rule.waitForIdle()
         assertEquals(flagged.target to Lang.tr, actions.replays.single())
 
         // A tap on the flagged word opens the fix sheet; a screen reader gets the same as an action.
-        val line = rule.onNodeWithText(flagged.source).getBoundsInRoot()
+        val line = rule.onNodeWithContentDescription(flagged.source, substring = true).getBoundsInRoot()
         val tap = with(rule.density) { Offset((line.right - 14.dp).toPx(), (line.top + 22.dp).toPx()) }
         rule.onRoot().performTouchInput { click(tap) }
         rule.waitForIdle()
         assertEquals("openFix u5 1", actions.calls.last())
-        val action = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNode()
-            .config[SemanticsActions.CustomActions].single()
+        // The action sits on the node that a screen reader reads as the exchange: the speaker, the text as stored
+        // and its translation as stored.
+        val exchange = rule.onNode(hasContentDescription(flagged.source, substring = true) and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+            .fetchSemanticsNode()
+        assertEquals(
+            listOf(s.get("a11y.speaker.me", Lang.ar) + "\n" + flagged.source + "\n" + flagged.target),
+            exchange.config[SemanticsProperties.ContentDescription],
+        )
+        val action = exchange.config[SemanticsActions.CustomActions].single()
         assertEquals(s.get("a11y.fix", Lang.ar) + " العصر", action.label)
+        val before = actions.calls.size
+        rule.runOnIdle { action.action() }
+        assertEquals(listOf("openFix u5 1"), actions.calls.drop(before))
 
         // Replay is disabled while replay is not possible.
         ui = ui.copy(canReplay = false)
         rule.waitForIdle()
         rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(s.get("a11y.replay", Lang.ar))))[0]
             .assertIsNotEnabled()
+    }
+
+    @Test fun `handheld - replay is disabled for a translation over 2000 characters and enabled at 2000`() {
+        val replay = s.get("a11y.replay", Lang.ar)
+        fun withTarget(n: Int) = uiOf(
+            ConversationState(connection = Connection.online, utterances = listOf(said("u1", Who.me, "مرحبا", "a".repeat(n)))),
+            SeamState.Idle, canReplayForGuest = true,
+        ).copy(handheld = true)
+        // A translation this long is taller than the screen and its replay button lies above it, so the button is
+        // pressed through its click action rather than by a touch.
+        show(withTarget(2001))
+        rule.onNodeWithContentDescription(replay).assertIsNotEnabled()
+        ui = withTarget(2000)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(replay).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals(listOf("a".repeat(2000) to Lang.tr), actions.replays)
+    }
+
+    // A56: in handheld mode both chips open the owner's sheet; the guest's own sheet is never drawn there.
+    @Test fun `handheld - the guest chip opens the owner's language sheet, English there sets the guest language`() {
+        show(uiOf(replayed("rent-dialogue"), SeamState.Idle).copy(handheld = true))
+        val mineTitle = s.get("languages.mine.title", Lang.ar)
+        rule.onNodeWithText(s.languageName(Lang.tr, Lang.tr)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(mineTitle).assertExists()
+        for (lang in GUEST_LANGUAGES) rule.onAllNodesWithText(s.get("languages.guest.title", lang)).assertCountEquals(0)
+        rule.onNodeWithText(s.languageName(Lang.en, Lang.ar)).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("setGuestLanguage en"), actions.calls)
+        rule.onNodeWithText(mineTitle).assertDoesNotExist()
+        // The Arabic chip opens the same sheet.
+        rule.onNodeWithText(s.languageName(Lang.ar, Lang.ar)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(mineTitle).assertExists()
+        for (lang in GUEST_LANGUAGES) rule.onAllNodesWithText(s.get("languages.guest.title", lang)).assertCountEquals(0)
     }
 
     @Test fun `handheld push-to-talk - each button sends its own who, and an ended connection is restarted from the caption`() {
@@ -337,6 +449,11 @@ class SheetsTest {
         val (text, lang) = actions.replays.single()
         assertEquals(numbered.target, text)
         assertEquals(Lang.ar, lang)
-        assertFalse('⁦' in text || '⁩' in text, text)
+        assertFalse('\u2066' in text || '\u2069' in text, text)
+        // Nor does a screen reader read, or a copy take, the drawn text: no node holds an isolate.
+        for (c in listOf("\u2066", "\u2069")) {
+            rule.onAllNodes(hasText(c, substring = true)).assertCountEquals(0)
+            rule.onAllNodes(hasContentDescription(c, substring = true)).assertCountEquals(0)
+        }
     }
 }

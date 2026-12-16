@@ -27,6 +27,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -57,7 +59,9 @@ private val REPLAY_TARGET = 48.dp
  * Numbers written in groups are drawn left to right and kept on one line ([drawnText]). [replayEnabled] false shows it dimmed and
  * inert (paused, offline, text too long). [flags] and [otherFlags] index into [text] and [otherLanguage]; each
  * flagged range is underlined in `flag/text`, and with [onFlagTap] a tap on a flagged word of the headline gets its
- * `n`. An empty [otherLanguage] (not translated yet) draws no second line.
+ * `n`. An empty [otherLanguage] (not translated yet) draws no second line. With [textSemantics] the two lines
+ * are one screen-reader node holding only what it sets (the drawn strings are not exposed); the replay button
+ * stays a node of its own.
  */
 @Composable
 fun ExchangeBlock(
@@ -72,6 +76,7 @@ fun ExchangeBlock(
     flags: List<Flag> = emptyList(),
     otherFlags: List<Flag> = emptyList(),
     onFlagTap: ((flag: Int) -> Unit)? = null,
+    textSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val headline = if (live) Type.displayLive else Type.bodyL
@@ -83,7 +88,9 @@ fun ExchangeBlock(
         Box(Modifier.width(12.dp).height(lineHeight), contentAlignment = Alignment.Center) {
             Marker(role, markerColor(role, p))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
+        Column(
+            Modifier.weight(1f).then(if (textSemantics != null) Modifier.clearAndSetSemantics(textSemantics) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
             // Drawn from the display text: numbers written in groups are wrapped, the flags move with them.
             val shown = remember(text, flags) { drawnText(text, flags) }
             val shownText = remember(shown, p.flagText) { annotatedLine(shown.text, shown.flags, p.flagText) }

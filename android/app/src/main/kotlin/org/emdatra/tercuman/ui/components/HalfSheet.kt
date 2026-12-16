@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +33,9 @@ private val SheetShadow = Tokens.ink.surfaceBase.copy(alpha = 0x47 / 255f)
  * A sheet drawn inside its parent (a half of the conversation), never in a window of its own, so it turns with
  * the half. While [visible] it fills the parent with an opaque `surface/sunken` scrim (a tap on it calls
  * [onDismiss], as does system back) and raises a `surface/raised` sheet from the bottom edge: 28 dp top
- * corners, the handle, then [content] 20 dp apart, 24 dp from the sides and 36 dp from the bottom.
+ * corners, the handle, then [content] 20 dp apart, 24 dp from the sides and 36 dp from the bottom. Content
+ * taller than the room under the handle (large font scale, a short half, the keyboard's share) scrolls under the
+ * handle, which stays; content that fits is laid out as if there were no scrolling (A57).
  */
 @Composable
 fun HalfSheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -54,13 +58,22 @@ fun HalfSheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable Colu
                 .background(p.surfaceRaised, shape)
                 // A tap on the sheet itself must not reach the scrim below it.
                 .pointerInput(Unit) { detectTapGestures {} }
-                .padding(start = Tokens.space[6], end = Tokens.space[6], top = Tokens.space[3], bottom = 36.dp),
+                .padding(start = Tokens.space[6], end = Tokens.space[6], top = Tokens.space[3]),
             verticalArrangement = Arrangement.spacedBy(Tokens.space[5]),
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(36.dp, 5.dp).background(p.textTertiary, RoundedCornerShape(3.dp)))
             }
-            content()
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    // At most the room left under the handle; less when the content is shorter.
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(Tokens.space[5]),
+                content = content,
+            )
         }
     }
 }

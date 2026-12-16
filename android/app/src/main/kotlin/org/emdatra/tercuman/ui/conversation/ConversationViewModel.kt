@@ -242,20 +242,19 @@ class ConversationViewModel(
         refresh()
     }
 
-    /** Sends [replacement] (trimmed) for the open flag and closes the sheet; a blank or too long text is not taken. */
+    /** Sends [replacement] (trimmed) for the open flag and closes the sheet once sent; a blank or too long text is not taken. */
     fun chooseFix(replacement: String) {
         val (id, flag) = fixTarget ?: return
         val text = replacement.trim()
         if (text.isEmpty() || text.length > MAX_FIX_CHARS) return
-        conversation?.client?.send(ClientMsg.Fix(id, flag, text))
-        dismissFix()
+        // Closed only once the message is accepted for sending; offline the sheet and the typed word stay (A58).
+        if (conversation?.client?.send(ClientMsg.Fix(id, flag, text)) == true) dismissFix()
     }
 
-    /** The flagged word was right: `keep`, and the sheet closes. */
+    /** The flagged word was right: `keep`, and the sheet closes once that is sent; offline it stays open (A58). */
     fun keepWord() {
         val (id, flag) = fixTarget ?: return
-        conversation?.client?.send(ClientMsg.Keep(id, flag))
-        dismissFix()
+        if (conversation?.client?.send(ClientMsg.Keep(id, flag)) == true) dismissFix()
     }
 
     fun dismissFix() {

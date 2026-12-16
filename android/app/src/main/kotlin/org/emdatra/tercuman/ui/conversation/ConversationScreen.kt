@@ -11,15 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import org.emdatra.tercuman.core.ListenMode
 import org.emdatra.tercuman.ui.components.TalkButton
 import org.emdatra.tercuman.ui.theme.LocalPalette
@@ -107,17 +105,22 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
         if (ui.fix != null) actions.dismissFix()
         languages = which
     }
+    // A fix sheet, however it opens (a flag on the owner half stays reachable under the guest's sheet), closes any
+    // language sheet for good: it does not come back when the fix sheet closes.
+    val fixOpen = ui.fix != null
+    LaunchedEffect(fixOpen) { if (fixOpen) languages = null }
     val close = { languages = null }
     val choose: (Lang) -> Unit = { lang ->
         languages = null
         if (lang != ui.pair.guest) actions.setGuestLanguage(lang)
     }
-    // The owner's sheets: the fix sheet when the view-model has one open, else the owner's language sheet.
+    // The owner's sheets: the fix sheet when the view-model has one open, else the owner's language sheet. In
+    // handheld mode it is the only language sheet: both chips open it (A56).
     val ownerSheet: @Composable () -> Unit = {
         val fix = ui.fix
         if (fix != null) {
             FixWordSheet(fix, ui.owner.firstOrNull { it.id == fix.id }, actions::chooseFix, actions::keepWord, actions::dismissFix)
-        } else if (languages == LanguageSheet.mine) {
+        } else if (languages == LanguageSheet.mine || (ui.handheld && languages != null)) {
             MyLanguageSheet(ui.pair, choose, close)
         }
     }
@@ -125,12 +128,8 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
         if (ui.fix == null && languages == LanguageSheet.guest) GuestLanguageSheet(ui.pair, choose, close)
     }
     if (ui.handheld) {
-        HandheldLayout(ui, actions, held, hold, open) {
-            ownerSheet()
-            // In handheld mode the guest's sheet opens on the one Ink screen, still in the guest's language and
-            // direction.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { guestSheet() }
-        }
+        // The guest's own sheet exists only in the facing layout, inside the guest half (A56).
+        HandheldLayout(ui, actions, held, hold, open, ownerSheet)
     } else {
         FacingLayout(ui, actions, held, hold, open, ownerSheet, guestSheet)
     }
