@@ -23,10 +23,18 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(try store.list(query: "").map(\.id) == [b, a], "newest first")
     }
 
-    @Test func aSaveUnderAnIdThatIsNotThereInsertsItThereAndNewIdsComeAfterIt() throws {
+    @Test func aSaveUnderAnIdThatIsNotThereWritesNothingAndAnswersThatId() throws {
         let store = MemoryHistoryStore()
         #expect(try store.save(id: 7, startedAt: date(1), pair: arTr, exchanges: [SavedExchange(who: .me, source: "a", target: "b")]) == 7)
-        #expect(try store.save(id: nil, startedAt: date(2), pair: arTr, exchanges: [SavedExchange(who: .me, source: "c", target: "d")]) == 8)
+        #expect(try store.list(query: "").isEmpty)
+        #expect(try store.conversation(id: 7) == nil)
+        let a = try store.save(id: nil, startedAt: date(2), pair: arTr, exchanges: [SavedExchange(who: .me, source: "c", target: "d")])
+        try store.delete(id: a)
+        #expect(try store.save(id: a, startedAt: date(2), pair: arTr, exchanges: [SavedExchange(who: .me, source: "c", target: "d")]) == a)
+        #expect(try store.conversation(id: a) == nil, "a deleted conversation is never created again")
+        #expect(try store.exchanges(id: a).isEmpty)
+        let b = try store.save(id: nil, startedAt: date(3), pair: arTr, exchanges: [])
+        #expect(b != a, "ids are not reused")
     }
 
     @Test func listMatchesSourceAndTargetByTheSearchRulesDeleteAndDeleteAllRemove() throws {

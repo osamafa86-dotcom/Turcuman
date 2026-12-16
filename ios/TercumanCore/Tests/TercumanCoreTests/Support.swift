@@ -257,8 +257,9 @@ enum TestDecode {
 }
 
 /// A player the test drives: it records the audio events and `stopAll` calls it is given and reports what the test
-/// tells it to, as the speaker would; `stopAll` reports `ended` for the id it last reported `started` for and has not
-/// yet reported `ended` for, as the real player does, and nothing otherwise.
+/// tells it to, as the speaker would. As the real player does, `stopAll`, `handle(.stop(id: nil))` and
+/// `handle(.stop(id:))` of that id report `ended` for the id it last reported `started` for and has not yet reported
+/// `ended` for, and nothing otherwise.
 @MainActor final class FakePlayer: Player {
     var onEvent: (@MainActor (PlaybackEvent) -> Void)?
     /// Records `player.stopAll` when set.
@@ -268,7 +269,10 @@ enum TestDecode {
     /// The id reported started and not yet reported ended.
     private var playing: String?
 
-    func handle(_ event: AudioEvent) { handled.append(event) }
+    func handle(_ event: AudioEvent) {
+        handled.append(event)
+        if case let .stop(id) = event, let playing, id == nil || id == playing { report(.ended(playing)) }
+    }
 
     func stopAll() {
         stopAlls += 1

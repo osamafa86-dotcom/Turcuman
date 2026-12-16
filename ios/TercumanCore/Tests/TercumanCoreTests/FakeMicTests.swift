@@ -182,3 +182,24 @@ import TercumanCore
         #expect(mic.stops == 1)
     }
 }
+
+@MainActor @Suite struct FakePlayerStopTests {
+    @Test func handleStopReportsEndedForTheIdThatHadStartedAndNotEndedAsTheRealPlayerDoes() {
+        let player = FakePlayer()
+        var events: [PlaybackEvent] = []
+        player.onEvent = { events.append($0) }
+        player.handle(.stop(id: nil))
+        #expect(events == [], "nothing had started")
+        player.report(.started("u1"))
+        player.handle(.stop(id: "u2"))
+        #expect(events == [.started("u1")], "a stop of another id leaves u1 playing")
+        player.handle(.stop(id: "u1"))
+        #expect(events == [.started("u1"), .ended("u1")])
+        player.report(.started("u2"))
+        player.handle(.stop(id: nil))
+        player.handle(.stop(id: nil))
+        player.stopAll()
+        #expect(events == [.started("u1"), .ended("u1"), .started("u2"), .ended("u2")], "once")
+        #expect(player.handled.count == 5, "every event is still recorded")
+    }
+}

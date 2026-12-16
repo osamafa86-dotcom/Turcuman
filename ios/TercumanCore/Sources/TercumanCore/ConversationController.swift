@@ -83,6 +83,8 @@ public typealias SessionFactory = @MainActor (
         var savedId: Int?
         var seen = ConversationState()
         var wasOnline = false
+        /// Its saved copy was deleted from the history: it is never saved again (A34).
+        var deleted = false
 
         init(pair: LanguagePair, startedAt: Date?, savedId: Int?) {
             self.pair = pair
@@ -175,16 +177,17 @@ public typealias SessionFactory = @MainActor (
 
     /// The conversation screen is visible. A conversation deleted from the history meanwhile is cleared without being
     /// saved again (A34); one hidden for 30 minutes or more is saved and cleared; otherwise the session resumes, unless
-    /// the user had paused.
+    /// the user had paused. Nothing happens while the screen is already visible.
     public func onVisible() {
         handling {
+            guard hidden else { return }
             let at = hiddenAt
             hidden = false
             hiddenAt = nil
             interrupted = false
             noMicrophone = false
             guard let current = conversation else { return }
-            if wasDeleted(current) {
+            if isDeleted(current) {
                 newConversation(pair: current.pair, saveOld: false)
             } else if let at, clock().timeIntervalSince(at) >= Self.newConversationAfter {
                 newConversation(pair: current.pair)
@@ -194,7 +197,8 @@ public typealias SessionFactory = @MainActor (
         }
     }
 
-    /// The conversation screen is no longer visible: pause, keep the connection, save.
+    /// The conversation screen is no longer visible: pause, keep the connection, save. Nothing happens while the screen
+    /// is already hidden.
     public func onHidden() {
         handling {
             guard !hidden else { return }
@@ -455,18 +459,22 @@ public typealias SessionFactory = @MainActor (
         pressed = nil
         fixTarget = nil
         engineHas = nil
-        hiddenAt = nil // a conversation begun while the screen is hidden has not been hidden from anyone
+        // A conversation begun while the screen is hidden has been out of sight from now on (ruling I32).
+        hiddenAt = hidden ? clock() : nil
         startConversation(pair: pair, initial: initial, startedAt: startedAt, savedId: savedId)
     }
 
-    /// The conversation's saved copy was deleted from the history. A store that cannot be read deletes nothing.
-    private func wasDeleted(_ c: Conversation) -> Bool {
+    /// Whether the conversation's saved copy was deleted from the history; once found, `c` stays marked as deleted. A
+    /// store that cannot be read deletes nothing.
+    private func isDeleted(_ c: Conversation) -> Bool {
+        if c.deleted { return true }
         guard let id = c.savedId else { return false }
         do {
-            return try history.conversation(id: id) == nil
+            c.deleted = try history.conversation(id: id) == nil
         } catch {
             return false
         }
+        return c.deleted
     }
 
     /// The screen shows `c`: it holds the slot, it is visible, and it is started unless its connection has ended.
@@ -499,10 +507,15 @@ public typealias SessionFactory = @MainActor (
 
     // MARK: - Holding
 
-    /// Held by an interruption and/or a missing microphone, and by nothing else; the connection is online.
+    /// Asked only in push-to-talk mode with the session not running. Then the only condition to test is that the
+    /// connection is online; the Kotlin's other conditions cannot change what happens:
+    /// - the user's pause cannot be set in push-to-talk mode (switching to it clears the pause);
+    /// - an ended connection is never online;
+    /// - a hidden screen stays held, since `reconcile` holds it whatever the other reasons;
+    /// - a visible, online session with nothing else holding it is held by an interruption or a missing microphone,
+    ///   because `reconcile` either starts it or records a missing microphone.
     private func heldOnlyByAudio(_ c: Conversation) -> Bool {
-        (interrupted || noMicrophone) && !userPaused && !hidden && c.client.ended == nil
-            && c.client.state.connection == .online
+        c.client.state.connection == .online
     }
 
     /// Replay controls are enabled: online and not held.
@@ -564,7 +577,7 @@ public typealias SessionFactory = @MainActor (
     /// Saves `c` when saving is on and it has a translated utterance: every line with both texts, in order. The first
     /// save gives the id later ones use. Synchronous; a save that fails changes nothing and the next one tries again.
     private func save(_ c: Conversation) {
-        guard settings.saveHistory else { return }
+        guard settings.saveHistory, !isDeleted(c) else { return } // a deleted conversation is never written back (A34)
         let exchanges = c.client.state.utterances
             .filter { $0.translated && !$0.source.isEmpty && !$0.target.isEmpty }
             .map { SavedExchange(who: $0.who, source: $0.source, target: $0.target) }

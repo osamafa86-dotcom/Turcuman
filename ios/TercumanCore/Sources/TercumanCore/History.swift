@@ -40,7 +40,9 @@ public struct SavedExchange: Equatable, Sendable {
     func list(query: String) throws -> [SavedConversation]
     func conversation(id: Int) throws -> SavedConversation?
     func exchanges(id: Int) throws -> [SavedExchange]
-    /// Inserts (when `id` is nil) or replaces conversation `id`; returns its id.
+    /// Inserts a new conversation (when `id` is nil) and returns its new id, or replaces conversation `id` and returns
+    /// `id`. When the store has no conversation `id` (it was deleted), nothing is written and `id` is returned: a
+    /// deleted conversation is never created again, and ids are never reused.
     @discardableResult
     func save(id: Int?, startedAt: Date, pair: LanguagePair, exchanges: [SavedExchange]) throws -> Int
     func delete(id: Int) throws
@@ -68,6 +70,7 @@ public struct SavedExchange: Equatable, Sendable {
 
     @discardableResult
     public func save(id: Int?, startedAt: Date, pair: LanguagePair, exchanges: [SavedExchange]) throws -> Int {
+        if let id, entries[id] == nil { return id }
         let key = id ?? nextId
         nextId = max(nextId, key + 1)
         let conversation = SavedConversation(

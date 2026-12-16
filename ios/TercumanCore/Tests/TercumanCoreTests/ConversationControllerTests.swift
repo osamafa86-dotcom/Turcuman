@@ -82,6 +82,21 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
     var types: [String] { texts.map(typeOf) }
 }
 
+/// A history in memory that records every save it is asked for: the id given and the number of exchanges.
+@MainActor private final class CountingHistoryStore: HistoryStore {
+    let inner = MemoryHistoryStore()
+    private(set) var saves: [(id: Int?, count: Int)] = []
+    func list(query: String) throws -> [SavedConversation] { try inner.list(query: query) }
+    func conversation(id: Int) throws -> SavedConversation? { try inner.conversation(id: id) }
+    func exchanges(id: Int) throws -> [SavedExchange] { try inner.exchanges(id: id) }
+    func save(id: Int?, startedAt: Date, pair: LanguagePair, exchanges: [SavedExchange]) throws -> Int {
+        saves.append((id, exchanges.count))
+        return try inner.save(id: id, startedAt: startedAt, pair: pair, exchanges: exchanges)
+    }
+    func delete(id: Int) throws { try inner.delete(id: id) }
+    func deleteAll() throws { try inner.deleteAll() }
+}
+
 /// A history whose saves fail.
 @MainActor private final class FailingHistoryStore: HistoryStore {
     struct Failure: Error {}
@@ -205,6 +220,22 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(!rig.last.closed, "the connection is kept")
         #expect(rig.transports.count == 1)
         #expect(!rig.mic.running)
+    }
+
+    @Test func onVisibleWhileVisibleAndOnHiddenWhileHiddenDoNothing() {
+        let rig = Rig()
+        rig.online()
+        rig.route.interrupt(.began)
+        #expect(rig.act { rig.vm.onVisible() } == [], "an interruption is not cleared by a second onVisible")
+        #expect(!rig.mic.running)
+        rig.vm.onHidden()
+        rig.clock += 10
+        let sent = rig.sent().count
+        #expect(rig.act { rig.vm.onHidden() } == [])
+        #expect(rig.sent().count == sent)
+        rig.clock += 30 * 60 - 10
+        rig.vm.onVisible()
+        #expect(rig.transports.count == 2, "hidden since the first onHidden: 30 minutes have passed")
     }
 
     @Test func theSessionResumesOnReturnOnlyWhenTheUserHadNotPaused() {
@@ -360,6 +391,18 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(rig.last.types == ["hello"], "a session that is not held starts unpaused")
     }
 
+    @Test func pauseIsSentAgainWhenASessionHeldOnlyByAnInterruptionGetsANewConnection() {
+        let rig = Rig()
+        rig.online()
+        rig.route.interrupt(.began)
+        rig.drop()
+        rig.retry()
+        rig.serve(ready)
+        #expect(rig.last.types == ["hello", "pause"])
+        #expect(rig.route.acquired, "the route is kept for the end of the interruption (A43)")
+        #expect(rig.act { rig.route.interrupt(.ended) } == ["route.acquire", "mic.start", "send resume"])
+    }
+
     // MARK: - A tap while the connection is away (A47)
 
     @Test func aTapWhileReconnectingChangesNothingAndTheSessionIsListeningWhenTheConnectionReturns() {
@@ -391,14 +434,18 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
     // MARK: - Saving is synchronous (A48)
 
     @Test func theSaveAskedForInOnHiddenHasFinishedWhenItReturnsAndShutDownLosesNothing() throws {
-        let rig = Rig()
+        let history = CountingHistoryStore()
+        let rig = Rig(history: history)
         rig.online()
-        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
-        try rig.history.deleteAll()
-        rig.vm.onHidden()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"), final("u2", "Evet", who: "guest"), delta("u2", "نع"))
         let saved = try #require(try rig.saved().first)
+        #expect(history.saves.count == 1)
+        rig.vm.onHidden()
+        #expect(history.saves.count == 2, "onHidden saved")
+        #expect(history.saves.last?.id == saved.id)
         rig.vm.shutDown()
-        #expect(try rig.saved() == [saved])
+        #expect(history.saves.count == 2)
+        #expect(try rig.saved().map(\.id) == [saved.id])
         #expect(try rig.history.exchanges(id: saved.id) == [SavedExchange(who: .me, source: "مرحبا", target: "Merhaba")])
     }
 
@@ -584,13 +631,29 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(!rig.ui.canReplay, "still held")
     }
 
-    @Test func pushToTalkAPressOnASessionTheUserPausedOrThatIsHiddenDoesNotResumeIt() {
+    // `reconcile` keeps a hidden screen held; this pins that a press cannot get past it.
+    @Test func pushToTalkAPressDoesNotResumeAMicrophoneHoldWhileTheScreenIsHidden() {
         let rig = Rig(Settings(mode: .ptt))
+        rig.mic.available = false
         rig.online()
         rig.vm.onHidden()
+        rig.mic.available = true
         let mark = rig.log.entries.count
         rig.vm.talk(.me, down: true)
         #expect(rig.calls(since: mark) == [])
+        #expect(!rig.mic.running)
+    }
+
+    @Test func pushToTalkAPressDoesNotResumeAMicrophoneHoldWhileTheConnectionIsAway() {
+        let rig = Rig(Settings(mode: .ptt))
+        rig.mic.available = false
+        rig.online()
+        rig.drop()
+        rig.mic.available = true
+        let mark = rig.log.entries.count
+        rig.vm.talk(.me, down: true)
+        #expect(rig.calls(since: mark) == [])
+        #expect(!rig.mic.running)
     }
 
     // MARK: - Replay
@@ -829,6 +892,40 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(rig.mic.running)
     }
 
+    @Test func aConversationContinuedWhileHiddenAndLeftUnseenFor30MinutesIsClearedAtTheNextShowing() throws {
+        let history = MemoryHistoryStore()
+        let id = try history.save(id: nil, startedAt: date(1_000), pair: arTr, exchanges: [SavedExchange(who: .me, source: "مرحبا", target: "Merhaba")])
+        let rig = Rig(history: history)
+        rig.online()
+        rig.vm.onHidden()
+        rig.vm.continueSaved(id: id)
+        rig.clock += 30 * 60 - 0.001
+        rig.vm.onVisible()
+        #expect(rig.ui.owner.map(\.id) == ["h/1"], "the hidden time started again at continueSaved")
+        rig.vm.onHidden()
+        rig.vm.continueSaved(id: id)
+        rig.clock += 30 * 60
+        rig.vm.onVisible()
+        #expect(rig.ui.owner == [], "unseen for 30 minutes since it began")
+    }
+
+    @Test func aConversationContinuedWhileVisibleFollowsThe30MinuteRuleFromWhenTheScreenIsHidden() throws {
+        let history = MemoryHistoryStore()
+        let id = try history.save(id: nil, startedAt: date(1_000), pair: arTr, exchanges: [SavedExchange(who: .me, source: "مرحبا", target: "Merhaba")])
+        let rig = Rig(history: history)
+        rig.online()
+        rig.vm.continueSaved(id: id)
+        rig.clock += 60 * 60
+        rig.vm.onHidden()
+        rig.clock += 30 * 60 - 0.001
+        rig.vm.onVisible()
+        #expect(rig.ui.owner.map(\.id) == ["h/1"], "no hidden time while visible")
+        rig.vm.onHidden()
+        rig.clock += 30 * 60
+        rig.vm.onVisible()
+        #expect(rig.ui.owner == [])
+    }
+
     @Test func continueSavedOfAConversationThatIsNotThereChangesNothing() {
         let rig = Rig()
         rig.online()
@@ -852,7 +949,8 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
     }
 
     @Test func theConversationIsSavedWhenTheScreenIsHiddenAndAfterEachTranslatedUtterance() throws {
-        let rig = Rig()
+        let history = CountingHistoryStore()
+        let rig = Rig(history: history)
         rig.clock = date(5_000)
         rig.online()
         rig.serve(final("u1", "مرحبا"))
@@ -866,11 +964,76 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         let second = try rig.saved()
         #expect(second.map(\.id) == [first.id])
         #expect(second.first?.count == 2)
-        try rig.history.deleteAll()
+        #expect(history.saves.count == 2)
         rig.vm.onHidden()
-        let third = try rig.saved()
-        #expect(third.map(\.id) == [first.id], "hidden: saved again, into the same id")
-        #expect(third.first?.count == 2)
+        #expect(history.saves.count == 3, "hidden: saved again")
+        #expect(history.saves.last?.id == first.id, "into the same id")
+        #expect(history.saves.last?.count == 2)
+        #expect(try rig.saved().map(\.id) == [first.id])
+    }
+
+    // A34, ruling I33: whatever path saves, a conversation deleted from the history is not written back. Each case
+    // runs with saving on throughout, and with saving switched off at the deletion and on again before what follows.
+    @Test(arguments: [false, true])
+    func aDeletedConversationIsNotWrittenBackWhenAnotherIsContinued(savingSwitchedOffAndOn: Bool) throws {
+        let history = CountingHistoryStore()
+        let other = try history.inner.save(id: nil, startedAt: date(1_000), pair: arEn, exchanges: [SavedExchange(who: .me, source: "مرحبا", target: "Hello")])
+        let rig = Rig(history: history)
+        rig.online()
+        rig.serve(final("u1", "شكرا"), translated("u1", "Teşekkürler"))
+        let id = try #require(try rig.saved().first { $0.id != other }).id
+        rig.vm.onHidden()
+        if savingSwitchedOffAndOn { rig.store.update { $0.saveHistory = false } }
+        try history.delete(id: id) // swiped away in History
+        if savingSwitchedOffAndOn { rig.store.update { $0.saveHistory = true } }
+        let mark = history.saves.count
+        rig.vm.continueSaved(id: other)
+        #expect(!history.saves.dropFirst(mark).contains { $0.id == id }, "no save of the deleted conversation is even asked for")
+        #expect(try history.conversation(id: id) == nil, "not written back")
+        #expect(try rig.saved().map(\.id) == [other])
+        rig.vm.onVisible()
+        #expect(rig.ui.owner.map(\.id) == ["h/1"])
+    }
+
+    @Test(arguments: [false, true])
+    func aDeletedConversationIsNotWrittenBackByAChangeOfGuestLanguage(savingSwitchedOffAndOn: Bool) throws {
+        let history = CountingHistoryStore()
+        let rig = Rig(history: history)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        rig.vm.onHidden()
+        if savingSwitchedOffAndOn { rig.store.update { $0.saveHistory = false } }
+        try rig.history.deleteAll() // in Settings
+        if savingSwitchedOffAndOn { rig.store.update { $0.saveHistory = true } }
+        let mark = history.saves.count
+        rig.store.update { $0.guest = .en } // in Settings too
+        #expect(history.saves.count == mark, "no save is even asked for")
+        #expect(try rig.saved() == [], "the store stays empty")
+        #expect(rig.ui.pair == arEn)
+    }
+
+    @Test(arguments: [false, true])
+    func aDeletedConversationIsNotWrittenBackByATranslationThatArrivesWhileHidden(savingSwitchedOffAndOn: Bool) throws {
+        let history = CountingHistoryStore()
+        let rig = Rig(history: history)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"), final("u2", "شكرا"), delta("u2", "Teş"))
+        rig.vm.onHidden() // the connection is kept: u2's translation is still under way
+        let id = try #require(try rig.saved().first).id
+        if savingSwitchedOffAndOn { rig.store.update { $0.saveHistory = false } }
+        try rig.history.delete(id: id)
+        if savingSwitchedOffAndOn { rig.store.update { $0.saveHistory = true } }
+        let mark = history.saves.count
+        rig.serve(translated("u2", "Teşekkürler"))
+        #expect(try rig.saved() == [], "not written back")
+        rig.vm.onVisible()
+        #expect(try rig.saved() == [])
+        #expect(!history.saves.dropFirst(mark).contains { $0.id == id }, "no save of the deleted conversation is even asked for")
+        #expect(rig.ui.owner == [], "cleared at the next showing")
+        rig.serve(ready, final("u1", "أهلا"), translated("u1", "Selam"))
+        let next = try #require(try rig.saved().first)
+        #expect(next.id != id)
+        #expect(try rig.history.exchanges(id: next.id) == [SavedExchange(who: .me, source: "أهلا", target: "Selam")])
     }
 
     @Test func archivedLinesAreSavedButOneWhoseTranslationWasCutOffIsNot() throws {
