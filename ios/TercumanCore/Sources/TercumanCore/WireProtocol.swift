@@ -55,8 +55,7 @@ public enum Wire {
         case "translated":
             return body(Translated.self).map { .translated(id: $0.id, lang: $0.lang, text: $0.text, flags: $0.flags) }
         case "options":
-            guard let o = body(Options.self), o.options.count == 2 else { return nil }
-            return .options(id: o.id, flag: o.flag, options: o.options)
+            return body(Options.self).map { .options(id: $0.id, flag: $0.flag, options: $0.options) }
         case "revised":
             return body(Revised.self).map { .revised(id: $0.id, text: $0.text, flags: $0.flags) }
         case "unflagged":

@@ -88,7 +88,6 @@ private func fixtureServer(_ type: String, in file: String) throws -> ServerMsg 
         #expect(Wire.decodeServer(#"{"type":"final","id":"u1","who":"me","lang":"ar","text":"x","flags":[{"n":0,"start":1,"end":2}]}"#)
                 == .final(id: "u1", who: .me, lang: .ar, text: "x", flags: [Flag(n: 0, start: 1, end: 2)]))
         #expect(Wire.decodeServer(#"{"type":"options","id":"u1","flag":0,"options":["a","b"]}"#) == .options(id: "u1", flag: 0, options: ["a", "b"]))
-        #expect(Wire.decodeServer(#"{"type":"options","id":"u1","flag":0,"options":["a"]}"#) == nil)
         #expect(Wire.decodeServer(#"{"type":"audio.start","id":"u1","sampleRate":24000}"#) == .audioStart(id: "u1", sampleRate: 24000))
         #expect(Wire.decodeServer(#"{"type":"audio.end","id":"u1"}"#) == .audioEnd(id: "u1"))
         #expect(Wire.decodeServer(#"{"type":"dropped","id":"u1","reason":"echo"}"#) == .dropped(id: "u1", reason: .echo))
@@ -107,6 +106,35 @@ private func fixtureServer(_ type: String, in file: String) throws -> ServerMsg 
         #expect(Wire.decodeServer(#"{"type":"state","phase":"dancing"}"#) == nil)
         #expect(Wire.decodeServer(#"{"type":"partial","id":"u1","who":"me","lang":"de","text":"x"}"#) == nil)
         #expect(Wire.decodeServer(#"{"type":"dropped","id":"u1","reason":"cosmic"}"#) == nil)
+    }
+
+    @Test func optionsDecodeWithAnyNumberOfStrings() {
+        #expect(Wire.decodeServer(#"{"type":"options","id":"u1","flag":0,"options":["a","b","c"]}"#)
+                == .options(id: "u1", flag: 0, options: ["a", "b", "c"]))
+        #expect(Wire.decodeServer(#"{"type":"options","id":"u1","flag":0,"options":["a","b"]}"#)
+                == .options(id: "u1", flag: 0, options: ["a", "b"]))
+        #expect(Wire.decodeServer(#"{"type":"options","id":"u1","flag":1,"options":[]}"#)
+                == .options(id: "u1", flag: 1, options: []))
+    }
+
+    @Test func translatedAndRevisedDecodeNonEmptyFlagLists() {
+        #expect(Wire.decodeServer(#"{"type":"translated","id":"u1","lang":"tr","text":"Bugün saraydan sonra görebilir miyim?","flags":[{"n":0,"start":6,"end":14},{"n":1,"start":21,"end":29}]}"#)
+                == .translated(id: "u1", lang: .tr, text: "Bugün saraydan sonra görebilir miyim?",
+                               flags: [Flag(n: 0, start: 6, end: 14), Flag(n: 1, start: 21, end: 29)]))
+        #expect(Wire.decodeServer(#"{"type":"revised","id":"u1","text":"ممكن أشوفه اليوم بعد القصر؟","flags":[{"n":0,"start":21,"end":26},{"n":1,"start":6,"end":11}]}"#)
+                == .revised(id: "u1", text: "ممكن أشوفه اليوم بعد القصر؟",
+                            flags: [Flag(n: 0, start: 21, end: 26), Flag(n: 1, start: 6, end: 11)]))
+    }
+
+    @Test func substringOfAFlagNeverTraps() {
+        let text = "ممكن أشوفه اليوم بعد القصر؟"
+        #expect(text.substring(Flag(n: 0, start: 21, end: 26)) == "القصر")
+        #expect("😀 saraydan".substring(Flag(n: 0, start: 3, end: 11)) == "saraydan")
+        #expect("abcdefgh".substring(Flag(n: 0, start: 5, end: 3)) == nil)     // reversed
+        #expect("abc".substring(Flag(n: 0, start: -1, end: 2)) == nil)         // negative start
+        #expect("abc".substring(Flag(n: 0, start: 2, end: 9)) == nil)          // end past the text
+        #expect("abc".substring(Flag(n: 0, start: 1, end: 1)) == "")           // empty flag
+        #expect("abc".substring(Flag(n: 0, start: 3, end: 3)) == "")           // empty flag at the end
     }
 
     @Test func flagOffsetsAreUTF16() {
