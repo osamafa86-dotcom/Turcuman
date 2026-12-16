@@ -60,6 +60,11 @@ struct FixtureLine {
 }
 
 enum Fixtures {
+    /// The lines of one fixture file, by name without extension.
+    static func lines(_ name: String) throws -> [FixtureLine] {
+        try allLines().filter { $0.file == name + ".jsonl" }
+    }
+
     static func allLines() throws -> [FixtureLine] {
         let dir = repoRoot.appending(path: "protocol/fixtures")
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".jsonl") }.sorted()
