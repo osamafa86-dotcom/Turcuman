@@ -40,6 +40,15 @@ struct ThemeParityTests {
         #expect(Tokens.radius == radius.mapValues { CGFloat($0) })
     }
 
+    /// Every radius name the components use is a token of the file, with its value.
+    @Test func everyRadiusNameIsAToken() throws {
+        let radius = try #require(try bundledTokens()["radius"] as? [String: Double])
+        #expect(Set(Tokens.Radius.allCases.map(\.rawValue)) == Set(radius.keys))
+        for token in Tokens.Radius.allCases {
+            #expect(Double(Tokens.corner(token)) == radius[token.rawValue], "radius \(token.rawValue)")
+        }
+    }
+
     @Test func typeStylesEqualTokens() throws {
         let types = try typeTokens()
         #expect(types.count == 10)

@@ -42,7 +42,7 @@ struct HalfSheet<Content: View>: View {
     }
 
     private var sheet: some View {
-        let radius = Tokens.radius["28"] ?? 28
+        let radius = Tokens.corner(.r28)
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: radius, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: radius)
         return VStack(spacing: Tokens.space[5]) {
@@ -50,11 +50,13 @@ struct HalfSheet<Content: View>: View {
                 .fill(palette.textTertiary)
                 .frame(width: 36, height: 5)
                 .accessibilityHidden(true)
-            ViewThatFits(in: .vertical) {
-                stacked(content)
+            // One scroll view, one copy of the content: it is as high as the content when that fits, and as high as
+            // the room otherwise, so short content looks unscrolled and its state survives a change of room.
+            HuggingHeight {
                 ScrollView {
                     stacked(content)
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .defaultScrollAnchor(scrollAnchor)
             }
         }
@@ -82,5 +84,21 @@ struct HalfSheet<Content: View>: View {
         .frame(maxWidth: .infinity)
         // 36 pt under the last control (Figma).
         .padding(.bottom, 36)
+    }
+}
+
+/// Lays out its one subview, a vertical scroll view, at the height of its content (the scroll view's ideal height)
+/// when that fits the height proposed, else at the height proposed.
+private struct HuggingHeight: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let ideal = subview.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        let height = min(ideal.height, proposal.height ?? ideal.height)
+        return CGSize(width: proposal.width ?? ideal.width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let size = ProposedViewSize(width: bounds.width, height: bounds.height)
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: size)
     }
 }

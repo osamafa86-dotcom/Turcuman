@@ -36,11 +36,11 @@ struct UtteranceTextTests {
             Flag(n: 4, start: 2, end: 2),
         ]
         let text = "مرحبا"
-        let attributed = flaggedAttributedString(Line(
-            id: "u", role: .me, lang: .ar, text: text, flags: flags, level: .live, failed: false), palette: palette)
+        let bad = Line(id: "u", role: .me, lang: .ar, text: text, flags: flags, level: .live, failed: false)
+        let attributed = flaggedAttributedString(bad, palette: palette)
         #expect(flaggedRuns(attributed).isEmpty)
         #expect(String(attributed.characters) == text)
-        #expect(flagActions(text: text, flags: flags, label: { $0 }, onFlagTap: { _ in }).isEmpty)
+        #expect(flagActions(line: bad, label: { $0 }, onFlagTap: { _ in }).isEmpty)
     }
 
     @Test func theLinkOfAFlagCallsOnFlagTapAndNoOtherURLDoes() throws {
@@ -62,21 +62,33 @@ struct UtteranceTextTests {
 
     @Test func theAccessibilityLabelHoldsTheLineAsWritten() {
         let text = "اتصل على +90 532 555 12 34 غداً"
-        let label = utteranceAccessibilityLabel(speakerLabel: "الضيف", text: text)
+        let label = utteranceAccessibilityLabel(line: line(text), speakerLabel: "الضيف")
         #expect(label.hasPrefix("الضيف"))
         #expect(label.hasSuffix(text))
-        let marks: Set<Unicode.Scalar> = ["\u{2066}", "\u{2069}", "\u{00A0}"]
-        #expect(!label.unicodeScalars.contains(where: { marks.contains($0) }))
+        #expect(!label.unicodeScalars.contains(where: { drawingMarks.contains($0) }))
+    }
+
+    @Test func theExchangeLabelHoldsBothTextsAsWrittenOrTheDescription() {
+        let text = "رقمي 0532 555 12 34"
+        let other = "Numaram 0532 555 12 34."
+        let label = exchangeAccessibilityLabel(text: text, otherLanguage: other, description: nil)
+        #expect(label.hasPrefix(text))
+        #expect(label.hasSuffix(other))
+        #expect(!label.unicodeScalars.contains(where: { drawingMarks.contains($0) }))
+        #expect(exchangeAccessibilityLabel(text: text, otherLanguage: "", description: nil) == text)
+        #expect(exchangeAccessibilityLabel(text: text, otherLanguage: other, description: "one") == "one")
     }
 
     @Test func theCustomActionOfAFlagCarriesTheWordAndCallsOnFlagTap() throws {
         let calls = Calls()
+        // The flag sits after a grouped number, so a word cut from the drawn text would be shifted.
+        let text = "رقمي 0532 555 12 34 صحيح"
         let actions = flagActions(
-            text: "ممكن أشوفه اليوم بعد القصر؟", flags: [Flag(n: 3, start: 21, end: 26)],
-            label: { "fix \($0)" }, onFlagTap: { calls.values.append($0) })
+            line: line(text, Flag(n: 3, start: 20, end: 24)), label: { "fix \($0)" },
+            onFlagTap: { calls.values.append($0) })
         let action = try #require(actions.first)
         #expect(actions.count == 1)
-        #expect(action.label == "fix القصر")
+        #expect(action.label == "fix صحيح")
         action.perform()
         #expect(calls.values == [3])
     }
@@ -127,6 +139,9 @@ struct UtteranceTextTests {
             run[Foreground.self] == palette.flagText ? String(attributed[run.range].characters) : nil
         }
     }
+
+    /// The marks `drawnText` adds; none of them belongs in what a screen reader is given.
+    private var drawingMarks: Set<Unicode.Scalar> { ["\u{2066}", "\u{2069}", "\u{00A0}"] }
 
     private func line(_ text: String, _ flags: Flag...) -> Line {
         Line(id: "u", role: .me, lang: .ar, text: text, flags: flags, level: .live, failed: false)

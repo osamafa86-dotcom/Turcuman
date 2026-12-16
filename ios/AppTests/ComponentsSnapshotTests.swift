@@ -150,36 +150,44 @@ struct ComponentsSnapshotTests {
         }
     }
 
-    /// Every chip and button, enabled and disabled where it can be, in each mode.
+    /// Every chip and button, enabled and disabled where it can be, in each mode; then at `.xxxLarge` in Ink, each
+    /// control on a row of its own so that it has the width it needs: a label wraps and its control grows, never
+    /// cut and never over its neighbour.
     @Test func controls() {
         for mode in Mode.allCases {
-            let view = Half(mode, .rightToLeft) {
-                HStack(spacing: 8) {
-                    LanguageChip(label: s.languageName(of: .ar, in: .ar), action: {})
-                    LanguageChip(label: s.languageName(of: .tr, in: .tr), action: {})
-                        .environment(\.layoutDirection, .leftToRight)
-                }
-                HStack(spacing: 8) {
-                    ChoiceChip(label: "العصر", selected: false, action: {})
-                    ChoiceChip(label: "الظهر", selected: true, action: {})
-                    ChoiceChip(label: s.get("fix.own", .ar), selected: false, action: {})
-                }
-                HStack(spacing: 8) {
-                    IconButton(icon: "history", tonal: false, label: s.get("history.title", .ar), action: {})
-                    IconButton(icon: "speaker", tonal: true, label: s.get("a11y.replay", .ar), action: {})
-                    IconButton(icon: "speaker", tonal: false, label: s.get("a11y.replay", .ar), enabled: false, action: {})
-                    IconButton(icon: "speaker", tonal: true, label: s.get("a11y.replay", .ar), enabled: false, action: {})
-                }
-                ForEach([true, false], id: \.self) { enabled in
-                    HStack(spacing: 8) {
-                        PrimaryButton(label: s.get("welcome.start", .ar), enabled: enabled, action: {})
-                        SecondaryButton(label: s.get("fix.correct", .ar), enabled: enabled, action: {})
-                        QuietButton(label: s.get("mic.later", .ar), enabled: enabled, action: {})
-                    }
-                }
-                SecondaryButton(label: s.get("fix.correct", .ar), fullWidth: true, action: {})
+            assertViewSnapshot("controls", of: controlsSample(mode, stacked: false), mode: mode)
+        }
+        assertViewSnapshot("controls", of: controlsSample(.ink, stacked: true), mode: .ink, dynamicType: .xxxLarge)
+    }
+
+    private func controlsSample(_ mode: Mode, stacked: Bool) -> some View {
+        let row = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return Half(mode, .rightToLeft) {
+            row {
+                LanguageChip(label: s.languageName(of: .ar, in: .ar), action: {})
+                LanguageChip(label: s.languageName(of: .tr, in: .tr), action: {})
+                    .environment(\.layoutDirection, .leftToRight)
             }
-            assertViewSnapshot("controls", of: view, mode: mode)
+            row {
+                ChoiceChip(label: "العصر", selected: false, action: {})
+                ChoiceChip(label: "الظهر", selected: true, action: {})
+                ChoiceChip(label: s.get("fix.own", .ar), selected: false, action: {})
+            }
+            HStack(spacing: 8) {
+                IconButton(icon: "history", tonal: false, label: s.get("history.title", .ar), action: {})
+                IconButton(icon: "speaker", tonal: true, label: s.get("a11y.replay", .ar), action: {})
+                IconButton(icon: "speaker", tonal: false, label: s.get("a11y.replay", .ar), enabled: false, action: {})
+                IconButton(icon: "speaker", tonal: true, label: s.get("a11y.replay", .ar), enabled: false, action: {})
+            }
+            ForEach([true, false], id: \.self) { enabled in
+                row {
+                    PrimaryButton(label: s.get("welcome.start", .ar), enabled: enabled, action: {})
+                    SecondaryButton(label: s.get("fix.correct", .ar), enabled: enabled, action: {})
+                    QuietButton(label: s.get("mic.later", .ar), enabled: enabled, action: {})
+                }
+            }
+            SecondaryButton(label: s.get("settings.save", .ar), fullWidth: true, action: {})
         }
     }
 
@@ -211,41 +219,46 @@ struct ComponentsSnapshotTests {
     }
 
     /// Every row, the search field empty and filled, and the bar of an inner screen with and without a trailing
-    /// control, in each mode.
+    /// control, in each mode; then at `.xxxLarge` in Ink, where only a session's title and the search field stay on
+    /// one line.
     @Test func rows() {
         for mode in Mode.allCases {
-            let view = Half(mode, .rightToLeft, padding: 0) {
-                NavBar(title: s.get("settings.title", .ar), backLabel: s.get("a11y.back", .ar), onBack: {})
-                NavBar(title: s.get("history.title", .ar), backLabel: s.get("a11y.back", .ar), onBack: {}) {
-                    IconButton(icon: "trash", tonal: false, label: s.get("a11y.delete", .ar), action: {})
-                }
-                VStack(spacing: 8) {
-                    SearchField(text: .constant(""), placeholder: s.get("history.search", .ar))
-                    SearchField(text: .constant("البيت"), placeholder: s.get("history.search", .ar))
-                    VStack(spacing: 0) {
-                        SessionRow(title: "مرحبا، البيت لسّا للإيجار؟", meta: "التركية · 12 دقيقة", time: "14:20", action: {})
-                        SettingRow(label: s.get("settings.speak", .ar), accessory: .toggle(true), action: {})
-                        SettingRow(label: s.get("settings.save", .ar), accessory: .toggle(false), action: {})
-                        SettingRow(
-                            label: s.get("settings.rate", .ar), accessory: .value(s.get("settings.rate.normal", .ar)),
-                            action: {})
-                        SettingRow(label: s.get("settings.deleteAll", .ar), danger: true, action: {})
-                        LanguageRow(
-                            name: s.languageName(of: .tr, in: .ar), native: s.languageName(of: .tr, in: .tr),
-                            selected: true, action: {})
-                        LanguageRow(
-                            name: s.languageName(of: .en, in: .ar), native: s.languageName(of: .en, in: .en),
-                            selected: false, action: {})
-                        Group {
-                            LanguageRow(name: s.languageName(of: .tr, in: .tr), selected: true, action: {})
-                            LanguageRow(name: s.languageName(of: .en, in: .en), selected: false, action: {})
-                        }
-                        .environment(\.layoutDirection, .leftToRight)
-                    }
-                }
-                .padding(.horizontal, 24)
+            assertViewSnapshot("rows", of: rowsSample(mode), mode: mode)
+        }
+        assertViewSnapshot("rows", of: rowsSample(.ink), mode: .ink, dynamicType: .xxxLarge)
+    }
+
+    private func rowsSample(_ mode: Mode) -> some View {
+        Half(mode, .rightToLeft, padding: 0) {
+            NavBar(title: s.get("settings.title", .ar), backLabel: s.get("a11y.back", .ar), onBack: {})
+            NavBar(title: s.get("history.title", .ar), backLabel: s.get("a11y.back", .ar), onBack: {}) {
+                IconButton(icon: "trash", tonal: false, label: s.get("a11y.delete", .ar), action: {})
             }
-            assertViewSnapshot("rows", of: view, mode: mode)
+            VStack(spacing: 8) {
+                SearchField(text: .constant(""), placeholder: s.get("history.search", .ar))
+                SearchField(text: .constant("البيت"), placeholder: s.get("history.search", .ar))
+                VStack(spacing: 0) {
+                    SessionRow(title: "مرحبا، البيت لسّا للإيجار؟", meta: "التركية · 12 دقيقة", time: "14:20", action: {})
+                    SettingRow(label: s.get("settings.speak", .ar), accessory: .toggle(true), action: {})
+                    SettingRow(label: s.get("settings.save", .ar), accessory: .toggle(false), action: {})
+                    SettingRow(
+                        label: s.get("settings.rate", .ar), accessory: .value(s.get("settings.rate.normal", .ar)),
+                        action: {})
+                    SettingRow(label: s.get("settings.deleteAll", .ar), danger: true, action: {})
+                    LanguageRow(
+                        name: s.languageName(of: .tr, in: .ar), native: s.languageName(of: .tr, in: .tr),
+                        selected: true, action: {})
+                    LanguageRow(
+                        name: s.languageName(of: .en, in: .ar), native: s.languageName(of: .en, in: .en),
+                        selected: false, action: {})
+                    Group {
+                        LanguageRow(name: s.languageName(of: .tr, in: .tr), selected: true, action: {})
+                        LanguageRow(name: s.languageName(of: .en, in: .en), selected: false, action: {})
+                    }
+                    .environment(\.layoutDirection, .leftToRight)
+                }
+            }
+            .padding(.horizontal, 24)
         }
     }
 

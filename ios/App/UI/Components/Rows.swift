@@ -115,7 +115,6 @@ struct SettingRow: View {
                     Text(value)
                         .typeStyle(Typo.bodyM)
                         .foregroundStyle(palette.textSecondary)
-                        .lineLimit(1)
                     Icon(forwardChevron(direction), size: 16)
                         .foregroundStyle(palette.textSecondary)
                 case .toggle(let isOn):
@@ -158,12 +157,10 @@ struct LanguageRow: View {
                 Text(name)
                     .typeStyle(Typo.bodyMStrong)
                     .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
                 if let native {
                     Text(native)
                         .typeStyle(Typo.bodyM)
                         .foregroundStyle(palette.textSecondary)
-                        .lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if selected {
@@ -212,7 +209,7 @@ struct SearchField: View {
         }
         .padding(.horizontal, Tokens.space[3])
         .frame(maxWidth: .infinity, minHeight: 46)
-        .background(RoundedRectangle(cornerRadius: Tokens.radius["12"] ?? 12).fill(palette.surfaceSunken))
+        .background(RoundedRectangle(cornerRadius: Tokens.corner(.r12)).fill(palette.surfaceSunken))
     }
 }
 

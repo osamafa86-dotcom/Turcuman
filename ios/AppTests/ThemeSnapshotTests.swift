@@ -79,10 +79,10 @@ private struct PaletteSwatches: View {
                 HStack(spacing: 12) {
                     ForEach(row, id: \.self) { name in
                         HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: Tokens.radius["8"] ?? 8)
+                            RoundedRectangle(cornerRadius: Tokens.corner(.r8))
                                 .fill(palette.color(name) ?? .clear)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: Tokens.radius["8"] ?? 8)
+                                    RoundedRectangle(cornerRadius: Tokens.corner(.r8))
                                         .stroke(palette.borderSubtle, lineWidth: 1)
                                 )
                                 .frame(width: 40, height: 40)

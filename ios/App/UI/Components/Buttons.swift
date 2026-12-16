@@ -72,7 +72,7 @@ struct QuietButton: View {
     }
 }
 
-private var buttonRadius: CGFloat { Tokens.radius["16"] ?? 16 }
+private var buttonRadius: CGFloat { Tokens.corner(.r16) }
 
 /// A text button 52 pt high or more, 24 pt from its label to its sides, Label/L, over `background`. Dimmed and inert
 /// when not `enabled`; as wide as its parent with `fullWidth`.
@@ -125,7 +125,7 @@ struct IconButton: View {
             Icon(icon, size: 22)
                 .foregroundStyle(palette.textPrimary)
                 .opacity(enabled ? 1 : disabledOpacity)
-                .frame(width: 40, height: 40)
+                .frame(width: Tokens.space[8], height: Tokens.space[8])
                 .background(Circle().fill(tonal ? palette.surfaceRaised : .clear))
                 .overlay(Circle().strokeBorder(tonal ? palette.borderSubtle : .clear, lineWidth: 1))
                 .frame(width: 44, height: 44)
@@ -239,7 +239,7 @@ struct ThemeSwitch: View {
             if !isOn { Spacer(minLength: 0) }
         }
         .padding(3)
-        .frame(width: 52, height: 32)
+        .frame(width: 52, height: Tokens.space[7])
         .background(Capsule().fill(isOn ? palette.surfaceInverse : palette.borderSubtle))
         .accessibilityHidden(true)
     }

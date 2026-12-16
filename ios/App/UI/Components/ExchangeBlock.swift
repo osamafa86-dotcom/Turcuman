@@ -92,16 +92,13 @@ struct ExchangeBlock: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityDescription ?? spokenTexts)
+        .accessibilityLabel(
+            exchangeAccessibilityLabel(text: text, otherLanguage: otherLanguage, description: accessibilityDescription))
         .accessibilityActions {
             ForEach(actions) { action in
                 Button(action.label) { action.perform() }
             }
         }
-    }
-
-    private var spokenTexts: String {
-        otherLanguage.isEmpty ? text : "\(text), \(otherLanguage)"
     }
 
     private var actions: [FlagAction] {
@@ -132,9 +129,16 @@ struct ExchangeBlock: View {
         .buttonStyle(StillButtonStyle())
         .disabled(!replayEnabled)
         .accessibilityLabel(replayLabel)
-        .padding(-12)
+        .padding(-Tokens.space[3])
         .frame(height: lineHeight)
     }
+}
+
+/// What a screen reader says for an exchange: `description` when the caller gives one, else the two texts as the
+/// block was given them (never the drawn strings); an empty `otherLanguage` is left out.
+func exchangeAccessibilityLabel(text: String, otherLanguage: String, description: String?) -> String {
+    if let description { return description }
+    return otherLanguage.isEmpty ? text : "\(text), \(otherLanguage)"
 }
 
 /// The direction of `text` by its first strong letter: right-to-left for Hebrew and Arabic script, left-to-right

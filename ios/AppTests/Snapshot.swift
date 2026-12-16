@@ -39,7 +39,7 @@ func assertViewSnapshot<V: View>(
         mutable.layoutDirection = direction == .rightToLeft ? .rightToLeft : .leftToRight
         mutable.preferredContentSizeCategory = UIContentSizeCategory(dynamicType)
     }
-    let framed = SnapshotFrame(layout: layout, mode: mode, direction: direction, dynamicType: dynamicType, content: view)
+    var framed = SnapshotFrame(layout: layout, mode: mode, direction: direction, dynamicType: dynamicType, content: view)
     let strategy: Snapshotting<SnapshotFrame<V>, UIImage>
     switch layout {
     case .screen:
@@ -49,8 +49,14 @@ func assertViewSnapshot<V: View>(
             traits: traits
         )
         strategy = .image(perceptualPrecision: 0.98, layout: .device(config: device), traits: traits)
-    case .component:
-        strategy = .image(perceptualPrecision: 0.98, layout: .sizeThatFits, traits: traits)
+    case .component(let width):
+        // The composition is measured, its height rounded up to whole pixels, and drawn on a canvas of exactly that
+        // size filled with surface/base: a height between two pixels would otherwise leave rows of the host's own
+        // black or white at the image's edges.
+        let height = pixelCeiling(UIHostingController(rootView: framed)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        framed.canvasHeight = height
+        strategy = .image(perceptualPrecision: 0.98, layout: .fixed(width: width, height: height), traits: traits)
     }
     let testFile = URL(fileURLWithPath: "\(filePath)").deletingPathExtension().lastPathComponent
     let failure = verifySnapshot(
@@ -71,6 +77,11 @@ func assertViewSnapshot<V: View>(
                 fileID: "\(fileID)", filePath: "\(filePath)", line: Int(line), column: Int(column))
         )
     }
+}
+
+/// `points` rounded up to the next whole pixel at scale 2.
+func pixelCeiling(_ points: CGFloat) -> CGFloat {
+    (points * 2).rounded(.up) / 2
 }
 
 /// `ios/AppTests/__Snapshots__`, found from this file's own path (this file is directly in `ios/AppTests/`).
@@ -104,6 +115,9 @@ struct SnapshotFrame<Content: View>: View {
     let direction: LayoutDirection
     let dynamicType: DynamicTypeSize
     let content: Content
+    /// For a component: the height of the canvas, a whole number of pixels at least the composition's own height;
+    /// nil while the composition is measured.
+    var canvasHeight: CGFloat?
 
     var body: some View {
         ThemeScope(mode) {
@@ -111,6 +125,7 @@ struct SnapshotFrame<Content: View>: View {
                 .background(Palette.of(mode).surfaceBase)
                 .environment(\.layoutDirection, direction)
                 .environment(\.dynamicTypeSize, dynamicType)
+                .environment(\.displayScale, 2)
         }
     }
 
@@ -119,7 +134,14 @@ struct SnapshotFrame<Content: View>: View {
         case .screen:
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         case .component(let width):
-            content.frame(width: width).fixedSize(horizontal: false, vertical: true)
+            if let canvasHeight {
+                content
+                    .frame(width: width)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: width, height: canvasHeight, alignment: .top)
+            } else {
+                content.frame(width: width).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

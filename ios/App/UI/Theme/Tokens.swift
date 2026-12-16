@@ -150,4 +150,18 @@ enum Tokens {
         "28": 28,
         "full": 999,
     ]
+
+    /// The names of the radius tokens of design/tokens.json.
+    enum Radius: String, CaseIterable {
+        case r8 = "8", r12 = "12", r16 = "16", r20 = "20", r28 = "28", full
+    }
+
+    /// The corner radius of `token`. Never a fallback: a name missing from `radius` stops the app, and
+    /// ThemeParityTests holds every case equal to the bundled file.
+    static func corner(_ token: Radius) -> CGFloat {
+        guard let value = radius[token.rawValue] else {
+            preconditionFailure("no radius token \(token.rawValue)")
+        }
+        return value
+    }
 }

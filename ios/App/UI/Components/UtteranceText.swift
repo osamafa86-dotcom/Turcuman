@@ -53,7 +53,7 @@ struct UtteranceText: View {
         }
         .environment(\.layoutDirection, line.lang == .ar ? .rightToLeft : .leftToRight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(utteranceAccessibilityLabel(speakerLabel: speakerLabel, text: line.text))
+        .accessibilityLabel(utteranceAccessibilityLabel(line: line, speakerLabel: speakerLabel))
         .accessibilityActions {
             ForEach(actions) { action in
                 Button(action.label) { action.perform() }
@@ -63,7 +63,7 @@ struct UtteranceText: View {
 
     private var actions: [FlagAction] {
         guard let onFlagTap, let flagActionLabel else { return [] }
-        return flagActions(text: line.text, flags: line.flags, label: flagActionLabel, onFlagTap: onFlagTap)
+        return flagActions(line: line, label: flagActionLabel, onFlagTap: onFlagTap)
     }
 
     private var textColor: Color {
@@ -205,9 +205,10 @@ enum FlagLink {
     }
 }
 
-/// What a screen reader says for a line: who spoke, then the line's own text (never the drawn one).
-func utteranceAccessibilityLabel(speakerLabel: String, text: String) -> String {
-    "\(speakerLabel), \(text)"
+/// What a screen reader says for a line: who spoke, then the line's text as written (never the drawn one). Built
+/// from the `Line` itself, so a caller cannot hand it a drawn string.
+func utteranceAccessibilityLabel(line: Line, speakerLabel: String) -> String {
+    "\(speakerLabel), \(line.text)"
 }
 
 /// A custom accessibility action that fixes one flagged word.
@@ -218,7 +219,13 @@ struct FlagAction: Identifiable {
     let perform: () -> Void
 }
 
-/// One action per flag that fits `text`, named `label(word)` with the word cut from `text`, calling `onFlagTap(n)`.
+/// One action per flag of `line` that fits its text, named `label(word)` with the word cut from the text as
+/// written, calling `onFlagTap(n)`.
+func flagActions(line: Line, label: (String) -> String, onFlagTap: @escaping (Int) -> Void) -> [FlagAction] {
+    flagActions(text: line.text, flags: line.flags, label: label, onFlagTap: onFlagTap)
+}
+
+/// As `flagActions(line:label:onFlagTap:)` for a text the caller was given as written (the exchange's headline).
 func flagActions(
     text: String, flags: [Flag], label: (String) -> String, onFlagTap: @escaping (Int) -> Void
 ) -> [FlagAction] {

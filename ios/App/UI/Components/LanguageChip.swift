@@ -22,7 +22,6 @@ struct LanguageChip: View {
                 Text(label)
                     .typeStyle(Typo.labelL)
                     .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
                 Icon("chevron-down", size: 16)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -59,7 +58,6 @@ struct ChoiceChip: View {
     @ViewBuilder private var face: some View {
         let text = Text(label)
             .typeStyle(Typo.bodyMStrong)
-            .lineLimit(1)
             .padding(.horizontal, Tokens.space[4])
             .padding(.vertical, Tokens.space[2])
         if selected {
