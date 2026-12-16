@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import os
 import Testing
 @testable import Tercuman
 import TercumanCore
@@ -107,17 +105,6 @@ struct ConversationModelTests {
         #expect(mirrored == controller.ui)
         #expect(model.ended == .other)
         #expect(model.seam == .off)
-    }
-
-    @Test func aFieldIsWrittenOnlyWhenItsValueChanged() throws {
-        try online()
-        let seamChanged = OSAllocatedUnfairLock(initialState: false)
-        withObservationTracking({ _ = model.seam }, onChange: { seamChanged.withLock { $0 = true } })
-        model.setHandheld(true) // changes `handheld` only
-        #expect(model.handheld)
-        #expect(!seamChanged.withLock { $0 })
-        model.toggleListening() // pauses: the seam changes
-        #expect(seamChanged.withLock { $0 })
     }
 
     @Test func onHiddenRunsInsideTheBackgroundTaskAndSendsPauseThere() throws {

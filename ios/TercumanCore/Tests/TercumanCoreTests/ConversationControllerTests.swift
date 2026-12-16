@@ -1168,3 +1168,10 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(rig.reported.last?.owner.map(\.text) == ["مرحبا"])
     }
 }
+
+/// The seam's states in the order the component snapshots walk them.
+struct SeamStateTests {
+    @Test func allCasesAreTheFiveStatesInOrder() {
+        #expect(SeamState.allCases == [.idle, .me, .guest, .paused, .off])
+    }
+}

@@ -38,7 +38,8 @@ private func port(of listener: NWListener) async throws -> UInt16 {
 enum LocalServerError: Error { case notReady }
 
 /// A WebSocket server (Network's `NWProtocolWebSocket`) for one client at a time. It logs what it receives — "open",
-/// "text <text>", "binary <bytes>", "close <code>", "ping", "pong" — and sends what the test asks for.
+/// "text <text>", "binary <bytes>", "close <code>", "ping", "pong", and "ended" when the socket goes away without a
+/// close frame — and sends what the test asks for.
 final class WebSocketServer: Sendable {
     let log = ServerLog()
     private let listener: NWListener
@@ -58,7 +59,11 @@ final class WebSocketServer: Sendable {
         listener.newConnectionHandler = { c in
             connection.withLock { $0 = c }
             c.stateUpdateHandler = { state in
-                if case .ready = state { log.add("open") }
+                switch state {
+                case .ready: log.add("open")
+                case .failed: log.add("ended")
+                default: break
+                }
             }
             c.start(queue: queue)
             Self.receive(on: c, log: log)
@@ -112,7 +117,10 @@ final class WebSocketServer: Sendable {
         c.receiveMessage { content, context, _, error in
             guard error == nil,
                   let metadata = context?.protocolMetadata(definition: NWProtocolWebSocket.definition)
-                    as? NWProtocolWebSocket.Metadata else { return }
+                    as? NWProtocolWebSocket.Metadata else {
+                log.add("ended") // the client's end of the socket went away without a close frame
+                return
+            }
             let data = content ?? Data()
             switch metadata.opcode {
             case .text: log.add("text " + String(decoding: data, as: UTF8.self))

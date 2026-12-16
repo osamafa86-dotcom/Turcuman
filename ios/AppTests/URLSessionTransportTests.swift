@@ -8,6 +8,17 @@ import TercumanCore
     private(set) var list: [String] = []
     /// The transports under test, kept alive for the test's length (a transport nobody holds reports nothing).
     var kept: [URLSessionTransport] = []
+    /// What the socket signalled to the transport, in order (the transport's test hook).
+    var signals: [String] = []
+
+    /// The signals with repeats in a row folded: "opened, sendFailed x3, closed 4429".
+    var signalSummary: String {
+        var out: [(String, Int)] = []
+        for s in signals {
+            if out.last?.0 == s { out[out.count - 1].1 += 1 } else { out.append((s, 1)) }
+        }
+        return out.map { $1 == 1 ? $0 : "\($0) x\($1)" }.joined(separator: ", ")
+    }
 
     func add(_ event: TransportEvent) {
         switch event {
@@ -34,21 +45,23 @@ private let installId = "00000000-0000-4000-8000-000000000000"
 struct URLSessionTransportTests {
     let reports = Reports()
 
-    private func connect(_ url: URL?, openTimeout: Duration = URLSessionTransport.defaultOpenTimeout,
+    private func connect(_ url: URL?, into given: Reports? = nil,
+                         openTimeout: Duration = URLSessionTransport.defaultOpenTimeout,
                          pingInterval: Duration = URLSessionTransport.defaultPingInterval) -> URLSessionTransport {
         let t = URLSessionTransport(
             url: url, token: token, installId: installId, openTimeout: openTimeout, pingInterval: pingInterval
         )
-        let reports = reports
+        let reports = given ?? reports
         reports.kept.append(t)
+        t.onSignalForTesting = { reports.signals.append($0) }
         t.open { reports.add($0) }
         return t
     }
 
     /// Waits a moment and answers whether the reports are still `expected`: nothing more arrived.
-    private func staysAt(_ expected: [String], for quiet: Duration = .seconds(1)) async -> Bool {
+    private func staysAt(_ expected: [String], in given: Reports? = nil, for quiet: Duration = .seconds(1)) async -> Bool {
         try? await Task.sleep(for: quiet)
-        return reports.list == expected
+        return (given ?? reports).list == expected
     }
 
     // MARK: - The upgrade
@@ -136,7 +149,7 @@ struct URLSessionTransportTests {
 
         t.close()
         #expect(!t.send(text: "after"))
-        #expect(await eventually { server.log.entries.last == "close 1000" })
+        #expect(await eventually { server.log.entries.contains("close 1000") })
         #expect(await staysAt(["opened", #"text {"type":"ready"}"#, "binary 1,2,3", "text second"]))
     }
 
@@ -202,5 +215,138 @@ struct URLSessionTransportTests {
         #expect(t.send(text: "answer"))
         #expect(await eventually { server.log.entries.contains("text answer") })
         t.close()
+    }
+
+    // MARK: - The end of a connection
+
+    /// The engine closes (4429, 4401, …) while microphone frames are going out. Whatever URLSession reports first —
+    /// the close, a failed send, a failed receive — the one terminal event is the server's code.
+    @Test func aCloseFromTheServerWhileTheClientSendsIsReportedWithItsCodeOnce() async throws {
+        var orders: [String: Int] = [:]
+        for rep in 1...20 {
+            let local = Reports()
+            let server = try WebSocketServer()
+            defer { server.stop() }
+            let t = connect(try await server.url(), into: local)
+            #expect(await eventually { local.list == ["opened"] }, "rep \(rep)")
+            let sender = Task { @MainActor in
+                while !Task.isCancelled {
+                    t.send(binary: Data(count: 1280))
+                    try? await Task.sleep(for: .milliseconds(3))
+                }
+            }
+            try await Task.sleep(for: .milliseconds(20 + 3 * rep))
+            server.close(code: 4429)
+            let ended = await eventually { local.list.count >= 2 }
+            sender.cancel()
+            #expect(ended, "rep \(rep)")
+            #expect(
+                await staysAt(["opened", "closed 4429"], in: local, for: .milliseconds(300)),
+                "rep \(rep): \(local.list), signals: \(local.signalSummary)"
+            )
+            orders[local.signalSummary, default: 0] += 1
+        }
+        NSLog("TRANSPORT-ORDER close while sending: %@", orders.description)
+    }
+
+    /// The engine sends a fatal `error` and then closes: every frame sent before the close frame is delivered, in
+    /// order, before `closed`.
+    @Test(arguments: [false, true])
+    func framesSentJustBeforeACloseAreAllDeliveredBeforeIt(binarySecond: Bool) async throws {
+        var orders: [String: Int] = [:]
+        let second = binarySecond ? "binary 1,2" : "text b"
+        for rep in 1...10 {
+            let local = Reports()
+            let server = try WebSocketServer()
+            defer { server.stop() }
+            _ = connect(try await server.url(), into: local)
+            #expect(await eventually { local.list == ["opened"] }, "rep \(rep)")
+            server.send(text: "a")
+            if binarySecond { server.send(binary: Data([1, 2])) } else { server.send(text: "b") }
+            server.close(code: 4429)
+            let ended = await eventually { local.list.last?.hasPrefix("closed") == true || local.list.count >= 4 }
+            #expect(ended, "rep \(rep)")
+            #expect(
+                await staysAt(["opened", "text a", second, "closed 4429"], in: local, for: .milliseconds(300)),
+                "rep \(rep): \(local.list), signals: \(local.signalSummary)"
+            )
+            orders[local.signalSummary, default: 0] += 1
+        }
+        NSLog("TRANSPORT-ORDER frames then close (binary second: %@): %@", "\(binarySecond)", orders.description)
+    }
+
+    @Test func aTransportReleasedWithoutCloseLetsGoOfItsConnection() async throws {
+        let server = try WebSocketServer()
+        defer { server.stop() }
+        let local = Reports()
+        var t: URLSessionTransport? = URLSessionTransport(url: try await server.url(), token: token, installId: installId)
+        t?.open { local.add($0) }
+        #expect(await eventually { local.list == ["opened"] && server.log.entries.contains("open") })
+        t = nil
+        #expect(await eventually { server.log.entries.contains { $0 == "ended" || $0.hasPrefix("close") } })
+    }
+
+    @Test func everyEndingPathInvalidatesTheSession() async throws {
+        func invalidated(_ local: Reports) async -> Bool {
+            await eventually { local.signals.contains("invalidated") }
+        }
+        do { // close() on an open socket
+            let server = try WebSocketServer()
+            defer { server.stop() }
+            let local = Reports()
+            let t = connect(try await server.url(), into: local)
+            #expect(await eventually { local.list == ["opened"] })
+            t.close()
+            #expect(await invalidated(local), "close()")
+        }
+        do { // a close from the server
+            let server = try WebSocketServer()
+            defer { server.stop() }
+            let local = Reports()
+            _ = connect(try await server.url(), into: local)
+            #expect(await eventually { local.list == ["opened"] })
+            server.close(code: 4401)
+            #expect(await invalidated(local), "server close: \(local.signalSummary)")
+        }
+        do { // a refused upgrade
+            let server = try HTTPAnswerServer(answer: HTTPAnswerServer.status(401, "Unauthorized"))
+            defer { server.stop() }
+            let local = Reports()
+            _ = connect(try await server.url(), into: local)
+            #expect(await invalidated(local), "refused upgrade: \(local.signalSummary)")
+        }
+        do { // a network failure
+            let port = try await unusedPort()
+            let local = Reports()
+            _ = connect(URL(string: "ws://127.0.0.1:\(port)/v1/session")!, into: local)
+            #expect(await invalidated(local), "network failure: \(local.signalSummary)")
+        }
+        do { // the open timeout
+            let server = try HTTPAnswerServer(answer: nil)
+            defer { server.stop() }
+            let local = Reports()
+            _ = connect(try await server.url(), into: local, openTimeout: .milliseconds(300))
+            #expect(await invalidated(local), "open timeout: \(local.signalSummary)")
+        }
+        do { // a ping with no answer
+            let server = try WebSocketServer(answerPings: false)
+            defer { server.stop() }
+            let local = Reports()
+            _ = connect(try await server.url(), into: local, pingInterval: .milliseconds(200))
+            #expect(await invalidated(local), "unanswered ping: \(local.signalSummary)")
+        }
+    }
+
+    @Test func printingATransportNeverShowsTheTokenOrTheAddress() {
+        let t = URLSessionTransport(
+            url: URL(string: "ws://127.0.0.1:9/v1/secret-path"), token: "made-up-secret-token", installId: installId
+        )
+        var dumped = ""
+        dump(t, to: &dumped)
+        #expect(!dumped.isEmpty)
+        for text in [String(describing: t), String(reflecting: t), "\(t)", dumped] {
+            #expect(!text.contains("made-up-secret-token"), "\(text)")
+            #expect(!text.contains("secret-path"), "\(text)")
+        }
     }
 }

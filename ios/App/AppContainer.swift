@@ -34,7 +34,7 @@ import TercumanCore
         mic: any Mic, sink: any PCMSink, route: any AudioRoute,
         newTransport: @escaping @MainActor (_ installId: String) -> any Transport,
         scheduler: any Scheduler = ClockScheduler(), clock: @escaping @MainActor () -> Date = { Date() },
-        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = ConversationModel.inBackgroundTask
+        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) }
     ) {
         let settings = SettingsStore(defaults: defaults)
         let player = PCMPlayer(sink: sink, scheduler: scheduler)
@@ -105,6 +105,22 @@ struct EngineConfig: Sendable {
             host: info["EngineHost"] as? String ?? "", path: info["EnginePath"] as? String ?? ""
         )
         token = info["AppToken"] as? String ?? ""
+    }
+}
+
+/// Printing, dumping or reflecting the configuration shows only whether each value is set: never the token (nor the
+/// address).
+extension EngineConfig: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    var description: String {
+        "EngineConfig(url: \(url == nil ? "not set" : "set"), token: \(token.isEmpty ? "not set" : "redacted"))"
+    }
+
+    var debugDescription: String { description }
+
+    var customMirror: Mirror {
+        Mirror(self, children: [
+            "url": url == nil ? "not set" : "set", "token": token.isEmpty ? "not set" : "redacted",
+        ], displayStyle: .struct)
     }
 }
 

@@ -5,9 +5,8 @@ import TercumanCore
 import UIKit
 
 /// A mirror of the core's `ConversationController` for SwiftUI: it holds one controller, copies each field of the
-/// controller's `ui` into an observable property whenever the controller reports a change (a field is written only
-/// when its value changed, so a view is redrawn only for what it reads), and forwards the controller's methods one to
-/// one. It decides nothing.
+/// controller's `ui` into an observable property whenever the controller reports a change, and forwards the
+/// controller's methods one to one. It decides nothing.
 ///
 /// `onHidden()` runs inside a background task, so that `pause` and the save are out before iOS suspends the app. The
 /// router (`AppRouter`) tells the conversation when it is visible or hidden through `ConversationScreen`; screens do
@@ -18,8 +17,7 @@ import UIKit
     private(set) var guest: [Line]
     private(set) var ownerCaption: Caption?
     private(set) var guestCaption: Caption?
-    /// The core's seam state (the app's `Seam` component has an enum of the same name and cases).
-    private(set) var seam: TercumanCore.SeamState
+    private(set) var seam: SeamState
     /// Whose colour the captions take (A52).
     private(set) var speaker: Who?
     private(set) var pair: LanguagePair
@@ -38,7 +36,7 @@ import UIKit
 
     init(
         controller: ConversationController,
-        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = ConversationModel.inBackgroundTask
+        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) }
     ) {
         self.controller = controller
         self.aroundHidden = aroundHidden
@@ -100,44 +98,88 @@ import UIKit
 
     // MARK: -
 
+    /// Copies every field. `@Observable` (Swift 6.2) notifies the observers of a field only when its new value differs
+    /// from the old one (all these fields are `Equatable`), so a view is still redrawn only for what changed.
     private func mirror(_ ui: ConversationUi) {
-        if owner != ui.owner { owner = ui.owner }
-        if guest != ui.guest { guest = ui.guest }
-        if ownerCaption != ui.ownerCaption { ownerCaption = ui.ownerCaption }
-        if guestCaption != ui.guestCaption { guestCaption = ui.guestCaption }
-        if seam != ui.seam { seam = ui.seam }
-        if speaker != ui.speaker { speaker = ui.speaker }
-        if pair != ui.pair { pair = ui.pair }
-        if mode != ui.mode { mode = ui.mode }
-        if handheld != ui.handheld { handheld = ui.handheld }
-        if canReplay != ui.canReplay { canReplay = ui.canReplay }
-        if canReplayForGuest != ui.canReplayForGuest { canReplayForGuest = ui.canReplayForGuest }
-        if fix != ui.fix { fix = ui.fix }
-        if ended != ui.ended { ended = ui.ended }
+        owner = ui.owner
+        guest = ui.guest
+        ownerCaption = ui.ownerCaption
+        guestCaption = ui.guestCaption
+        seam = ui.seam
+        speaker = ui.speaker
+        pair = ui.pair
+        mode = ui.mode
+        handheld = ui.handheld
+        canReplay = ui.canReplay
+        canReplayForGuest = ui.canReplayForGuest
+        fix = ui.fix
+        ended = ui.ended
     }
 
-    /// Runs `work` inside a background task that ends two seconds later (or when iOS says time is up): `onHidden`
-    /// hands `pause` to the socket and saves synchronously, and the socket needs a moment to write the frame.
-    static func inBackgroundTask(_ work: () -> Void) {
-        let grace = BackgroundGrace()
-        grace.id = UIApplication.shared.beginBackgroundTask(withName: "Conversation hidden") {
-            MainActor.assumeIsolated { grace.end() }
-        }
+    /// Runs `work` inside a background task that ends `grace` later (two seconds in the app), or when iOS says time is
+    /// up, whichever comes first, and only once: `onHidden` hands `pause` to the socket and saves synchronously, and
+    /// the socket needs a moment to write the frame.
+    static func inBackgroundTask(
+        _ work: () -> Void, tasks: any BackgroundTasks = SystemBackgroundTasks(), grace: Duration = .seconds(2)
+    ) {
+        let task = BackgroundGrace(tasks: tasks)
+        task.begin()
         work()
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2))
-            grace.end()
+            try? await Task.sleep(for: grace)
+            task.end()
         }
     }
 }
 
-/// One background task, ended once.
-@MainActor private final class BackgroundGrace {
-    var id: UIBackgroundTaskIdentifier = .invalid
+/// Where background tasks come from: `UIApplication` in the app, a fake in tests.
+@MainActor protocol BackgroundTasks: AnyObject {
+    /// Begins a task; `expiration` is called if iOS ends the time first (possibly before `begin` has returned).
+    func begin(expiration: @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier
+    func end(_ id: UIBackgroundTaskIdentifier)
+}
+
+@MainActor final class SystemBackgroundTasks: BackgroundTasks {
+    func begin(expiration: @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier {
+        UIApplication.shared.beginBackgroundTask(withName: "Conversation hidden") {
+            MainActor.assumeIsolated { expiration() }
+        }
+    }
+
+    func end(_ id: UIBackgroundTaskIdentifier) {
+        UIApplication.shared.endBackgroundTask(id)
+    }
+}
+
+/// One background task, ended exactly once: after the grace or at expiry, whichever comes first, also when the
+/// expiration arrives before `begin` has returned its identifier.
+@MainActor final class BackgroundGrace {
+    private let tasks: any BackgroundTasks
+    private var id: UIBackgroundTaskIdentifier?
+    private var endRequested = false
+    private var ended = false
+
+    init(tasks: any BackgroundTasks) {
+        self.tasks = tasks
+    }
+
+    func begin() {
+        let begun = tasks.begin { [weak self] in self?.end() }
+        guard begun != .invalid else {
+            ended = true // nothing to end
+            return
+        }
+        id = begun
+        if endRequested { end() }
+    }
 
     func end() {
-        guard id != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(id)
-        id = .invalid
+        guard !ended else { return }
+        guard let id else {
+            endRequested = true // the expiration came before the identifier: end it as soon as it is known
+            return
+        }
+        ended = true
+        tasks.end(id)
     }
 }

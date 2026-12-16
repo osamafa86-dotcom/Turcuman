@@ -109,4 +109,18 @@ struct AppContainerTests {
                 == "wss://engine.example.invalid:8443/v1/session"
         )
     }
+
+    @Test func printingTheEngineConfigNeverShowsTheTokenOrTheAddress() {
+        let config = EngineConfig(info: [
+            "EngineHost": "engine.example.invalid", "EnginePath": "/v1/session", "AppToken": "made-up-secret-token",
+        ])
+        var dumped = ""
+        dump(config, to: &dumped)
+        #expect(!dumped.isEmpty)
+        for text in [String(describing: config), String(reflecting: config), "\(config)", dumped] {
+            #expect(!text.contains("made-up-secret-token"), "\(text)")
+            #expect(!text.contains("engine.example.invalid"), "\(text)")
+        }
+        #expect(config.token == "made-up-secret-token") // still there for the transport
+    }
 }

@@ -3,11 +3,6 @@ import TercumanCore
 
 // Figma `Seam` (6:308) and `Button/Listen` (9:128).
 
-/// Idle; Me and Guest while that person is heard, translated or voiced; Paused; Off (push-to-talk, or not online).
-enum SeamState: CaseIterable {
-    case idle, me, guest, paused, off
-}
-
 /// Opacity of the marker of the person who is not speaking (Figma).
 let quietMarkerOpacity = 0.35
 
