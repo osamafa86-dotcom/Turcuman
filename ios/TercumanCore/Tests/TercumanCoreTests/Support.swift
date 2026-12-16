@@ -1,4 +1,5 @@
 import Foundation
+import TercumanCore
 
 /// The repository root, where `protocol/` and `design/` live. This file is
 /// `ios/TercumanCore/Tests/TercumanCoreTests/Support.swift`, five directories below it.
@@ -7,3 +8,109 @@ let repoRoot: URL = {
     for _ in 1...5 { url.deleteLastPathComponent() }
     return url
 }()
+
+/// Parsed JSON with `JSONDecoder` semantics: `true` and `1` differ, and numbers compare by value (`1` equals `1.0`).
+enum JSONValue: Equatable, Decodable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([JSONValue])
+    case object([String: JSONValue])
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? c.decode(Double.self) { self = .number(v) }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode([JSONValue].self) { self = .array(v) }
+        else { self = .object(try c.decode([String: JSONValue].self)) }
+    }
+
+    init(_ json: String) throws {
+        self = try JSONDecoder().decode(JSONValue.self, from: Data(json.utf8))
+    }
+
+    var json: String {
+        switch self {
+        case .null: return "null"
+        case .bool(let b): return b ? "true" : "false"
+        case .number(let d): return d == d.rounded() && abs(d) < 1e15 ? String(Int(d)) : String(d)
+        case .string(let s):
+            let e = JSONEncoder()
+            e.outputFormatting = .withoutEscapingSlashes
+            return String(decoding: (try? e.encode(s)) ?? Data(), as: UTF8.self)
+        case .array(let a): return "[" + a.map(\.json).joined(separator: ",") + "]"
+        case .object(let o): return "{" + o.map { JSONValue.string($0.key).json + ":" + $0.value.json }.joined(separator: ",") + "}"
+        }
+    }
+
+    subscript(key: String) -> JSONValue? {
+        if case .object(let o) = self { return o[key] }
+        return nil
+    }
+}
+
+struct FixtureLine {
+    let file: String
+    let dir: String
+    /// The `msg` object as JSON text; nil for a binary line.
+    let msg: String?
+}
+
+enum Fixtures {
+    static func allLines() throws -> [FixtureLine] {
+        let dir = repoRoot.appending(path: "protocol/fixtures")
+        let files = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".jsonl") }.sorted()
+        var out: [FixtureLine] = []
+        for file in files {
+            let text = try String(contentsOf: dir.appending(path: file), encoding: .utf8)
+            for raw in text.split(separator: "\n") where !raw.isEmpty {
+                let v = try JSONValue(String(raw))
+                guard case .string(let d)? = v["dir"] else { continue }
+                out.append(FixtureLine(file: file, dir: d, msg: v["msg"]?.json))
+            }
+        }
+        return out
+    }
+}
+
+/// Reads a client frame back into a `ClientMsg`, independently of `Wire`.
+enum TestDecode {
+    static func client(_ json: String) -> ClientMsg? {
+        guard let v = try? JSONValue(json), case .string(let type)? = v["type"] else { return nil }
+        func s(_ k: String) -> String? { if case .string(let x)? = v[k] { return x }; return nil }
+        func b(_ k: String) -> Bool? { if case .bool(let x)? = v[k] { return x }; return nil }
+        func n(_ k: String) -> Double? { if case .number(let x)? = v[k] { return x }; return nil }
+        func lang(_ k: String) -> Lang? { s(k).flatMap(Lang.init(rawValue:)) }
+        switch type {
+        case "hello":
+            guard let mine = lang("mine"), let guest = lang("guest"), let mode = s("mode").flatMap(ListenMode.init(rawValue:)),
+                  let speak = b("speak"), let voice = s("voice").flatMap(Voice.init(rawValue:)), let rate = n("rate") else { return nil }
+            return .hello(mine: mine, guest: guest, mode: mode, speak: speak, voice: voice, rate: rate)
+        case "config":
+            return .config(guest: lang("guest"), mode: s("mode").flatMap(ListenMode.init(rawValue:)), speak: b("speak"),
+                           voice: s("voice").flatMap(Voice.init(rawValue:)), rate: n("rate"))
+        case "ptt":
+            guard let who = s("who").flatMap(Who.init(rawValue:)), let down = b("down") else { return nil }
+            return .ptt(who: who, down: down)
+        case "pause": return .pause
+        case "resume": return .resume
+        case "bye": return .bye
+        case "playback":
+            guard let id = s("id"), let st = s("state").flatMap(PlaybackState.init(rawValue:)) else { return nil }
+            return .playback(id: id, state: st)
+        case "fix":
+            guard let id = s("id"), let f = n("flag"), let r = s("replacement") else { return nil }
+            return .fix(id: id, flag: Int(f), replacement: r)
+        case "keep":
+            guard let id = s("id"), let f = n("flag") else { return nil }
+            return .keep(id: id, flag: Int(f))
+        case "speak":
+            guard let id = s("id"), let t = s("text"), let l = lang("lang") else { return nil }
+            return .speak(id: id, text: t, lang: l)
+        default: return nil
+        }
+    }
+}
