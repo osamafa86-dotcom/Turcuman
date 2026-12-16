@@ -1,8 +1,10 @@
 name: ios
 
-# One run per commit: push only, as in engine.yml (private repository, no forks).
+# One run per commit: push only, as in engine.yml (private repository, no forks). Branches only: GitHub does not
+# apply `paths` to tag pushes, so without this filter a tag would start a Mac job.
 on:
   push:
+    branches: ["**"]
     paths:
       - "ios/**"
       - "protocol/**"
@@ -31,20 +33,27 @@ jobs:
     if: github.ref != 'refs/heads/shots/ios'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # The official Swift image at the same version as the dev machine: nothing to download, verify or
-    # cache by hand (the 1.1 GB toolchain tarball would need all three).
-    container: swift:6.4.4-noble
+    # The official Swift image at the Swift that Xcode 26.6 ships (6.3.3), so a core test that needs a newer Swift
+    # fails here and not only on the next Mac run. An image needs nothing downloaded, verified or cached by hand
+    # (the 1.1 GB toolchain tarball would need all three).
+    container: swift:6.3.3-noble
     steps:
       - uses: actions/checkout@v7
       - run: swift --version
       - run: swift test --package-path ios/TercumanCore
 
-  # Decides from the pushed commits' changed paths whether the app needs a Mac. Changes to protocol/ or to the
-  # core's tests alone do not.
+  # Decides whether the app needs a Mac (ruling I23). The base is the head commit of the latest successful run of
+  # this workflow on this branch: that run either tested the app on a Mac or was itself decided against an earlier
+  # successful run, so a cancelled or red app run is never masked by a later push. No such run, a base that cannot
+  # be fetched, or any error on the way: the Mac runs. Changes to protocol/ or to the core's tests alone do not
+  # need a Mac.
   app-changed:
     if: github.ref != 'refs/heads/shots/ios'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read  # checkout
+      actions: read   # the runs of this workflow
     outputs:
       run: ${{ steps.decide.outputs.run }}
     steps:
@@ -53,21 +62,34 @@ jobs:
           fetch-depth: 0
       - id: decide
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
-            || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "No usable before commit ($BEFORE): the app is built."
-            run=true
+          set -o pipefail
+          # Paths whose change needs the app built and tested. When app tests start reading protocol/ (for example
+          # replaying protocol/fixtures in snapshot tests), add `protocol/` here.
+          pattern='^(ios/App/|ios/AppTests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/Package\.resolved$|ios/project\.yml$|design/|\.github/workflows/ios\.yml$)'
+          run=true
+          # Runs are listed newest first; status=success keeps completed runs whose conclusion is success.
+          if ! base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs" -X GET \
+              -f branch="$BRANCH" -f event=push -f status=success -f per_page=20 \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == env.BRANCH)][0].head_sha // ""'); then
+            echo "Could not list the runs of this workflow: the app is built."
+          elif [ -z "$base" ]; then
+            echo "No successful run on $BRANCH yet: the app is built."
+          elif ! git cat-file -e "$base^{commit}" 2>/dev/null && ! git fetch -q --no-tags origin "$base"; then
+            echo "Base $base cannot be fetched: the app is built."
+          elif ! changed=$(git diff --name-only "$base" "$GITHUB_SHA"); then
+            echo "Could not diff $base..$GITHUB_SHA: the app is built."
           else
-            git diff --name-only "$BEFORE" "$GITHUB_SHA" | tee "$RUNNER_TEMP/changed.txt"
-            pattern='^(ios/App/|ios/AppTests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/project\.yml$|design/|\.github/workflows/ios\.yml$)'
-            if grep -qE "$pattern" "$RUNNER_TEMP/changed.txt"; then run=true; else run=false; fi
+            echo "Changed since the last successful run ($base):"
+            printf '%s\n' "$changed"
+            if ! printf '%s\n' "$changed" | grep -qE "$pattern"; then run=false; fi
           fi
           echo "run=$run" | tee -a "$GITHUB_OUTPUT"
 
   # The app on a Mac, only when app-side files changed and after the core is green. On failure it pushes what is
-  # needed to see why to shots/ios-out (artifact downloads are not reachable from the dev machine).
+  # needed to see why to shots/ios-app-out (artifact downloads are not reachable from the dev machine).
   app:
     needs: [core, app-changed]
     if: needs.app-changed.outputs.run == 'true'
@@ -77,6 +99,7 @@ jobs:
       contents: write
     env:
       RECORD: "false"
+      OUT_BRANCH: shots/ios-app-out
       SNAPSHOT_TESTING_RECORD: never
       TEST_RUNNER_SNAPSHOT_TESTING_RECORD: never
     steps: &mac-steps
@@ -137,17 +160,50 @@ jobs:
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d ~
-      # The exact package versions are pinned in project.yml.
+      # Every package version, transitive ones included, is pinned by ios/Package.resolved.
       - uses: actions/cache@v6
         with:
           path: ~/spm
-          key: spm-${{ hashFiles('ios/project.yml') }}
+          key: spm-${{ hashFiles('ios/Package.resolved') }}
           restore-keys: spm-
       - name: Generate the project
         working-directory: ios
         run: |
           ~/xcodegen/bin/xcodegen version
           ~/xcodegen/bin/xcodegen generate
+      - name: Resolve packages from ios/Package.resolved
+        working-directory: ios
+        run: |
+          set -o pipefail
+          resolved=Tercuman.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          pinned=(-onlyUsePackageVersionsFromResolvedFile)
+          if [ -f Package.resolved ]; then
+            mkdir -p "$(dirname "$resolved")" && cp Package.resolved "$resolved"
+          elif [ "$RECORD" = true ]; then
+            echo "No ios/Package.resolved: resolving freely; the result comes back on $OUT_BRANCH to be committed."
+            pinned=()
+          else
+            echo "ios/Package.resolved is missing."; exit 1
+          fi
+          xcodebuild -resolvePackageDependencies -project Tercuman.xcodeproj -scheme Tercuman \
+            -clonedSourcePackagesDirPath ~/spm "${pinned[@]}" 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
+          cp "$resolved" "$RUNNER_TEMP/out/Package.resolved"
+      # Ruling I24: the git-ignored Secrets.xcconfig, when present, reaches the build settings. The example file
+      # stands in for it here and is removed again before the build, which runs without it as on any runner.
+      - name: The optional Secrets.xcconfig is applied
+        working-directory: ios
+        run: |
+          set -o pipefail
+          cp Secrets.example.xcconfig Secrets.xcconfig
+          trap 'rm -f Secrets.xcconfig' EXIT
+          xcodebuild -showBuildSettings -project Tercuman.xcodeproj -target Tercuman \
+            -disableAutomaticPackageResolution -clonedSourcePackagesDirPath ~/spm > "$RUNNER_TEMP/settings.txt"
+          grep -E '^ *(ENGINE_HOST|ENGINE_PATH|APP_TOKEN) = ' "$RUNNER_TEMP/settings.txt" \
+            | tee "$RUNNER_TEMP/out/secrets-xcconfig-check.txt"
+          grep -qE '^ *ENGINE_HOST = engine\.example\.org$' "$RUNNER_TEMP/settings.txt"
+          grep -qE '^ *APP_TOKEN = change-me$' "$RUNNER_TEMP/settings.txt"
+          rm Secrets.xcconfig
+          echo "Secrets.xcconfig applied, then removed." | tee -a "$RUNNER_TEMP/out/secrets-xcconfig-check.txt"
       - name: Core tests on Apple's Foundation
         continue-on-error: ${{ env.RECORD == 'true' }}
         run: |
@@ -161,7 +217,7 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project Tercuman.xcodeproj -scheme Tercuman \
             -destination "platform=iOS Simulator,name=$SIM_NAME,OS=$SIM_OS" \
-            -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath ~/spm \
+            -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath ~/spm -disableAutomaticPackageResolution \
             -skipMacroValidation -skipPackagePluginValidation 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
       - name: Test without building
         if: steps.build.outcome == 'success'
@@ -169,12 +225,16 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
+          # The record-mode test compares what reaches the test process with this file (written here, not passed
+          # through the environment it checks).
+          mkdir -p build && printf '%s' "$SNAPSHOT_TESTING_RECORD" > build/expected-snapshot-record-mode
           xcodebuild test-without-building -project Tercuman.xcodeproj -scheme Tercuman \
             -destination "platform=iOS Simulator,name=$SIM_NAME,OS=$SIM_OS" \
             -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
-      # Always on the scratch branch (record); elsewhere only when something failed.
-      - name: Push results to shots/ios-out
+      # Always on the scratch branch (record, to shots/ios-out); elsewhere only when something failed (app, to
+      # shots/ios-app-out). Both jobs run this same step.
+      - name: Push results to ${{ env.OUT_BRANCH }}
         if: ${{ !cancelled() && (env.RECORD == 'true' || failure()) }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -184,6 +244,9 @@ jobs:
           if [ -d ios/AppTests/__Snapshots__ ]; then
             mkdir -p "$out/ios/AppTests" && cp -R ios/AppTests/__Snapshots__ "$out/ios/AppTests/"
           fi
+          for f in expected-snapshot-record-mode observed-snapshot-record-mode; do
+            if [ -f "ios/build/$f" ]; then echo "$f: $(cat "ios/build/$f")"; fi
+          done | tee "$out/snapshot-record-mode.txt"
           if [ -f "$RUNNER_TEMP/xcodebuild.log" ]; then tail -n 400 "$RUNNER_TEMP/xcodebuild.log" > "$out/xcodebuild-tail.txt"; fi
           xcresult="$RUNNER_TEMP/Tests.xcresult"
           if [ -d "$xcresult" ]; then
@@ -216,11 +279,12 @@ jobs:
           git add -A
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "ios $GITHUB_JOB: run $GITHUB_RUN_ID of $GITHUB_SHA"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/shots/ios-out
+            commit -q -m "ios $GITHUB_JOB: run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT of $GITHUB_SHA"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$OUT_BRANCH"
 
-  # Only on the scratch branch: the same steps, recording snapshots, with failing tests allowed; the results always
-  # come back as one orphan commit on shots/ios-out.
+  # Only on the scratch branch: the same step list as app (one YAML anchor, so every scratch run exercises the
+  # failure report a red app run sends), recording snapshots, with failing tests allowed; the results always come
+  # back as one orphan commit on shots/ios-out.
   record:
     if: github.ref == 'refs/heads/shots/ios'
     runs-on: macos-26
@@ -229,6 +293,7 @@ jobs:
       contents: write
     env:
       RECORD: "true"
+      OUT_BRANCH: shots/ios-out
       SNAPSHOT_TESTING_RECORD: all
       TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
     steps: *mac-steps

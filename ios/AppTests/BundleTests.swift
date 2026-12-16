@@ -25,6 +25,12 @@ struct BundleTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "EngineHost") is String)
         #expect(Bundle.main.object(forInfoDictionaryKey: "AppToken") is String)
     }
+
+    /// ENGINE_PATH is set only in Config/Base.xcconfig, so this proves that file is applied and that its
+    /// build settings reach the Info.plist (an undefined setting would expand to "").
+    @Test func enginePathComesFromBaseXcconfig() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "EnginePath") as? String == "/v1/session")
+    }
 }
 
 private func bundledJSON(_ name: String) throws -> [String: Any] {

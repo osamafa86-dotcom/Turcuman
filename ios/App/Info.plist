@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>EngineHost</key>
 	<string>$(ENGINE_HOST)</string>
+	<key>EnginePath</key>
+	<string>$(ENGINE_PATH)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

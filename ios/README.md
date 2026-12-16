@@ -8,12 +8,14 @@ What is here:
 - `App/` is the SwiftUI app and `AppTests/` its tests. They need a Mac with Xcode.
 - `project.yml` describes the Xcode project for [XcodeGen](https://github.com/yonaskolb/XcodeGen).
   The generated `Tercuman.xcodeproj` is not committed.
-- `Config/Base.xcconfig` holds the build settings files; `Secrets.example.xcconfig` shows the two build
-  values the app needs.
+- `Config/Base.xcconfig` is the build settings file; `Secrets.example.xcconfig` shows the two secret
+  build values the app needs.
+- `Package.resolved` pins every Swift package the project uses, the indirect ones included.
 
 ## Testing the core (Linux or macOS)
 
-With a Swift 6 toolchain on `PATH`, from the repository root:
+With Swift 6.3 on `PATH` (the Swift that Xcode 26.6 ships; the Linux job in the workflow uses the same),
+from the repository root:
 
 ```sh
 swift test --package-path ios/TercumanCore
@@ -26,21 +28,39 @@ With Xcode and XcodeGen 2.49.1 installed:
 ```sh
 cd ios
 xcodegen generate
+mkdir -p Tercuman.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+cp Package.resolved Tercuman.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+xcodebuild -resolvePackageDependencies -project Tercuman.xcodeproj -scheme Tercuman \
+  -onlyUsePackageVersionsFromResolvedFile
 xcodebuild test -project Tercuman.xcodeproj -scheme Tercuman \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5'
 ```
 
-The `ios` workflow in `.github/workflows/ios.yml` runs the same steps on GitHub's macOS runners.
+The `ios` workflow in `.github/workflows/ios.yml` runs the same steps on GitHub's macOS runners. To change
+a package version, change `project.yml`, resolve without `-onlyUsePackageVersionsFromResolvedFile`, and
+commit the new `Package.resolved` from the generated project.
 
-## The two build values
+## The build values
 
-The app reads two values from its `Info.plist`: `EngineHost` (the engine's host name, with no scheme or
-path; the app builds the `wss://` address itself) and `AppToken`. They come from the build settings
-`ENGINE_HOST` and `APP_TOKEN`. `Config/Base.xcconfig` sets both to nothing and includes
+The app reads three values from its `Info.plist`: `EngineHost` (the engine's host name, with no scheme or
+path), `EnginePath` (`/v1/session`, committed in `Config/Base.xcconfig`) and `AppToken`. The app builds
+the `wss://` address itself from the host and the path. The values come from the build settings
+`ENGINE_HOST`, `ENGINE_PATH` and `APP_TOKEN`. `Config/Base.xcconfig` sets the host and the token to
+nothing and includes
 `ios/Secrets.xcconfig` when that file exists. To build an app that can connect, copy
 `Secrets.example.xcconfig` to `Secrets.xcconfig`, put in the real values and generate the project again.
-`Secrets.xcconfig` is git-ignored; never commit it. Without it the project still builds, with both values
-empty.
+`Secrets.xcconfig` is git-ignored; never commit it. Without it the project still builds, with the host
+and the token empty.
+
+An xcconfig file is not plain text, and it changes some values without any error:
+
+- It cuts a value at `//`: everything from there on is taken as a comment.
+- It expands `$(NAME)`, `${NAME}` and `$NAME` as references to other build settings.
+- It drops spaces at the start and the end of a value.
+
+So the host must be a bare host name: letters, digits, `.` and `-` only, with no `wss://`, no path and
+no port. The token must use only letters, digits, `-` and `_` (hex or base64url, for example), with no
+`/`, `$`, quotes or spaces. A standard base64 token can contain `/` (and `//`) and must not be used.
 
 The token is compiled into the app, so anyone who holds a build can read it. This is accepted for
 version 1, where every install shares one token. To change the token, change it on the engine, then
