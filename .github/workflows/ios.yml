@@ -248,13 +248,18 @@ jobs:
       # resolves the packages itself, as there), with CODE_SIGNING_ALLOWED=NO and versions no real build uses.
       # The outcome, the Release signing settings, the archived app's Info.plist keys and the end of the log go to
       # archive.txt in the results.
-      - name: Archive the Release configuration (no signing)
+      # The placeholder token holds every character the script allows (ASCII letters, digits and
+      # - _ . ~ ! @ % ^ * + = , : ?), with symbols at both ends, and the archived app's AppToken must equal it exactly:
+      # this is the proof that each allowed character reaches the app unchanged. A failure here fails the run, after
+      # the results are pushed (the step "The Release archive check passed").
+      - id: archive
+        name: Archive the Release configuration (no signing)
         if: env.RECORD == 'true'
         continue-on-error: true
         working-directory: ios
         env:
           TERCUMAN_ENGINE_HOST: engine.example.invalid
-          TERCUMAN_APP_TOKEN: placeholder-token-not-a-secret
+          TERCUMAN_APP_TOKEN: '-_.~!@%^*+=,:?Placeholder0not1a2secret-_.~!@%^*+=,:?'
         run: |
           report="$RUNNER_TEMP/out/archive.txt"
           archive="$RUNNER_TEMP/Tercuman.xcarchive"
@@ -303,13 +308,17 @@ jobs:
               ("portrait only", info.get("UISupportedInterfaceOrientations") == ["UIInterfaceOrientationPortrait"]),
               ("NSMicrophoneUsageDescription", bool(info.get("NSMicrophoneUsageDescription"))),
               ("CFBundleDisplayName", bool(info.get("CFBundleDisplayName"))),
-              ("EngineHost from the prepare script", info.get("EngineHost") == "engine.example.invalid"),
-              ("AppToken from the prepare script", info.get("AppToken") == os.environ["TERCUMAN_APP_TOKEN"]),
+              ("EngineHost is the placeholder host exactly", info.get("EngineHost") == os.environ["TERCUMAN_ENGINE_HOST"]),
+              ("AppToken is the placeholder token exactly (every allowed symbol)", info.get("AppToken") == os.environ["TERCUMAN_APP_TOKEN"]),
               ("PrivacyInfo.xcprivacy in the app", os.path.isfile(manifest) and plistlib.load(open(manifest, "rb"))["NSPrivacyTracking"] is False),
           ]
           print("== the archived app")
           for name, ok in checks:
               print(("ok   " if ok else "FAIL ") + name)
+          # Both are placeholders, not secrets: shown so that a character that changed can be found.
+          for key, name in (("EngineHost", "TERCUMAN_ENGINE_HOST"), ("AppToken", "TERCUMAN_APP_TOKEN")):
+              if info.get(key) != os.environ[name]:
+                  print("%s: expected %r, archived %r" % (key, os.environ[name], info.get(key)))
           print("MinimumOSVersion: %s, DTSDKName: %s, DTXcode: %s" % (info.get("MinimumOSVersion"), info.get("DTSDKName"), info.get("DTXcode")))
           sys.exit(0 if all(ok for _, ok in checks) else 1)
           PY
@@ -379,6 +388,15 @@ jobs:
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -q -m "ios $GITHUB_JOB: run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT of $GITHUB_SHA"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$OUT_BRANCH"
+      # Scratch branches only: the archive check above may not stop the results from being pushed, but its failure
+      # fails the run (see archive.txt in the results).
+      - name: The Release archive check passed
+        if: ${{ !cancelled() && env.RECORD == 'true' }}
+        env:
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+        run: |
+          echo "Archive check: $ARCHIVE_OUTCOME"
+          [ "$ARCHIVE_OUTCOME" = success ]
 
   # Only on a scratch branch (every branch whose name starts with shots/ios): the same step list as app (one YAML
   # anchor, so every scratch run exercises the failure report a red app run sends), recording snapshots, with
