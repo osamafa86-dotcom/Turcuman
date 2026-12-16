@@ -13,6 +13,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -90,5 +91,21 @@ class ComponentsBehaviourTest {
         node.performTouchInput { up() }
         rule.waitForIdle()
         assertEquals(listOf(true, false), holds)
+    }
+
+    @Test fun `an exchange block draws its grouped numbers wrapped`() {
+        val own = "رقمي 0532 555 12 34"
+        val other = "Numaram 0532 555 12 34."
+        rule.setContent {
+            TercumanTheme(Mode.Ink) {
+                Column(Modifier.width(412.dp).padding(24.dp)) {
+                    ExchangeBlock(Who.me, own, other, live = false, onReplay = null)
+                }
+            }
+        }
+        rule.onNodeWithText("رقمي \u20660532 555 12 34\u2069").assertExists()
+        rule.onNodeWithText("Numaram \u20660532 555 12 34\u2069.").assertExists()
+        rule.onNodeWithText(own).assertDoesNotExist()
+        rule.onNodeWithText(other).assertDoesNotExist()
     }
 }

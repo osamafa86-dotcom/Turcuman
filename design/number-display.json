@@ -1,0 +1,395 @@
+{
+  "about": "How a number written in groups is drawn (spec section 5, What each half shows). text and flags are what the engine sent; display and displayFlags are what a client draws. Offsets count UTF-16 code units. Both clients test their own implementation against every case here.",
+  "open": "\u2066",
+  "close": "\u2069",
+  "pattern": "\\+?(?:\\([0-9]+\\)|[0-9]+(?:[.,:/][0-9]+)*)(?:[ -]?(?:\\([0-9]+\\)|[0-9]+(?:[.,:/][0-9]+)*))*",
+  "cases": [
+    {
+      "name": "a phone number in an Arabic line",
+      "text": "رقمي 0532 555 12 34",
+      "flags": [],
+      "display": "رقمي \u20660532 555 12 34\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "a number that begins with a plus sign",
+      "text": "اتصل على +90 532 555 12 34 غداً",
+      "flags": [],
+      "display": "اتصل على \u2066+90 532 555 12 34\u2069 غداً",
+      "displayFlags": []
+    },
+    {
+      "name": "a group in brackets opens the number",
+      "text": "(0532) 555 12 34",
+      "flags": [],
+      "display": "\u2066(0532) 555 12 34\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "brackets around the whole number stay outside",
+      "text": "هاتفي (0532 555 12 34)",
+      "flags": [],
+      "display": "هاتفي (\u20660532 555 12 34\u2069)",
+      "displayFlags": []
+    },
+    {
+      "name": "a bracket that never closes stays outside",
+      "text": "(0532 555",
+      "flags": [],
+      "display": "(\u20660532 555\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "a bracketed group joined without a space",
+      "text": "(555)123-4567",
+      "flags": [],
+      "display": "\u2066(555)123-4567\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "three groups joined by hyphens",
+      "text": "555-12-34",
+      "flags": [],
+      "display": "\u2066555-12-34\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "a date written with hyphens",
+      "text": "2026-12-16",
+      "flags": [],
+      "display": "\u20662026-12-16\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "hyphens and spaces together",
+      "text": "0532-555 12 34",
+      "flags": [],
+      "display": "\u20660532-555 12 34\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "a plus sign and one hyphen",
+      "text": "+90-532",
+      "flags": [],
+      "display": "\u2066+90-532\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "a plus sign alone before one group",
+      "text": "+90",
+      "flags": [],
+      "display": "\u2066+90\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "a space as the thousands separator",
+      "text": "السعر 1 250 ليرة",
+      "flags": [],
+      "display": "السعر \u20661 250\u2069 ليرة",
+      "displayFlags": []
+    },
+    {
+      "name": "a date and a time",
+      "text": "12/05/2026 10:30",
+      "flags": [],
+      "display": "\u206612/05/2026 10:30\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "two numbers in one line",
+      "text": "من 0532 555 إلى 0533 444",
+      "flags": [],
+      "display": "من \u20660532 555\u2069 إلى \u20660533 444\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "punctuation after the number stays outside",
+      "text": "الرقم 0532 555 12 34، شكراً",
+      "flags": [],
+      "display": "الرقم \u20660532 555 12 34\u2069، شكراً",
+      "displayFlags": []
+    },
+    {
+      "name": "a line that is left to right",
+      "text": "Numaram 0532 555 12 34.",
+      "flags": [],
+      "display": "Numaram \u20660532 555 12 34\u2069.",
+      "displayFlags": []
+    },
+    {
+      "name": "single digits with spaces",
+      "text": "1 2 3",
+      "flags": [],
+      "display": "\u20661 2 3\u2069",
+      "displayFlags": []
+    },
+    {
+      "name": "one bare number is left alone",
+      "text": "غرفة 250",
+      "flags": [],
+      "display": "غرفة 250",
+      "displayFlags": []
+    },
+    {
+      "name": "a range with one hyphen is left alone",
+      "text": "من 5-10 دقائق",
+      "flags": [],
+      "display": "من 5-10 دقائق",
+      "displayFlags": []
+    },
+    {
+      "name": "a time range is left alone",
+      "text": "الساعة 10:30-11:00",
+      "flags": [],
+      "display": "الساعة 10:30-11:00",
+      "displayFlags": []
+    },
+    {
+      "name": "an amount with comma and point is left alone",
+      "text": "السعر 1,250.50 ليرة",
+      "flags": [],
+      "display": "السعر 1,250.50 ليرة",
+      "displayFlags": []
+    },
+    {
+      "name": "a full stop and a space end the number",
+      "text": "عام 1990. 3 إخوة",
+      "flags": [],
+      "display": "عام 1990. 3 إخوة",
+      "displayFlags": []
+    },
+    {
+      "name": "a comma and a space end the number",
+      "text": "الغرف 12, 14",
+      "flags": [],
+      "display": "الغرف 12, 14",
+      "displayFlags": []
+    },
+    {
+      "name": "a hyphen between spaces joins nothing",
+      "text": "3 - 5",
+      "flags": [],
+      "display": "3 - 5",
+      "displayFlags": []
+    },
+    {
+      "name": "a plus sign followed by a space joins nothing",
+      "text": "+ 90",
+      "flags": [],
+      "display": "+ 90",
+      "displayFlags": []
+    },
+    {
+      "name": "Arabic-Indic digits are left alone",
+      "text": "٠٥٣٢ ٥٥٥",
+      "flags": [],
+      "display": "٠٥٣٢ ٥٥٥",
+      "displayFlags": []
+    },
+    {
+      "name": "no number at all",
+      "text": "مرحباً، كيف حالك؟",
+      "flags": [],
+      "display": "مرحباً، كيف حالك؟",
+      "displayFlags": []
+    },
+    {
+      "name": "empty text",
+      "text": "",
+      "flags": [],
+      "display": "",
+      "displayFlags": []
+    },
+    {
+      "name": "flag after the number",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 20,
+          "end": 24
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 22,
+          "end": 26
+        }
+      ]
+    },
+    {
+      "name": "flag before the number",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 0,
+          "end": 4
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 0,
+          "end": 4
+        }
+      ]
+    },
+    {
+      "name": "flag exactly on the number",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 5,
+          "end": 19
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 6,
+          "end": 20
+        }
+      ]
+    },
+    {
+      "name": "flag from before the number into it",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 0,
+          "end": 9
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 0,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "name": "flag from inside the number to after it",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 14,
+          "end": 24
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 15,
+          "end": 26
+        }
+      ]
+    },
+    {
+      "name": "flag inside the number",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 10,
+          "end": 13
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 11,
+          "end": 14
+        }
+      ]
+    },
+    {
+      "name": "two flags, one on each side",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 0,
+          "end": 4
+        },
+        {
+          "n": 2,
+          "start": 20,
+          "end": 24
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 0,
+          "end": 4
+        },
+        {
+          "n": 2,
+          "start": 22,
+          "end": 26
+        }
+      ]
+    },
+    {
+      "name": "a flag that does not fit is left out",
+      "text": "رقمي 0532 555 12 34 صحيح",
+      "flags": [
+        {
+          "n": 1,
+          "start": 3,
+          "end": 99
+        },
+        {
+          "n": 2,
+          "start": 4,
+          "end": 4
+        },
+        {
+          "n": 3,
+          "start": 20,
+          "end": 24
+        }
+      ],
+      "display": "رقمي \u20660532 555 12 34\u2069 صحيح",
+      "displayFlags": [
+        {
+          "n": 3,
+          "start": 22,
+          "end": 26
+        }
+      ]
+    },
+    {
+      "name": "flag after two numbers",
+      "text": "من 0532 555 إلى 0533 444 الآن",
+      "flags": [
+        {
+          "n": 1,
+          "start": 25,
+          "end": 29
+        }
+      ],
+      "display": "من \u20660532 555\u2069 إلى \u20660533 444\u2069 الآن",
+      "displayFlags": [
+        {
+          "n": 1,
+          "start": 29,
+          "end": 33
+        }
+      ]
+    }
+  ]
+}

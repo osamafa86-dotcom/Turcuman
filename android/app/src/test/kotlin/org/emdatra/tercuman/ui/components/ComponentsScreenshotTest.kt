@@ -107,6 +107,22 @@ class ComponentsScreenshotTest {
         }
     }
 
+    // Ruling A38: numbers written in groups read left to right inside an Arabic line. A range with one hyphen is
+    // left to the bidirectional algorithm; the flag on the last line sits on its word.
+    @Test fun utterance_numbers() = shot("components/utterance_numbers") {
+        val spoken = "رقمي 0532 555 12 34 صحيح"
+        Column {
+            Half(Mode.Ink, Lang.ar) {
+                UtteranceText(line(Who.guest, Lang.ar, "من 5-10 دقائق", Level.old), null)
+                UtteranceText(line(Who.guest, Lang.ar, "اتصل على +90 532 555 12 34 غداً", Level.recent), null)
+                UtteranceText(line(Who.me, Lang.ar, spoken, Level.live, Flag(1, spoken.indexOf("صحيح"), spoken.length)), {})
+            }
+            Half(Mode.Porcelain, Lang.tr) {
+                UtteranceText(line(Who.me, Lang.tr, "Numaram 0532 555 12 34.", Level.live), null)
+            }
+        }
+    }
+
     @Test fun buttons_chips_rows_both_modes() = shot("components/controls") {
         Column {
             Mode.entries.forEach { mode ->

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.emdatra.tercuman.core.Who
+import org.emdatra.tercuman.core.displayText
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.TercumanIcon
 import org.emdatra.tercuman.ui.theme.Tokens
@@ -45,7 +47,8 @@ private val REPLAY_TARGET = 48.dp
  * leading edge, the reader's [text] as the headline (Display/Live when [live], else Body/L), [otherLanguage]
  * under it in Body/M `text/secondary`, both aligned to the leading edge of the layout. With [onReplay] a 20 dp
  * speaker at the trailing edge replays the translation ([replayDescription] is what a screen reader says);
- * [replayEnabled] false shows it dimmed and inert (paused, offline, text too long).
+ * Numbers written in groups are drawn left to right ([displayText]). [replayEnabled] false shows it dimmed and
+ * inert (paused, offline, text too long).
  */
 @Composable
 fun ExchangeBlock(
@@ -69,8 +72,8 @@ fun ExchangeBlock(
             Marker(role, markerColor(role, p))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
-            BasicText(text, style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content))
-            BasicText(otherLanguage, style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content))
+            BasicText(remember(text) { displayText(text).text }, style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content))
+            BasicText(remember(otherLanguage) { displayText(otherLanguage).text }, style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content))
         }
         if (onReplay != null) {
             Box(Modifier.height(lineHeight), contentAlignment = Alignment.Center) {

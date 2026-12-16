@@ -279,6 +279,10 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 - Lines with empty text are not shown. Newest line is **Live**, the two before it **Recent**, older ones **Old**
   (Figma component set `Utterance`, node `6:142`). Lines are bottom-aligned towards the reader.
 - A flagged range is saffron and underlined on both halves. Tapping it on the owner half opens the fix sheet.
+- A number written in groups (a phone number, a date with hyphens, an amount with a space) is drawn as one
+  left-to-right unit on both halves and in saved conversations: the client wraps it in U+2066 … U+2069 for
+  drawing only and moves the flag ranges with it. Stored text, copied text and `speak` keep the original.
+  The rule and its cases are `design/number-display.json`; both clients test against that file.
 
 ### Controls
 

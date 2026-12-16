@@ -42,6 +42,7 @@ import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.Level
 import org.emdatra.tercuman.core.Line
 import org.emdatra.tercuman.core.Who
+import org.emdatra.tercuman.core.displayText
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.Palette
 import org.emdatra.tercuman.ui.theme.Tokens
@@ -59,7 +60,8 @@ internal fun directionOf(lang: Lang): LayoutDirection = if (lang == Lang.ar) Lay
  * One line of a half: the marker of who spoke at its leading edge, then the text. Live is Display/Live in
  * `text/primary`; Recent and Old are Body/L in `text/secondary` and `text/tertiary`, and an Old line's marker
  * fades. The line lays itself out in the direction of [Line.lang], whatever its parent's direction.
- * A flagged range is underlined in `flag/text`. [onFlagTap] gets the `n` of a tapped flag; null makes the
+ * A number written in groups is drawn as one left-to-right unit (see [displayText]); the text of [line] is not
+ * changed. A flagged range is underlined in `flag/text`. [onFlagTap] gets the `n` of a tapped flag; null makes the
  * flags plain text that cannot be tapped (the guest half).
  */
 @Composable
@@ -71,7 +73,9 @@ fun UtteranceText(line: Line, onFlagTap: ((flag: Int) -> Unit)?, modifier: Modif
         Level.recent -> Type.bodyL to p.textSecondary
         Level.old -> Type.bodyL to p.textTertiary
     }
-    val text = remember(line.text, line.flags, p.flagText) { annotatedLine(line.text, line.flags, p.flagText) }
+    // Drawn from the display text: numbers written in groups are wrapped, the flags move with them.
+    val display = remember(line.text, line.flags) { displayText(line.text, line.flags) }
+    val text = remember(display, p.flagText) { annotatedLine(display.text, display.flags, p.flagText) }
     // The marker sits in the middle of the first line, which grows with the font scale.
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
@@ -80,7 +84,7 @@ fun UtteranceText(line: Line, onFlagTap: ((flag: Int) -> Unit)?, modifier: Modif
                 Marker(line.role, markerColor(line.role, p), alpha = if (line.level == Level.old) OLD_MARKER_ALPHA else 1f)
             }
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-            val currentFlags by rememberUpdatedState(line.flags.filter { it.fitsIn(line.text) })
+            val currentFlags by rememberUpdatedState(display.flags)
             val currentOnFlagTap by rememberUpdatedState(onFlagTap)
             val tap = if (onFlagTap == null) Modifier else Modifier.pointerInput(Unit) {
                 detectTapGestures { position ->
