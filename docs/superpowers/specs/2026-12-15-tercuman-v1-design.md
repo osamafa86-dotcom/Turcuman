@@ -28,7 +28,7 @@ v1 behaviour:
 9. Conversations are saved on the device only: list, search, open, replay, delete one, delete all, and a switch to stop saving.
 10. Settings: speak translation on/off, voice (calm / clear), speech rate (slow / normal / fast), listening mode (auto / push-to-talk).
 
-Language pairs in v1: `mine = ar`, `guest ∈ {tr, en}`. Other languages appear in the pickers as "soon" rows.
+Language pairs in v1: `mine = ar`, `guest ∈ {tr, en}`. The pickers list these languages only and end with one line saying that more are coming (`languages.more`).
 
 Not in v1: accounts, subscriptions, payments, offline translation, phone-call or remote translation,
 personal glossary and tone, store publishing, tablet layouts.
@@ -81,7 +81,7 @@ and equal `n` links a flagged source word to its flagged translation.
 | `ptt` | `who:Who, down:boolean` | push-to-talk press / release |
 | `pause` / `resume` | — | |
 | `playback` | `id, state:"started"\|"ended"` | the client's speaker really started / finished utterance `id` |
-| `fix` | `id, flag:number, replacement:string` | replace the flagged source word and re-translate |
+| `fix` | `id, flag:number, replacement:string` | replace the flagged source word and re-translate; `replacement` up to 200 characters |
 | `keep` | `id, flag:number` | the flagged word was correct |
 | `speak` | `id, text, lang:Lang` | replay: synthesise `text`; `text` up to 2000 characters; `id` is client-chosen and matches `^r[\w-]{1,32}$` |
 | `bye` | — | |
@@ -279,12 +279,20 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 - Lines with empty text are not shown. Newest line is **Live**, the two before it **Recent**, older ones **Old**
   (Figma component set `Utterance`, node `6:142`). Lines are bottom-aligned towards the reader.
 - A flagged range is saffron and underlined on both halves. Tapping it on the owner half opens the fix sheet.
+- A number written in groups (a phone number, a date with hyphens, an amount with a space) is drawn as one
+  left-to-right unit that is never broken across lines, on both halves and in saved conversations: the client
+  wraps it in U+2066 … U+2069 for
+  drawing only and moves the flag ranges with it. Stored text, copied text and `speak` keep the original.
+  The rule and its cases are `design/number-display.json`; both clients test against that file.
 
 ### Controls
 
 - **Seam** (`Seam`, node `6:308`): the whole band is the pause / resume control. States: Idle; Me and Guest follow
   `who` while the phase is hearing, translating or speaking; Paused; Off in push-to-talk mode and whenever the
-  connection is not online.
+  connection is not online. A tap on a running session pauses it; a tap on a paused session resumes it, whatever
+  paused it (the user, an audio interruption, or a microphone that could not start). While the connection is not
+  online and has not ended, a tap does nothing. When the connection has ended (see Connection), a tap on the seam
+  starts a new session.
 - **Owner half, controls row:** the language chip (`العربية`) at the leading edge; at the trailing edge three plain
   icon buttons, in reading order `history`, `layout-facing`, `settings`. The layout button switches to handheld mode,
   where its icon is `layout-handheld` and it switches back.
@@ -293,10 +301,14 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
   spoken to the guest. It is disabled while there is none.
 - **Replay:** `speak` with a client id `r1`, `r2`, …, the translation text and its language. Offered by the guest's
   speaker button, by every `Exchange` block in handheld mode, and by every line of a saved conversation.
+  Replay is offered for the latest translated utterance whether or not it was voiced. Replay controls are disabled while the session is paused, while the connection is not online, and for a text longer than 2000 characters.
 - **Push-to-talk:** each half shows a talk button (`Button/Talk`, node `9:103`) with `ptt.hold` under it and
-  `ptt.release` while it is held.
+  `ptt.release` while it is held. A press on a talk button while the session is paused by an audio interruption or
+  a missing microphone first resumes the session; if that works the press counts as a press.
 - **Handheld:** one Ink screen: a controls row (the three tools, then both language chips), a list of `Exchange`
   blocks (node `11:146`), and one listen button (`Button/Listen`, node `9:128`) that pauses and resumes.
+  Both language chips open the owner's language sheet; the guest's own sheet exists only in the facing layout, inside
+  the guest half.
 
 ### Status caption per half (in that half's language)
 
@@ -309,15 +321,25 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 | speaking, me (voice in guest language) | `status.reading` | — |
 | speaking, guest (voice in Arabic) | — | `status.reading` |
 | paused | `status.paused` | `status.paused` |
-| connection reconnecting / offline | `status.offline` | `status.offline` |
+| connection reconnecting, or offline and still retrying | `status.offline` | `status.offline` |
+| connection ended (no retry) | `status.ended`, or `status.limit` after 4429 | the same |
 
 ### Connection
 
-Reconnect with delays 0.5, 1, 2, 4, 8, 8 … seconds, each ±20 % jitter; send `hello` again. After close code 4408
-(session over) the client reconnects at once, with no back-off, archiving the screen as on any drop. After close code
-4400, 4401, 4409 or 4429 (bad `hello`, unauthorized, replaced by a newer connection, limit reached) the client does not
-reconnect and stays `offline`. A close event from a socket the client has already abandoned (replaced by its own
-reconnect) is ignored.
+Reconnect with delays 0.5, 1, 2, 4, 8, 8 … seconds, each ±20 % jitter; send `hello` again. The sequence starts
+again from 0.5 s only after a connection has stayed online for 10 s after `ready`. After close code 4408
+(session over) the client reconnects at once, with no back-off, archiving the screen as on any drop. After close
+code 4400, 4401, 4409 or 4429 (bad `hello`, unauthorized, replaced by a newer connection, limit reached) the
+client does not reconnect and the connection has ended; the same holds for close codes 1002, 1003, 1007, 1008,
+1009 and 1010 and for an upgrade refused with HTTP 400, 401, 403, 404 or 426, which mean a fault in the client
+or its build. Every other end is a drop and is retried with the back-off: a network failure, an upgrade refused
+with HTTP 503 or 429, close code 1011, and any close code not named here. The close code or HTTP status
+decides, not a fatal `error` message that came before it. A close event from a socket the client has already
+abandoned (replaced by its own reconnect) is ignored.
+
+When the connection has ended, `connection` is `offline`, both halves show `status.ended` (`status.limit` after
+4429) instead of `status.offline`, and a tap on the seam, on the listen button in handheld mode, or on that
+caption archives the screen and starts a new session.
 
 A new session numbers its utterances from `u1` again, so when the socket drops the client **archives** what is on
 screen before it reconnects: an utterance that is not `final` is removed; every other utterance keeps its texts and
@@ -327,9 +349,12 @@ player stops. Archived lines are shown like any other line.
 
 ### Recording
 
-The microphone runs only while the conversation screen is visible and not paused. Leaving the screen, locking the
-phone, or an audio interruption (call, another app taking audio) pauses the session. The screen stays awake during a
-conversation.
+The microphone runs only while the conversation screen is visible and not paused. Leaving the screen, locking
+the phone, or an audio interruption (call, another app taking audio) pauses the session: the client sends
+`pause`, stops the microphone and the player, and keeps the connection. When the screen is visible again, or the
+interruption ends, the client sends `resume`, unless the user had paused. While the screen is not visible a
+dropped connection is archived but not reconnected; the client reconnects at once when the screen is visible
+again. The screen stays awake during a conversation.
 
 ### History
 
@@ -341,6 +366,15 @@ trailing edge (the same action is offered to the screen reader). On a saved conv
 text on the clipboard (for each exchange: the source line, the translation line, an empty line) and `saved.continue`
 opens the conversation screen with the saved pair and the saved lines above the new ones (ids `h/1`, `h/2`, …);
 what follows is saved into the same conversation.
+
+A conversation is what is on the conversation screen. The screen starts empty when the app starts. It is
+cleared, and a new conversation begins, when the guest language changes (a new guest must not read the
+last guest's conversation), when a saved conversation is continued, and when the screen is shown again
+30 minutes or more after it was hidden. The conversation that ends is saved first.
+
+There is one session per install. The saved-conversation screen opens its own session for replay at the first
+replay, in push-to-talk mode, after the conversation's session has been ended with `bye`; it sends `bye` when
+the screen closes, and the conversation screen starts a new session when it is shown again.
 
 ## 6. Design tokens
 
@@ -437,6 +471,30 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 | `settings.conversations` | المحادثات | | |
 | `settings.save` | حفظ المحادثات على هذا الهاتف | | |
 | `settings.deleteAll` | حذف كل المحادثات | | |
+| `status.ended` | انقطع الاتصال. المس للمحاولة من جديد. | Bağlantı kesildi. Yeniden denemek için dokunun.† | Disconnected. Tap to try again.† |
+| `status.limit` | انتهى وقت الترجمة المتاح لهذا اليوم. | Bugünkü çeviri süresi doldu.† | Today's translation time is used up.† |
+| `settings.voice.clear` | واضح | | |
+| `settings.rate.slow` | بطيئة | | |
+| `settings.rate.fast` | سريعة | | |
+| `settings.deleteAll.title` | حذف كل المحادثات؟ | | |
+| `settings.deleteAll.body` | تُحذف كل المحادثات المحفوظة على هذا الهاتف، ولا يمكن استرجاعها. | | |
+| `settings.deleteAll.confirm` | حذف | | |
+| `settings.deleteAll.cancel` | إلغاء | | |
+| `mic.openSettings` | فتح الإعدادات | | |
+| `a11y.pause` | إيقاف مؤقت | | |
+| `a11y.resume` | متابعة الاستماع | | |
+| `a11y.layout.toHandheld` | التبديل إلى وضع الهاتف في اليد | | |
+| `a11y.layout.toFacing` | التبديل إلى وضع المواجهة | | |
+| `a11y.replay` | إعادة نطق الترجمة | Çeviriyi yeniden dinle† | Play the translation again† |
+| `a11y.delete` | حذف المحادثة | | |
+| `a11y.back` | رجوع | | |
+| `a11y.close` | إغلاق | | |
+| `a11y.speaker.me` | أنا | | |
+| `a11y.speaker.guest` | الضيف | | |
+| `a11y.fix` | تصحيح كلمة غير مؤكَّدة | | |
+| `a11y.fix.confirm` | تأكيد الكلمة | | |
+| `languages.guest.title` | | Konuştuğunuz dil | The language you speak† |
+| `languages.more` | لغات أخرى تُضاف قريباً. | Yakında başka diller de eklenecek. | More languages are coming soon.† |
 
 ## 8. Figma node index
 
