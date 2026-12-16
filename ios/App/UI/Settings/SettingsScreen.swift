@@ -75,9 +75,15 @@ enum SettingsChoice: Equatable {
 
     func cancelDeleteAll() { confirmingDeleteAll = false }
 
-    /// Deletes every saved conversation and closes the confirmation.
+    /// Deletes every saved conversation and closes the confirmation. When the store fails, the confirmation stays open
+    /// (nothing was deleted, and the screen does not say otherwise) and the failure is logged in debug builds.
     func confirmDeleteAll() {
-        try? history.deleteAll()
+        do {
+            try history.deleteAll()
+        } catch {
+            StoreFailure.log("history.deleteAll", error)
+            return
+        }
         confirmingDeleteAll = false
     }
 

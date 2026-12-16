@@ -167,9 +167,14 @@ struct HistoryStoreTests {
             path: "history-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: folder) }
         let id: Int
+        let newest: Int
         do {
             let onDisk = try SwiftDataHistoryStore.onDevice(folder: folder)
             id = try onDisk.save(id: nil, startedAt: day, pair: savedArTr, exchanges: savedRentDialogue)
+            newest = try onDisk.save(
+                id: nil, startedAt: day.addingTimeInterval(60), pair: savedArTr,
+                exchanges: [SavedExchange(who: .me, source: "شكرا", target: "Teşekkürler")])
+            try onDisk.delete(id: newest)
         }
         let file = SwiftDataHistoryStore.storeURL(in: folder)
         #expect(FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
@@ -180,6 +185,11 @@ struct HistoryStoreTests {
         }
         let reopened = try SwiftDataHistoryStore.onDevice(folder: folder)
         #expect(try reopened.exchanges(id: id) == savedRentDialogue)
+        #expect(try reopened.list(query: "").map(\.id) == [id])
+        // Ids keep counting across a relaunch, past the newest one even though it was deleted.
+        let next = try reopened.save(id: nil, startedAt: day, pair: savedArTr, exchanges: savedRentDialogue)
+        #expect(next > newest)
+        #expect(newest > id)
     }
 
     // MARK: -

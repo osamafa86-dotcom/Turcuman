@@ -92,6 +92,47 @@ struct HistoryScreenTests {
         #expect(list.sections.flatMap(\.rows).count == 2)
     }
 
+    // MARK: - A store that fails changes nothing on the screen
+
+    @Test func aListReadThatFailsKeepsTheRowsAlreadyShown() async throws {
+        let store = BrokenHistoryStore(try ScreenSamples.frame11Store().store)
+        let list = HistoryList(store: store, strings: s, now: { ScreenSamples.now }, timeZone: ScreenSamples.zone)
+        let host = ScreenHost(HistoryScreen(list: list, strings: s, onOpen: { _ in }, onBack: {}))
+        defer { host.close() }
+        await host.settle()
+        #expect(row(ScreenSamples.frame11[0].title, in: host) != nil, "\(host.elements())")
+        store.failList = true
+        list.query = "KİRALIK"
+        list.reload()
+        await host.settle()
+        #expect(list.sections.flatMap(\.rows).count == 6)
+        for sample in ScreenSamples.frame11.prefix(4) {
+            #expect(row(sample.title, in: host) != nil, "\(sample.title)")
+        }
+        // Nothing read yet: the screen is empty until a read works.
+        let fresh = HistoryList(store: store, strings: s, now: { ScreenSamples.now }, timeZone: ScreenSamples.zone)
+        #expect(fresh.sections.isEmpty)
+        store.failList = false
+        fresh.reload()
+        #expect(fresh.sections.flatMap(\.rows).count == 6)
+    }
+
+    @Test func aDeleteThatFailsLeavesTheRow() async throws {
+        let (inner, ids) = try ScreenSamples.frame11Store()
+        let store = BrokenHistoryStore(inner)
+        store.failDelete = true
+        let host = ScreenHost(screen(store))
+        defer { host.close() }
+        await host.settle()
+        let title = ScreenSamples.frame11[2].title
+        let element = try #require(row(title, in: host), "\(host.elements())")
+        #expect(element.perform(s.get("a11y.delete", .ar)))
+        await host.settle()
+        #expect(row(title, in: host) != nil, "the row stays")
+        #expect(host.element("أمس") != nil)
+        #expect(try store.conversation(id: ids[2]) != nil)
+    }
+
     @Test func anEmptyHistoryShowsTheWayBackTheTitleAndTheSearchFieldOnly() async throws {
         let opened = OpenLog()
         let host = ScreenHost(screen(try SwiftDataHistoryStore.inMemory(), opened: opened))
@@ -241,8 +282,11 @@ struct SavedConversationScreenTests {
         }
         #expect(transport.types.last == "bye")
         #expect(transport.closed)
+        // Ruling I50: a replay asked after leaving opens a session again (a disappear that was no exit must not
+        // silence the screen); the closed one stays closed.
         controller.replay(line: 0)
-        #expect(rig.factory.made.count == 1, "nothing reaches a controller that was shut down")
+        #expect(rig.factory.made.count == 2)
+        #expect(transport.types.filter { $0 == "speak" }.count == 1)
     }
 
     /// The screen's state goes away without the screen being told (its scene ends): the controller it followed is shut

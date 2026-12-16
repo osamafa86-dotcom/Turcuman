@@ -1,5 +1,6 @@
 // Saved conversations in SwiftData, on this phone only (spec section 5, "History"; A8).
 import Foundation
+import os
 import SwiftData
 import TercumanCore
 
@@ -224,5 +225,23 @@ struct HistoryRecordError: Error, Equatable {
         guard let guest = Lang(rawValue: r.guest) else { throw HistoryRecordError(value: r.guest) }
         return SavedConversation(
             id: r.number, startedAt: r.startedAt, mine: mine, guest: guest, title: r.title, count: r.count)
+    }
+}
+
+/// A history store's failure seen by a screen: in debug builds it is logged with the operation, the error's type,
+/// domain and code, never with its description or any text of a conversation. Release builds log nothing.
+enum StoreFailure {
+    #if DEBUG
+    private static let logger = Logger(subsystem: "org.emdatra.tercuman", category: "history")
+    #endif
+
+    static func log(_ operation: String, _ error: any Error) {
+        #if DEBUG
+        let type = String(reflecting: Swift.type(of: error))
+        let ns = error as NSError
+        logger.error(
+            "\(operation, privacy: .public) failed: \(type, privacy: .public) \(ns.domain, privacy: .public) \(ns.code, privacy: .public)"
+        )
+        #endif
     }
 }

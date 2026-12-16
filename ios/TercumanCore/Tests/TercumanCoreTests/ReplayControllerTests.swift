@@ -681,7 +681,6 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         first.emit(.text(ready))
         first.emit(.text(audioStart("r1")))
         rig.scheduler.advance(by: .seconds(300))
-        rig.vm.replay(line: 1)
         #expect(rig.player.stopAlls == stops)
         #expect(rig.route.releases == releases)
         #expect(rig.transports.count == 1)
@@ -689,6 +688,63 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(rig.player.handled.isEmpty)
         #expect(rig.reported.count == reported)
         #expect(rig.ui == ui)
+    }
+
+    // MARK: - A replay after leaving (ruling I50: a stray disappear must not silence the screen)
+
+    @Test func aReplayAfterShutDownOpensANewSessionAndSpeaks() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        let first = rig.last
+        rig.vm.shutDown()
+        #expect(first.sent.last == .bye)
+        rig.vm.replay(line: 1)
+        #expect(rig.transports.count == 2)
+        #expect(rig.route.acquired)
+        #expect(rig.ui.waiting == 1)
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[1].target, lang: .ar)])
+        #expect(rig.reported.last?.waiting == 1)
+    }
+
+    @Test func aReplayAfterTwoShutDownsOpensOneNewSession() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.vm.shutDown()
+        rig.vm.shutDown()
+        let releases = rig.route.releases
+        rig.vm.replay(line: 0)
+        #expect(rig.transports.count == 2)
+        #expect(rig.route.releases == releases)
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[0].target, lang: .tr)])
+    }
+
+    @Test func lateEventsOfTheClosedSessionAreIgnoredOnceANewOneIsOpen() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        let first = rig.last
+        rig.serve(audioStart("r1"))
+        rig.vm.shutDown()
+        rig.vm.replay(line: 1)
+        rig.serve(ready)
+        let second = rig.last
+        let handled = rig.player.handled.count
+        // The old connection and the player speak of r1 after the new session opened.
+        first.emit(.text(audioStart("r1")))
+        first.emit(.text(audioEnd("r1")))
+        first.emit(.closed(code: 4401))
+        rig.player.report(.started("r1"))
+        rig.player.report(.ended("r1"))
+        #expect(rig.player.handled.count == handled)
+        #expect(second.sent.filter { if case .playback = $0 { true } else { false } }.isEmpty)
+        #expect(rig.ui.playing == nil)
+        #expect(rig.ui.waiting == 1)
+        #expect(rig.ui.caption == nil)
+        // The old session's idle wait is gone too: only the new one's stop comes, 60 s after its replay was sent.
+        rig.scheduler.advance(by: .seconds(59))
+        #expect(second.sent.last != .bye)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[1].target, lang: .ar)])
     }
 
     @Test func leavingBeforeAnyReplayTouchesNothing() {

@@ -40,6 +40,10 @@ struct ScreensSnapshotTests {
         for mode in [Mode.porcelain, .ink] {
             assertViewSnapshot("history", of: try historyScreen(), layout: .screen, mode: mode, direction: .rightToLeft)
         }
+        // Large type: a row's title stays one line by design; headers, meta, times and chevrons stay whole.
+        assertViewSnapshot(
+            "history", of: try historyScreen(), layout: .screen, mode: .porcelain, direction: .rightToLeft,
+            dynamicType: .xxxLarge)
     }
 
     /// Frame 12: the rent dialogue and the question about the address, begun today at 14:20; the bar's title is the
@@ -51,6 +55,10 @@ struct ScreensSnapshotTests {
                 "saved", of: savedScreen(rig.controller(ScreenSamples.frame12)), layout: .screen, mode: mode,
                 direction: .rightToLeft)
         }
+        // Large type: the bar's title and the two buttons stay whole; the lines scroll.
+        assertViewSnapshot(
+            "saved", of: savedScreen(rig.controller(ScreenSamples.frame12)), layout: .screen, mode: .porcelain,
+            direction: .rightToLeft, dynamicType: .xxxLarge)
     }
 
     /// A replay asked for on the guest's line, sent, and lost to a dropped connection: that line's button in the

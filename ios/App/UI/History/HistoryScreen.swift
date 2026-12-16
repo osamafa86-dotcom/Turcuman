@@ -6,7 +6,9 @@ import TercumanCore
 
 /// What the history screen lists: the store's conversations for `query`, in day sections (`historySections`), with
 /// the texts the core gives. Reloaded when the query changes, when the screen appears and after a delete, so a day
-/// with no conversation left has no header. A store that cannot be read lists nothing.
+/// with no conversation left has no header. When the store fails, nothing changes on the screen: a read that fails
+/// keeps the rows already shown (none if nothing was read yet), a delete that fails keeps its row; the failure is
+/// logged in debug builds (`StoreFailure`).
 @MainActor @Observable final class HistoryList {
     var query = ""
     private(set) var sections: [HistorySection] = []
@@ -25,13 +27,22 @@ import TercumanCore
     }
 
     func reload() {
-        let listed = (try? store.list(query: query)) ?? []
-        sections = historySections(listed, now: now(), timeZone: timeZone, strings: strings)
+        do {
+            let listed = try store.list(query: query)
+            sections = historySections(listed, now: now(), timeZone: timeZone, strings: strings)
+        } catch {
+            StoreFailure.log("history.list", error)
+        }
     }
 
     /// Deletes conversation `id` (the row's swipe action and its screen-reader action), then lists again.
     func delete(_ id: Int) {
-        try? store.delete(id: id)
+        do {
+            try store.delete(id: id)
+        } catch {
+            StoreFailure.log("history.delete", error)
+            return
+        }
         reload()
     }
 }
@@ -53,7 +64,14 @@ struct HistoryScreen: View {
         store: any HistoryStore, strings: Strings, now: @escaping @MainActor () -> Date = { Date() },
         timeZone: TimeZone = .current, onOpen: @escaping (Int) -> Void, onBack: @escaping () -> Void
     ) {
-        _list = State(initialValue: HistoryList(store: store, strings: strings, now: now, timeZone: timeZone))
+        self.init(
+            list: HistoryList(store: store, strings: strings, now: now, timeZone: timeZone), strings: strings,
+            onOpen: onOpen, onBack: onBack)
+    }
+
+    /// The screen over a list made by the caller (tests change its query).
+    init(list: HistoryList, strings: Strings, onOpen: @escaping (Int) -> Void, onBack: @escaping () -> Void) {
+        _list = State(initialValue: list)
         self.strings = strings
         self.onOpen = onOpen
         self.onBack = onBack

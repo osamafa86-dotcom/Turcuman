@@ -113,8 +113,6 @@ public struct ReplayUi: Equatable, Sendable {
     private var replays = 0
     /// The line asked for and not playing yet (`ReplayUi.waiting`).
     private var asked: Int?
-    /// After `shutDown()` nothing reaches the controller.
-    private var closed = false
     private var depth = 0
 
     private static let maxReplayChars = 2000
@@ -160,14 +158,15 @@ public struct ReplayUi: Equatable, Sendable {
         }
     }
 
-    /// The screen is left: the session closes (`bye`, slot released, player silenced, route released). Nothing
-    /// reaches the controller afterwards; calling it again does nothing.
+    /// The screen is left: the session closes (`bye`, slot released, player silenced, route released); calling it
+    /// again does nothing. Nothing of the closed session reaches the controller afterwards. A replay asked afterwards
+    /// opens a session again, as after the 60-second stop (ruling I50: a disappear that was not a real exit must not
+    /// silence the screen's replay buttons).
     public func shutDown() {
         handling {
             ended = nil
             close()
         }
-        closed = true
     }
 
     // MARK: - Session
@@ -228,6 +227,7 @@ public struct ReplayUi: Equatable, Sendable {
         waiting = nil
         asked = nil
         wasOnline = false
+        lineOf = [:] // the player's late reports of this session's replays are not this screen's any more
         route.release() // an open session has acquired the route
     }
 
@@ -351,14 +351,12 @@ public struct ReplayUi: Equatable, Sendable {
         return e.target.utf16.count <= maxReplayChars ? .enabled : .disabled
     }
 
-    /// Runs `body`, then, unless this is a call made from inside another or the controller is shut down, rebuilds
-    /// `ui` and reports it if it changed.
+    /// Runs `body`, then, unless this is a call made from inside another, rebuilds `ui` and reports it if it changed.
     private func handling(_ body: () -> Void) {
-        guard !closed else { return }
         depth += 1
         body()
         depth -= 1
-        guard depth == 0, !closed else { return }
+        guard depth == 0 else { return }
         var next = ui
         next.playing = playing
         next.waiting = asked

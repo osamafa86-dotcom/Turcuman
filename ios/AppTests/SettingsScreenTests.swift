@@ -99,6 +99,21 @@ struct SettingsScreenTests {
         #expect(host.element(text("settings.deleteAll.title")) == nil)
     }
 
+    @Test func aDeleteAllThatFailsLeavesTheQuestionOpenAndDeletesNothing() async throws {
+        let store = BrokenHistoryStore(try ScreenSamples.frame11Store().store)
+        store.failDeleteAll = true
+        let host = ScreenHost(SettingsScreen(settings: MemorySettings(), history: store, strings: s, onBack: {}))
+        defer { host.close() }
+        await host.settle()
+        #expect(try #require(host.button(text("settings.deleteAll")), "\(host.elements())").activate())
+        await host.settle()
+        #expect(try #require(host.button(text("settings.deleteAll.confirm"))).activate())
+        await host.settle()
+        #expect(host.element(text("settings.deleteAll.title")) != nil, "the question stays open")
+        #expect(host.button(text("settings.deleteAll.confirm")) != nil)
+        #expect(try store.list(query: "").count == 6)
+    }
+
     @Test func theWayBackCallsBackAndTheModeIsTwoSegmentsUnderItsLabel() async throws {
         var backs = 0
         let host = ScreenHost(

@@ -101,3 +101,42 @@ enum ScreenSamples {
         t.emit(.text(readyText))
     }
 }
+
+/// A history store over another whose list, delete and delete-all can be made to fail, for the screens' rules on a
+/// store that fails.
+@MainActor final class BrokenHistoryStore: HistoryStore {
+    struct Failure: Error {}
+
+    let inner: any HistoryStore
+    var failList = false
+    var failDelete = false
+    var failDeleteAll = false
+
+    init(_ inner: any HistoryStore) {
+        self.inner = inner
+    }
+
+    func list(query: String) throws -> [SavedConversation] {
+        if failList { throw Failure() }
+        return try inner.list(query: query)
+    }
+
+    func conversation(id: Int) throws -> SavedConversation? { try inner.conversation(id: id) }
+
+    func exchanges(id: Int) throws -> [SavedExchange] { try inner.exchanges(id: id) }
+
+    @discardableResult
+    func save(id: Int?, startedAt: Date, pair: LanguagePair, exchanges: [SavedExchange]) throws -> Int {
+        try inner.save(id: id, startedAt: startedAt, pair: pair, exchanges: exchanges)
+    }
+
+    func delete(id: Int) throws {
+        if failDelete { throw Failure() }
+        try inner.delete(id: id)
+    }
+
+    func deleteAll() throws {
+        if failDeleteAll { throw Failure() }
+        try inner.deleteAll()
+    }
+}
