@@ -76,8 +76,11 @@ An xcconfig file is not plain text, and it changes some values without any error
 - It drops spaces at the start and the end of a value.
 
 So the host must be a bare host name: letters, digits, `.` and `-` only, with no `wss://`, no path and
-no port. The token must use only letters, digits, `-` and `_` (hex or base64url, for example), with no
-`/`, `$`, quotes or spaces. A standard base64 token can contain `/` (and `//`) and must not be used.
+no port. The token must use only ASCII letters, digits and the symbols `- _ . ~ ! @ % ^ * + = , : ?`: the
+characters the workflow's archive check proves to reach the app unchanged (its placeholder token holds each of
+them, with symbols at both ends, and must come out of the archived app exactly). Anything else is refused by
+`ci/prepare-release.sh`, among them `/`, `$`, `\`, `;`, `#`, quotes, brackets, spaces and every non-ASCII
+character. A standard base64 token can contain `/` and must not be used; hex or base64url can.
 
 The token is compiled into the app, so anyone who holds a build can read it. This is accepted for
 version 1, where every install shares one token. To change the token, change it on the engine, then
@@ -91,9 +94,10 @@ runner, in `ios/` of a checkout of this repository, it:
 1. runs `bash ci/prepare-release.sh` with `TERCUMAN_ENGINE_HOST` (the engine's host name) and `TERCUMAN_APP_TOKEN`
    (the app password) in the environment. The script writes `Secrets.xcconfig` from those two values, runs
    `xcodegen generate` (it installs nothing: XcodeGen must be on `PATH`) and copies `Package.resolved` into the
-   generated project. It stops with a message when a value is missing or cannot go into an xcconfig file (the rules
-   of "The build values" above; a leading `https://` or `wss://` and a trailing `/` on the host are dropped). It
-   prints the host and never the token;
+   generated project. It stops with a message when a value is missing or breaks the rules of "The build values"
+   above (a leading `https://` or `wss://`, in any letter case, and a trailing `/` on the host are dropped). It
+   prints the accepted host and never the token; an error message names the variable and the kind of problem,
+   never the rejected value. It turns off command tracing inherited from its caller;
 2. archives the scheme `Tercuman` in the Release configuration for `generic/platform=iOS`, passing
    `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (the Info.plist's `CFBundleShortVersionString` and
    `CFBundleVersion`) on the command line;
