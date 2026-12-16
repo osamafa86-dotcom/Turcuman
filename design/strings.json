@@ -1,4 +1,7 @@
 {
+  "app.name": {
+    "ar": "ترجمان"
+  },
   "status.listening": {
     "ar": "أسمعك…",
     "tr": "Dinliyorum…",

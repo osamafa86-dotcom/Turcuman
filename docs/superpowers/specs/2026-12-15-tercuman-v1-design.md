@@ -435,6 +435,7 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 
 | key | ar | tr | en |
 |---|---|---|---|
+| `app.name` | ترجمان | | |
 | `status.listening` | أسمعك… | Dinliyorum… | Listening… |
 | `status.translating` | أترجم… | Çeviriyorum… | Translating… |
 | `status.reading` | أقرأ الترجمة… | Çeviriyi okuyorum…† | Reading the translation…† |

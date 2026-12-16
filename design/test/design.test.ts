@@ -26,6 +26,7 @@ test("strings", () => {
 test("client copy added for the apps", () => {
   const all: Record<string, Record<string, string>> = strings;
   const added: Record<string, Record<string, string>> = {
+    "app.name": { ar: "ترجمان" },
     "status.ended": { ar: "انقطع الاتصال. المس للمحاولة من جديد.", tr: "Bağlantı kesildi. Yeniden denemek için dokunun.", en: "Disconnected. Tap to try again." },
     "status.limit": { ar: "انتهى وقت الترجمة المتاح لهذا اليوم.", tr: "Bugünkü çeviri süresi doldu.", en: "Today's translation time is used up." },
     "settings.voice.clear": { ar: "واضح" },
@@ -51,7 +52,7 @@ test("client copy added for the apps", () => {
     "languages.guest.title": { tr: "Konuştuğunuz dil", en: "The language you speak" },
     "languages.more": { ar: "لغات أخرى تُضاف قريباً.", tr: "Yakında başka diller de eklenecek.", en: "More languages are coming soon." },
   };
-  expect(Object.keys(all)).toHaveLength(73);
+  expect(Object.keys(all)).toHaveLength(74);
   for (const [k, v] of Object.entries(added)) expect(all[k], k).toEqual(v);
   for (const [k, v] of Object.entries(all))
     for (const t of Object.values(v)) expect(t.includes("†"), k).toBe(false);
