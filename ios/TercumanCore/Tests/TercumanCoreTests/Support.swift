@@ -162,3 +162,42 @@ enum TestDecode {
         now = target
     }
 }
+
+/// A microphone the test drives: it records starts and stops, can refuse to start, delivers the frames the test
+/// chooses while started, and can stop by itself as a microphone that could not be restarted does.
+@MainActor final class FakeMic: Mic {
+    var onStopped: (@MainActor () -> Void)?
+    /// What the next `start` answers.
+    var available = true
+    private(set) var starts = 0
+    private(set) var stops = 0
+    private var onFrame: (@MainActor (Data) -> Void)?
+
+    var running: Bool { onFrame != nil }
+
+    func start(onFrame: @escaping @MainActor (Data) -> Void) -> Bool {
+        starts += 1
+        guard available else { return false }
+        self.onFrame = onFrame
+        return true
+    }
+
+    func stop() {
+        stops += 1
+        onFrame = nil
+    }
+
+    /// Delivers `frame` if started; false otherwise.
+    @discardableResult func emit(_ frame: Data) -> Bool {
+        guard let onFrame else { return false }
+        onFrame(frame)
+        return true
+    }
+
+    /// The started microphone stopped by itself and could not be started again.
+    func stopByItself() {
+        guard running else { return }
+        onFrame = nil
+        onStopped?()
+    }
+}
