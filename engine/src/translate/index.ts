@@ -10,6 +10,12 @@ import type { AlternativesProvider, Translator } from "./types.js";
  * speech. M-a: 8 s for now; Task 12 tunes it against measured latencies.
  */
 const TIMEOUT_MS = 8_000;
+/**
+ * R99: the Gemini SDK also sends its timeout to the server as the request's deadline, and the
+ * server answers HTTP 400 ("Minimum allowed deadline is 10s") to a shorter one. With 8 s every
+ * translation failed on the deployed engine. 10 s is the shortest deadline the server takes.
+ */
+const GEMINI_TIMEOUT_MS = 10_000;
 
 /**
  * Builds the translation and alternatives stages of the vendor TRANSLATION_VENDOR names, on one
@@ -23,7 +29,7 @@ export function makeTranslation(cfg: Config): { translator: Translator; alternat
       // 500, 502, 503, 504 or 529, and an attempt that timed out before the response began.
       const client: GeminiClient = new GoogleGenAI({
         apiKey: cfg.geminiApiKey,
-        httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 2 } },
+        httpOptions: { timeout: GEMINI_TIMEOUT_MS, retryOptions: { attempts: 2 } },
       });
       return { translator: new GeminiTranslator(client, cfg), alternatives: new GeminiAlternatives(client, cfg) };
     }

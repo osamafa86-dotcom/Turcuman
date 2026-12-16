@@ -38,11 +38,12 @@ beforeEach(() => {
   built.anthropic.length = 0;
 });
 
-test("gemini: the Gemini pair on one Gemini client with an 8 s timeout and one retry; no Anthropic client", () => {
+// R99: Gemini answers HTTP 400 to a deadline under 10 s, so every translation failed with 8 s.
+test("gemini: the Gemini pair on one Gemini client with a 10 s timeout and one retry; no Anthropic client", () => {
   const { translator, alternatives } = makeTranslation(loadConfig({ ...ENV, GEMINI_API_KEY: "gem-key" }));
   expect(translator).toBeInstanceOf(GeminiTranslator);
   expect(alternatives).toBeInstanceOf(GeminiAlternatives);
-  expect(built.gemini).toEqual([{ apiKey: "gem-key", httpOptions: { timeout: 8000, retryOptions: { attempts: 2 } } }]);
+  expect(built.gemini).toEqual([{ apiKey: "gem-key", httpOptions: { timeout: 10000, retryOptions: { attempts: 2 } } }]);
   expect(built.anthropic).toEqual([]);
 });
 
