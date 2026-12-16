@@ -6,10 +6,12 @@ import UIKit
 @testable import Tercuman
 
 /// How a snapshot is framed.
-enum SnapshotLayout {
+enum SnapshotLayout: Equatable {
     /// The whole iPhone reference frame of design/reference/ios/: 402×874 pt with the status bar (62) and the home
     /// indicator (34) as safe-area insets.
     case screen
+    /// A small iPhone (SE, 3rd generation): 375×667 pt, the status bar (20) as the top inset, no home indicator.
+    case smallScreen
     /// A component: `width` points wide (402 by default) and as high as the view wants to be.
     case component(width: CGFloat = 402)
 }
@@ -42,10 +44,11 @@ func assertViewSnapshot<V: View>(
     var framed = SnapshotFrame(layout: layout, mode: mode, direction: direction, dynamicType: dynamicType, content: view)
     let strategy: Snapshotting<SnapshotFrame<V>, UIImage>
     switch layout {
-    case .screen:
+    case .screen, .smallScreen:
+        let small = layout == .smallScreen
         let device = ViewImageConfig(
-            safeArea: UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0),
-            size: CGSize(width: 402, height: 874),
+            safeArea: small ? UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0) : UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0),
+            size: small ? CGSize(width: 375, height: 667) : CGSize(width: 402, height: 874),
             traits: traits
         )
         strategy = .image(perceptualPrecision: 0.98, layout: .device(config: device), traits: traits)
@@ -131,7 +134,7 @@ struct SnapshotFrame<Content: View>: View {
 
     @ViewBuilder private var sized: some View {
         switch layout {
-        case .screen:
+        case .screen, .smallScreen:
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         case .component(let width):
             if let canvasHeight {

@@ -1,6 +1,5 @@
 import SwiftUI
 import TercumanCore
-import UIKit
 
 /// What the conversation screen's controls do. The screen only reports; the model and the navigation decide.
 struct ConversationActions {
@@ -12,12 +11,13 @@ struct ConversationActions {
     var openMyLanguage: () -> Void
     /// The guest's language chip.
     var openGuestLanguage: () -> Void
-    /// The layout button: facing to handheld (Task 11 draws handheld).
-    var toggleLayout: () -> Void
+    /// The layout button: facing to handheld (Task 11 draws handheld). Nil: the button is not drawn.
+    var toggleLayout: (() -> Void)?
     /// The guest's speaker button.
     var replayForGuest: () -> Void
-    /// A flagged word on the owner half: the line's id and the flag's `n`.
-    var openFix: (_ id: String, _ flag: Int) -> Void
+    /// A flagged word on the owner half: the line's id and the flag's `n`. Nil: a flag is underlined but cannot be
+    /// tapped and has no custom action.
+    var openFix: ((_ id: String, _ flag: Int) -> Void)?
 }
 
 /// The conversation screen in the facing layout (spec §5), drawn from values only: `ui` as the core builds it, the
@@ -27,9 +27,10 @@ struct ConversationActions {
 /// height equally (A49). The seam band (112 pt) lies under the controls rows: a tap that misses the controls reaches
 /// it.
 ///
-/// The status bar sits over the guest's Porcelain half whatever the system setting, so the screen asks for dark
-/// status-bar content (the light colour scheme for the window while it is shown, A62); the halves take their palette
-/// from their own `ThemeScope`, never from it. Every text and label comes from `strings`.
+/// The status bar sits over the guest's Porcelain half whatever the system setting, so dark status-bar content is
+/// asked for while the screen is shown (A62): by `AppNavigation`, which applies the light colour scheme only while
+/// nothing is pushed over the conversation, so that pushed screens follow the system setting. The halves take their
+/// palette from their own `ThemeScope`, never from the colour scheme. Every text and label comes from `strings`.
 ///
 /// Later tasks: the language sheets, the fix sheet, the talk buttons and the handheld layout (Task 11); until then
 /// the chips, a flag tap and the layout button only call their actions, push-to-talk draws no talk button, and
@@ -72,7 +73,6 @@ struct ConversationView: View {
             }
             .accessibilityHidden(true)
         }
-        .preferredColorScheme(.light)
     }
 
     private var seam: some View {
@@ -125,9 +125,11 @@ struct ConversationView: View {
             HStack(spacing: 0) {
                 IconButton(
                     icon: "history", tonal: false, label: strings.get("history.title", .ar), action: actions.openHistory)
-                IconButton(
-                    icon: "layout-facing", tonal: false, label: strings.get("a11y.layout.toHandheld", .ar),
-                    action: actions.toggleLayout)
+                if let toggleLayout = actions.toggleLayout {
+                    IconButton(
+                        icon: "layout-facing", tonal: false, label: strings.get("a11y.layout.toHandheld", .ar),
+                        action: toggleLayout)
+                }
                 IconButton(
                     icon: "settings", tonal: false, label: strings.get("settings.title", .ar), action: actions.openSettings)
             }
@@ -135,12 +137,18 @@ struct ConversationView: View {
     }
 }
 
-/// The conversation screen bound to the model: it draws `ConversationView` from the model's values, forwards the
-/// controls to the model and the navigation closures, and keeps the phone awake (`keepAwake(true)`) while the model
-/// says the conversation is visible, and lets it sleep again when it is hidden or this view goes away.
+/// The conversation screen bound to the model: it draws `ConversationView` from the model's values and forwards the
+/// controls to the model and the navigation closures.
 ///
 /// It never calls `onVisible()` or `onHidden()`: the router (`AppRouter`) does, through the core's
-/// `ConversationScreen`, when the conversation's place is shown or covered and when the scene leaves or returns.
+/// `ConversationScreen`, when the conversation's place is shown or covered and when the scene leaves or returns. Nor does
+/// it touch the idle timer: the model keeps the phone awake exactly while it is visible (one place, whatever the order in
+/// which views appear and disappear).
+///
+/// `beforeTask11`: the language sheets, the fix sheet and the handheld layout are not built yet (Task 11), so with it
+/// the three controls that would open them do nothing: the layout button is not drawn, a flagged word is underlined
+/// but cannot be tapped, and the language chips do nothing (`openMyLanguage` and `openGuestLanguage` are not called).
+/// Task 11 removes this option.
 struct ConversationRoute: View {
     private let model: ConversationModel
     private let strings: Strings
@@ -148,9 +156,8 @@ struct ConversationRoute: View {
     private let openSettings: () -> Void
     private let openMyLanguage: () -> Void
     private let openGuestLanguage: () -> Void
-    private let keepAwake: @MainActor (Bool) -> Void
+    private let beforeTask11: Bool
 
-    /// `keepAwake` sets whether the idle timer is off: `UIApplication.isIdleTimerDisabled` in the app, a fake in tests.
     init(
         model: ConversationModel,
         strings: Strings,
@@ -158,7 +165,7 @@ struct ConversationRoute: View {
         openSettings: @escaping () -> Void,
         openMyLanguage: @escaping () -> Void,
         openGuestLanguage: @escaping () -> Void,
-        keepAwake: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
+        beforeTask11: Bool
     ) {
         self.model = model
         self.strings = strings
@@ -166,14 +173,11 @@ struct ConversationRoute: View {
         self.openSettings = openSettings
         self.openMyLanguage = openMyLanguage
         self.openGuestLanguage = openGuestLanguage
-        self.keepAwake = keepAwake
+        self.beforeTask11 = beforeTask11
     }
 
     var body: some View {
         ConversationView(ui: ui, strings: strings, actions: actions)
-            .onAppear { keepAwake(model.isVisible) }
-            .onChange(of: model.isVisible) { _, visible in keepAwake(visible) }
-            .onDisappear { keepAwake(false) }
     }
 
     /// The model's values as the one value the screen draws.
@@ -185,17 +189,18 @@ struct ConversationRoute: View {
         )
     }
 
-    private var actions: ConversationActions {
+    /// What the screen's controls do: the model's and the navigation's actions, as `beforeTask11` allows.
+    var actions: ConversationActions {
         let model = model
         return ConversationActions(
             toggleListening: { model.toggleListening() },
             openHistory: openHistory,
             openSettings: openSettings,
-            openMyLanguage: openMyLanguage,
-            openGuestLanguage: openGuestLanguage,
-            toggleLayout: { model.setHandheld(!model.handheld) },
+            openMyLanguage: beforeTask11 ? {} : openMyLanguage,
+            openGuestLanguage: beforeTask11 ? {} : openGuestLanguage,
+            toggleLayout: beforeTask11 ? nil : { model.setHandheld(!model.handheld) },
             replayForGuest: { model.replayForGuest() },
-            openFix: { id, flag in model.openFix(id: id, flag: flag) }
+            openFix: beforeTask11 ? nil : { id, flag in model.openFix(id: id, flag: flag) }
         )
     }
 }

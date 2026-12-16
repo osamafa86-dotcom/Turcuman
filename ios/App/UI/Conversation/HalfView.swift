@@ -9,6 +9,9 @@ import TercumanCore
 /// 2 pt more above and below.
 private let controlsHeight: CGFloat = 40
 
+/// The coordinate space of a transcript's scroll view: the visible part of the lines.
+private let transcriptSpace = "transcript"
+
 /// Where a status row starts: past a line's 12 pt marker and the 12 pt gap after it, so it lines up with the text.
 private let textInset: CGFloat = 12 + Tokens.space[3]
 
@@ -16,9 +19,9 @@ private let textInset: CGFloat = 12 + Tokens.space[3]
 /// (Porcelain, left to right) turned 180°. Its top, as its reader sees it, is the seam: the `controls` row first,
 /// then the transcript, whose newest line sits at the reader's edge, the far side from the seam (spec §5: lines are
 /// bottom-aligned towards the reader). Older lines run up towards the controls row and fade into the surface under
-/// it; a new line brings the transcript back to the newest. The `caption` stands over the newest line; with no line
-/// it stands where the newest line would be, and the idle hint (a caption with a body) is centred in the half with
-/// the reader's marker. Once there are lines the idle hint is reduced to its title.
+/// it; a new line brings the transcript back to the newest, the newest line growing does not. The `caption` stands over
+/// the newest line; with no line it stands where the newest line would be, and the idle hint (a caption with a body) is
+/// centred in the half with the reader's marker. Once there are lines the idle hint is reduced to its title.
 ///
 /// The half's frame reaches from the line between the halves to the edge of the safe area. It draws no background:
 /// the screen paints both surfaces under the seam, so that the seam can lie under the controls rows and still get
@@ -102,12 +105,15 @@ private struct Transcript: View {
     let onCaptionTap: (() -> Void)?
     let onFlagTap: ((_ id: String, _ flag: Int) -> Void)?
     @Environment(\.palette) private var palette
+    /// Whether the reader is at the newest line: the lines' lower edge is at the transcript's.
+    @State private var atNewest = true
 
     var body: some View {
         if lines.isEmpty {
             empty
         } else {
             GeometryReader { geometry in
+                let room = geometry.size.height
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: Tokens.space[4]) {
@@ -116,13 +122,19 @@ private struct Transcript: View {
                             }
                         }
                         // Fewer lines than the room: they gather at the reader's edge.
-                        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .bottom)
+                        .frame(maxWidth: .infinity, minHeight: room, alignment: .bottom)
+                        .onGeometryChange(for: Bool.self) { content in
+                            content.frame(in: .named(transcriptSpace)).maxY <= room + 2
+                        } action: { atNewest = $0 }
                     }
+                    .coordinateSpace(.named(transcriptSpace))
                     .scrollIndicators(.hidden)
-                    .defaultScrollAnchor(.bottom)
-                    // A new line, or the newest growing, brings the transcript back to the newest.
-                    .onChange(of: lines.last) { _, newest in
-                        if let newest { proxy.scrollTo(newest.id, anchor: .bottom) }
+                    // At the newest line the transcript keeps to it while that line grows; scrolled back, it stays
+                    // where the reader is (a partial does not pull the reader to the newest line).
+                    .defaultScrollAnchor(atNewest ? .bottom : nil)
+                    // A new line brings the transcript back to the newest, as Android (keyed on the newest line's id).
+                    .onChange(of: lines.last?.id) { _, newest in
+                        if let newest { proxy.scrollTo(newest, anchor: .bottom) }
                     }
                 }
             }

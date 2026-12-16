@@ -322,6 +322,18 @@ jobs:
           print("MinimumOSVersion: %s, DTSDKName: %s, DTXcode: %s" % (info.get("MinimumOSVersion"), info.get("DTSDKName"), info.get("DTXcode")))
           sys.exit(0 if all(ok for _, ok in checks) else 1)
           PY
+            # The debug-only UI-test launch code (App/Debug/, launch arguments --ui-test-...) must not reach a release
+            # build: no file of the archived app holds the arguments' text. The Debug build of the tests, which has
+            # them, shows that the search finds them where they are.
+            if find "$app" -type f -exec strings -a {} + | grep -F -e '--ui-test-' > "$RUNNER_TEMP/ui-test-strings.txt"; then
+              echo "FAIL no UI-test launch argument in the archived app; found:" >> "$report"
+              sort -u "$RUNNER_TEMP/ui-test-strings.txt" >> "$report"
+              status=1
+            else
+              echo "ok   no UI-test launch argument in the archived app" >> "$report"
+            fi
+            debug_app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Tercuman.app"
+            echo "(the Debug build of the tests holds: $(find "$debug_app" -type f -exec strings -a {} + 2>/dev/null | grep -F -e '--ui-test-' | sort -u | tr '\n' ' '))" >> "$report"
           fi
           if [ -f "$RUNNER_TEMP/archive.log" ]; then
             { echo "== the last 60 lines of the archive log"; tail -n 60 "$RUNNER_TEMP/archive.log"; } >> "$report"

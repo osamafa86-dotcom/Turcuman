@@ -212,33 +212,82 @@ struct ConversationScreenTests {
         #expect(theirs.minY <= insets.top + 40, "\(theirs)")
     }
 
-    // MARK: - The entry
-
-    @Test func theEntryKeepsThePhoneAwakeExactlyWhileTheConversationIsVisible() async throws {
-        let rig = try ModelRig()
-        let awake = AwakeLog()
-        let shown = Shown()
-        let hosted = Hosted(
-            RouteHost(shown: shown, rig: rig, awake: awake, strings: s))
+    /// A reader who scrolled back is not pulled to the newest line while it grows (a partial), on either half; only a
+    /// new line brings the transcript back (the test above).
+    @Test func theLiveLineGrowingScrollsNothing() async throws {
+        var state = ConversationSamples.twelveState
+        let box = UiBox(ConversationSamples.ui(state, seam: .guest, strings: s))
+        let hosted = Hosted(BoxedConversation(box: box, strings: s))
         defer { hosted.close() }
         await hosted.settle()
-        #expect(awake.values.last == false)
+        let scrolls = scrollViews(in: hosted.host.view)
+        try #require(scrolls.count == 2, "one transcript per half, found \(scrolls.count)")
+        for scroll in scrolls {
+            // The transcript overflows and starts at the newest line, so the top is somewhere else.
+            #expect(scroll.contentOffset.y > top(of: scroll) + 50, "\(scroll.contentOffset) of \(scroll.contentSize)")
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top(of: scroll)), animated: false)
+        }
+        await hosted.settle()
+        let before = scrolls.map { $0.contentOffset.y }
+        let oldest = try #require(hosted.tree().half(.owner)?.line(saying: "مرحبا، البيت لسّا للإيجار؟"), "\(hosted.tree())").frame
 
+        // The guest's newest sentence (Live) grows on both halves, as a partial would.
+        state.utterances[11].source += " Burada ne kadar zamandır yaşıyorsunuz?"
+        state.utterances[11].target += " منذ متى تسكن هنا؟"
+        box.ui = ConversationSamples.ui(state, seam: .guest, strings: s)
+        await hosted.settle()
+
+        #expect(scrolls.map { $0.contentOffset.y } == before, "\(scrolls.map { $0.contentOffset })")
+        let after = try #require(hosted.tree().half(.owner)?.line(saying: "مرحبا، البيت لسّا للإيجار؟")).frame
+        #expect(abs(after.minY - oldest.minY) < 1, "the oldest line moved from \(oldest) to \(after)")
+    }
+
+    private func scrollViews(in view: UIView) -> [UIScrollView] {
+        view.subviews.flatMap { sub in (sub as? UIScrollView).map { [$0] } ?? scrollViews(in: sub) }
+    }
+
+    private func top(of scroll: UIScrollView) -> CGFloat {
+        -scroll.adjustedContentInset.top
+    }
+
+    // MARK: - The entry and the idle timer
+
+    @Test func theModelKeepsThePhoneAwakeExactlyWhileTheConversationIsVisible() throws {
+        let awake = AwakeLog()
+        let rig = try ModelRig(keepAwake: { awake.values.append($0) })
+        #expect(awake.values.isEmpty)
+        rig.model.onVisible()
+        #expect(awake.values == [true])
+        rig.model.onHidden()
+        #expect(awake.values == [true, false])
+        rig.model.onVisible()
+        #expect(awake.values == [true, false, true])
+    }
+
+    /// The entry does not touch the idle timer: a new instance of it appearing before the old one disappears (or no
+    /// entry at all) leaves the phone awake while the conversation is visible.
+    @Test func entriesAppearingAndDisappearingInAnyOrderLeaveThePhoneAwakeWhileVisible() async throws {
+        let awake = AwakeLog()
+        let rig = try ModelRig(keepAwake: { awake.values.append($0) })
+        let shown = Shown()
+        let hosted = Hosted(RouteHost(shown: shown, rig: rig, strings: s))
+        defer { hosted.close() }
+        await hosted.settle()
         rig.model.onVisible()
         await hosted.settle()
-        #expect(awake.values.last == true)
+        #expect(awake.values == [true])
+
+        // The new entry appears, then the old one disappears; then none is left.
+        shown.ids = [1, 2]
+        await hosted.settle()
+        shown.ids = [2]
+        await hosted.settle()
+        shown.ids = []
+        await hosted.settle()
+        #expect(awake.values == [true])
 
         rig.model.onHidden()
-        await hosted.settle()
-        #expect(awake.values.last == false)
-
-        rig.model.onVisible()
-        await hosted.settle()
-        #expect(awake.values.last == true)
-        // The entry goes away while the conversation is visible.
-        shown.on = false
-        await hosted.settle()
-        #expect(awake.values.last == false)
+        #expect(awake.values == [true, false])
     }
 
     @Test func theEntryForwardsTheControlsToTheModelAndTheNavigation() async throws {
@@ -250,7 +299,7 @@ struct ConversationScreenTests {
             openSettings: { log.calls.append("openSettings") },
             openMyLanguage: { log.calls.append("openMyLanguage") },
             openGuestLanguage: { log.calls.append("openGuestLanguage") },
-            keepAwake: { _ in })
+            beforeTask11: false)
         let hosted = Hosted(route)
         defer { hosted.close() }
         await hosted.settle()
@@ -269,153 +318,44 @@ struct ConversationScreenTests {
         // Only the router tells the model it is visible; the screen did not.
         #expect(!rig.model.isVisible)
     }
-}
 
-// MARK: - Hosting
-
-/// A view hosted in a 402×874 window that is shown until `close()`.
-@MainActor
-private final class Hosted<Content: View> {
-    let window: UIWindow
-    let host: UIHostingController<Content>
-
-    init(_ view: Content) {
-        enableAccessibilityForTests()
-        host = UIHostingController(rootView: view)
-        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-    }
-
-    var safeArea: UIEdgeInsets { host.view.safeAreaInsets }
-    var size: CGSize { window.bounds.size }
-
-    /// Lets SwiftUI take the change and lay the window out again.
-    func settle() async {
-        for _ in 0..<4 {
-            host.view.setNeedsLayout()
-            host.view.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(80))
+    /// Until Task 11: no layout button, a flagged word underlined without its action, chips that call nothing; history
+    /// and settings still open. Without the option the same route offers all three.
+    @Test func beforeTask11TheLayoutTheFlagsAndTheChipsDoNothing() async throws {
+        let rig = try ModelRig()
+        let flagged = ConversationUi(
+            owner: [Line(id: "u1", role: .me, lang: .ar, text: "القصر", flags: [Flag(n: 1, start: 0, end: 5)], level: .live, failed: false)],
+            guest: [], ownerCaption: nil, guestCaption: nil, seam: .idle, speaker: nil,
+            pair: LanguagePair(mine: .ar, guest: .tr), mode: .auto, handheld: false, canReplayForGuest: false, fix: nil,
+            ended: nil, canReplay: false)
+        for before in [true, false] {
+            let log = ActionLog()
+            let route = ConversationRoute(
+                model: rig.model, strings: s,
+                openHistory: { log.calls.append("openHistory") },
+                openSettings: { log.calls.append("openSettings") },
+                openMyLanguage: { log.calls.append("openMyLanguage") },
+                openGuestLanguage: { log.calls.append("openGuestLanguage") },
+                beforeTask11: before)
+            // The screen the route draws, over a line with a flagged word (the model has no line to show).
+            let hosted = Hosted(ConversationView(ui: flagged, strings: s, actions: route.actions))
+            defer { hosted.close() }
+            await hosted.settle()
+            let tree = hosted.tree()
+            let owner = try #require(tree.half(.owner), "\(tree)")
+            let guest = try #require(tree.half(.guest), "\(tree)")
+            let line = try #require(owner.line(saying: "القصر"), "\(owner)")
+            #expect(line.customActions.isEmpty == before, "before Task 11: \(before)")
+            #expect((owner.button(s.get("a11y.layout.toHandheld", .ar)) == nil) == before, "\(owner)")
+            #expect(try #require(owner.button("العربية")).activate())
+            #expect(try #require(guest.button("Türkçe")).activate())
+            #expect(try #require(owner.button(s.get("history.title", .ar))).activate())
+            #expect(try #require(owner.button(s.get("settings.title", .ar))).activate())
+            #expect(
+                log.calls == (before
+                    ? ["openHistory", "openSettings"]
+                    : ["openMyLanguage", "openGuestLanguage", "openHistory", "openSettings"]))
         }
-    }
-
-    func tree() -> [A11yElement] {
-        A11yElement.children(of: host.view).flatMap { A11yElement.collect($0) }
-    }
-
-    func close() {
-        window.isHidden = true
-        window.rootViewController = nil
-    }
-}
-
-/// SwiftUI builds its accessibility elements only while accessibility is on in the process, which it is not in a
-/// unit-test host. This turns it on with the private switch that VoiceOver and the accessibility tools use
-/// (`_AXSApplicationAccessibilitySetEnabled` of libAccessibility), as Cash App's AccessibilitySnapshot does. Tests only;
-/// nothing of it is in the app.
-@MainActor private func enableAccessibilityForTests() {
-    guard !accessibilityEnabled else { return }
-    accessibilityEnabled = true
-    guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
-          let symbol = dlsym(library, "_AXSApplicationAccessibilitySetEnabled") else {
-        Issue.record("libAccessibility's _AXSApplicationAccessibilitySetEnabled is not there")
-        return
-    }
-    typealias SetEnabled = @convention(c) (Bool) -> Void
-    unsafeBitCast(symbol, to: SetEnabled.self)(true)
-}
-
-@MainActor private var accessibilityEnabled = false
-
-/// An accessibility element or container as UIKit gives it to VoiceOver.
-struct A11yElement: CustomStringConvertible {
-    let object: NSObject
-    let isContainer: Bool
-    let label: String
-    let identifier: String?
-    let traits: UIAccessibilityTraits
-    let frame: CGRect
-    /// For a container: the elements and containers inside it, depth first.
-    let descendants: [A11yElement]
-
-    var isButton: Bool { traits.contains(.button) }
-    var isEnabled: Bool { !traits.contains(.notEnabled) }
-
-    /// The button labelled `label` inside this container.
-    func button(_ label: String) -> A11yElement? {
-        descendants.first { !$0.isContainer && $0.isButton && $0.label == label }
-    }
-
-    /// The line of this half whose text is `text` (its label is the speaker, a comma, then the text).
-    func line(saying text: String) -> A11yElement? {
-        descendants.first { !$0.isContainer && $0.label.hasSuffix(", \(text)") }
-    }
-
-    /// The lines of this half: the elements whose label begins with one of `speakers` and a comma.
-    func lines(_ speakers: [String]) -> [A11yElement] {
-        descendants.filter { element in
-            !element.isContainer && speakers.contains { element.label.hasPrefix("\($0), ") }
-        }
-    }
-
-    @MainActor var customActions: [(name: String, perform: () -> Bool)] {
-        (object.accessibilityCustomActions ?? []).map { action in
-            (name: action.name, perform: { action.actionHandler?(action) ?? false })
-        }
-    }
-
-    @MainActor func activate() -> Bool {
-        object.accessibilityActivate()
-    }
-
-    var description: String {
-        isContainer
-            ? "[\(label): \(descendants.filter { !$0.isContainer }.map(\.description).joined(separator: ", "))]"
-            : "\(label)\(identifier.map { " #\($0)" } ?? "")"
-    }
-
-    /// The element, or the container with what is inside it, followed by the containers inside it.
-    @MainActor static func collect(_ object: NSObject) -> [A11yElement] {
-        if object.accessibilityElementsHidden { return [] }
-        if object.isAccessibilityElement { return [element(object, descendants: [])] }
-        let inside = children(of: object).flatMap { collect($0) }
-        let label = object.accessibilityLabel ?? ""
-        let named = identifier(of: object) ?? ""
-        if (label.isEmpty && named.isEmpty) || object is UIView { return inside }
-        let container = element(object, descendants: inside.flatMap { [$0] + $0.descendants })
-        return [container] + inside.filter(\.isContainer)
-    }
-
-    @MainActor static func children(of object: NSObject) -> [NSObject] {
-        if let elements = object.accessibilityElements, !elements.isEmpty {
-            return elements.compactMap { $0 as? NSObject }
-        }
-        let count = object.accessibilityElementCount()
-        if count != NSNotFound, count > 0 {
-            return (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-        }
-        if let view = object as? UIView { return view.subviews }
-        return []
-    }
-
-    /// The accessibility identifier of `object`. SwiftUI's elements answer `accessibilityIdentifier` without being
-    /// `UIAccessibilityIdentification` to Swift, so it is asked for by name.
-    @MainActor private static func identifier(of object: NSObject) -> String? {
-        guard object.responds(to: NSSelectorFromString("accessibilityIdentifier")) else { return nil }
-        let value = object.value(forKey: "accessibilityIdentifier") as? String
-        return value?.isEmpty == false ? value : nil
-    }
-
-    @MainActor private static func element(_ object: NSObject, descendants: [A11yElement]) -> A11yElement {
-        A11yElement(
-            object: object,
-            isContainer: !object.isAccessibilityElement,
-            label: object.accessibilityLabel ?? "",
-            identifier: identifier(of: object),
-            traits: object.accessibilityTraits,
-            frame: object.accessibilityFrame,
-            descendants: descendants
-        )
     }
 }
 
@@ -451,29 +391,28 @@ private struct BoxedConversation: View {
     }
 }
 
-/// What the entry asked of the idle timer, in order.
+/// What the model asked of the idle timer, in order.
 @MainActor private final class AwakeLog {
     var values: [Bool] = []
 }
 
-/// Whether the entry is on the screen.
+/// Which instances of the entry are on the screen, by an id of their own.
 @MainActor @Observable private final class Shown {
-    var on = true
+    var ids = [1]
 }
 
 private struct RouteHost: View {
     let shown: Shown
     let rig: ModelRig
-    let awake: AwakeLog
     let strings: Strings
 
     var body: some View {
-        if shown.on {
-            ConversationRoute(
-                model: rig.model, strings: strings, openHistory: {}, openSettings: {}, openMyLanguage: {},
-                openGuestLanguage: {}, keepAwake: { awake.values.append($0) })
-        } else {
-            Color.clear
+        ZStack {
+            ForEach(shown.ids, id: \.self) { _ in
+                ConversationRoute(
+                    model: rig.model, strings: strings, openHistory: {}, openSettings: {}, openMyLanguage: {},
+                    openGuestLanguage: {}, beforeTask11: true)
+            }
         }
     }
 }
@@ -483,7 +422,7 @@ private struct RouteHost: View {
     let factory: TransportFactory
     let model: ConversationModel
 
-    init() throws {
+    init(keepAwake: @escaping @MainActor (Bool) -> Void = { _ in }) throws {
         let strings = try AppContainer.bundledStrings()
         let scheduler = ClockScheduler()
         let factory = TransportFactory()
@@ -499,6 +438,6 @@ private struct RouteHost: View {
             route: FakeRoute(), settings: MemorySettings(), history: MemoryHistoryStore(), strings: strings,
             clock: { Date() }
         )
-        model = ConversationModel(controller: controller, aroundHidden: { $0() })
+        model = ConversationModel(controller: controller, aroundHidden: { $0() }, keepAwake: keepAwake)
     }
 }

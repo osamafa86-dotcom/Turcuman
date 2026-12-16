@@ -2,6 +2,7 @@
 import Foundation
 import os
 import TercumanCore
+import UIKit
 
 /// Everything the screens share, built once by `TercumanApp` (through `AppLaunch`) and kept for the app's life.
 ///
@@ -34,7 +35,8 @@ import TercumanCore
         mic: any Mic, sink: any PCMSink, route: any AudioRoute,
         newTransport: @escaping @MainActor (_ installId: String) -> any Transport,
         scheduler: any Scheduler = ClockScheduler(), clock: @escaping @MainActor () -> Date = { Date() },
-        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) }
+        aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) },
+        keepAwake: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
     ) {
         let settings = SettingsStore(defaults: defaults)
         let player = PCMPlayer(sink: sink, scheduler: scheduler)
@@ -60,7 +62,7 @@ import TercumanCore
                 newSession: newSession, slot: slot, mic: mic, player: player, route: route, settings: settings,
                 history: history, strings: strings, clock: clock, onUndecoded: Log.undecoded
             ),
-            aroundHidden: aroundHidden
+            aroundHidden: aroundHidden, keepAwake: keepAwake
         )
     }
 

@@ -52,6 +52,10 @@ commit the new `Package.resolved` from the generated project.
 - `Assets.xcassets` has one template vector image per icon of `design/icons/`, under the same name. Each is the
   design file with `currentColor` written as black, for example
   `sed 's/currentColor/#000000/g' ../design/icons/mic.svg > App/Resources/Assets.xcassets/mic.imageset/mic.svg`.
+- The two wordmarks of `design/brand/` (`wordmark-ar.svg`, `wordmark-latin.svg`), drawn on Welcome in the colours
+  of the surrounding theme, are three template vector images each, of the design file's canvas: `<name>-letters`
+  (its `#0B1423` paths), `<name>-me` (`#E4472B`) and `<name>-guest` (`#0FA596`), each path's fill written as black.
+  `AppTests/OnboardingTests.swift` holds them equal to the design files.
 - `AppIcon.appiconset/AppIcon.png` is `design/brand/app-icon.svg` drawn at 1024 by 1024 pixels with the whole
   square filled in the icon's background colour `#0B1423` and no alpha channel: iOS rounds the corners itself.
 
