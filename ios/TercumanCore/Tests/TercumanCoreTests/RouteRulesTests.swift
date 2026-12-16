@@ -5,7 +5,7 @@ import TercumanCore
 private let nothing = RouteOutcome()
 private let began = RouteOutcome(interruption: .began)
 private let ended = RouteOutcome(interruption: .ended)
-/// A permanent cause while running: let go, then report one `began`.
+/// A permanent cause while running: report one `began`, then let go.
 private let lost = RouteOutcome(letGo: true, interruption: .began)
 private let letGo = RouteOutcome(letGo: true)
 

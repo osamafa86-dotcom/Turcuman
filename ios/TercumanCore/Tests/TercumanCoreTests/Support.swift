@@ -237,9 +237,17 @@ enum TestDecode {
         canPlay = canOpen
     }
 
+    /// Run once from inside the next `write`, after it is recorded: a sink breaking the contract by calling back into
+    /// the player.
+    var duringNextWrite: (@MainActor () -> Void)?
+
     func write(_ pcm: Data) {
         calls.append("write \(pcm.count)")
         writes.append(pcm)
+        if let callback = duringNextWrite {
+            duringNextWrite = nil
+            callback()
+        }
     }
 
     func framesPlayed() -> Int64 { played }

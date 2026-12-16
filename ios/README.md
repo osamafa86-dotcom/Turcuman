@@ -82,3 +82,30 @@ no port. The token must use only letters, digits, `-` and `_` (hex or base64url,
 The token is compiled into the app, so anyone who holds a build can read it. This is accepted for
 version 1, where every install shares one token. To change the token, change it on the engine, then
 rebuild the app with the new value.
+
+## Release builds
+
+TestFlight builds are made by the owner's release pipeline, not from this repository's workflow. On its own Mac
+runner, in `ios/` of a checkout of this repository, it:
+
+1. runs `bash ci/prepare-release.sh` with `TERCUMAN_ENGINE_HOST` (the engine's host name) and `TERCUMAN_APP_TOKEN`
+   (the app password) in the environment. The script writes `Secrets.xcconfig` from those two values, runs
+   `xcodegen generate` (it installs nothing: XcodeGen must be on `PATH`) and copies `Package.resolved` into the
+   generated project. It stops with a message when a value is missing or cannot go into an xcconfig file (the rules
+   of "The build values" above; a leading `https://` or `wss://` and a trailing `/` on the host are dropped). It
+   prints the host and never the token;
+2. archives the scheme `Tercuman` in the Release configuration for `generic/platform=iOS`, passing
+   `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (the Info.plist's `CFBundleShortVersionString` and
+   `CFBundleVersion`) on the command line;
+3. exports and uploads it, signed with the distribution certificate and the provisioning profile
+   `Tercuman AppStore CI`.
+
+`project.yml` signs the Release configuration of the app manually with that profile (`Apple Distribution`, team
+`Y4R9ZHWK9Y`); Debug and the simulator builds are not signed. `ci/prepare-release-tests.sh` tests the script with
+a stub `xcodegen` (the workflow's Linux job runs it). On a scratch branch the workflow also runs the script with
+placeholder values and archives the Release configuration with signing turned off, and writes what it found to
+`archive.txt` in the results.
+
+`App/PrivacyInfo.xcprivacy` is the app's privacy manifest: no tracking; `UserDefaults` read and written by the app
+itself (reason `CA92.1`); audio collected for the app's function (it is sent to the engine to be translated), not
+linked to the user and not used for tracking.

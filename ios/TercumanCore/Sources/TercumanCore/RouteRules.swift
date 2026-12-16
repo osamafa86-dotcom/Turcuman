@@ -28,8 +28,9 @@ public enum RouteInput: Equatable, Sendable {
     case mediaServicesReset
 }
 
-/// What the controller does about an input: first let go of the session if `letGo` (deactivate it, as `release()`
-/// does), then report `interruption` if there is one.
+/// What the controller does about an input: first report `interruption` if there is one, then let go of the session
+/// if `letGo` (deactivate it, as `release()` does). The report comes first so that the conversation stops the
+/// microphone and the player in answer to it before the session is deactivated under them.
 public struct RouteOutcome: Equatable, Sendable {
     public var letGo: Bool
     public var interruption: AudioInterruption?

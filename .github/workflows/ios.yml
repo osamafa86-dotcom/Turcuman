@@ -48,6 +48,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: swift --version
       - run: swift test --package-path ios/TercumanCore
+      # The release pipeline's prepare script (ios/ci/prepare-release.sh), against a stub xcodegen.
+      - run: bash ios/ci/prepare-release-tests.sh
 
   # Decides whether the app needs a Mac (ruling I23). The base is the head commit of the latest successful run of
   # this workflow on this branch: that run either tested the app on a Mac or was itself decided against an earlier
@@ -240,6 +242,84 @@ jobs:
             -destination "platform=iOS Simulator,name=$SIM_NAME,OS=$SIM_OS" \
             -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
+      # Scratch branches only (record): what the owner's release pipeline does, with placeholder values and with
+      # signing turned off, so that a Release archive that fails is seen here first. The prepare script writes
+      # Secrets.xcconfig and generates the project again; the archive command is the pipeline's own (xcodebuild
+      # resolves the packages itself, as there), with CODE_SIGNING_ALLOWED=NO and versions no real build uses.
+      # The outcome, the Release signing settings, the archived app's Info.plist keys and the end of the log go to
+      # archive.txt in the results.
+      - name: Archive the Release configuration (no signing)
+        if: env.RECORD == 'true'
+        continue-on-error: true
+        working-directory: ios
+        env:
+          TERCUMAN_ENGINE_HOST: engine.example.invalid
+          TERCUMAN_APP_TOKEN: placeholder-token-not-a-secret
+        run: |
+          report="$RUNNER_TEMP/out/archive.txt"
+          archive="$RUNNER_TEMP/Tercuman.xcarchive"
+          trap 'rm -f Secrets.xcconfig' EXIT
+          status=0
+          {
+            echo "== prepare"
+            PATH="$HOME/xcodegen/bin:$PATH" bash ci/prepare-release.sh 2>&1 || status=1
+            echo "== Release signing settings of the app target"
+            xcodebuild -showBuildSettings -project Tercuman.xcodeproj -target Tercuman -configuration Release \
+              -disableAutomaticPackageResolution -clonedSourcePackagesDirPath ~/spm 2>/dev/null \
+              | grep -E '^ *(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|ASSETCATALOG_COMPILER_APPICON_NAME) = ' \
+              || status=1
+          } > "$report"
+          if [ "$status" -eq 0 ]; then
+            if xcodebuild -project Tercuman.xcodeproj -scheme Tercuman -configuration Release \
+                -destination 'generic/platform=iOS' -archivePath "$archive" -derivedDataPath "$RUNNER_TEMP/archive-dd" \
+                archive -skipPackagePluginValidation -skipMacroValidation \
+                MARKETING_VERSION=9.8.7 CURRENT_PROJECT_VERSION=654 CODE_SIGNING_ALLOWED=NO \
+                > "$RUNNER_TEMP/archive.log" 2>&1; then
+              echo "== archive: succeeded" >> "$report"
+            else
+              echo "== archive: FAILED" >> "$report"
+              status=1
+            fi
+            { echo "== errors"; grep -E 'error:|BUILD FAILED|ARCHIVE FAILED' "$RUNNER_TEMP/archive.log" | sort -u | head -60; } \
+              >> "$report" || true
+          fi
+          app="$archive/Products/Applications/Tercuman.app"
+          if [ -d "$app" ]; then
+            python3 - "$app" >> "$report" <<'PY' || status=1
+          import os, plistlib, sys
+          app = sys.argv[1]
+          info = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
+          icons = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+          manifest = os.path.join(app, "PrivacyInfo.xcprivacy")
+          checks = [
+              ("CFBundleShortVersionString is MARKETING_VERSION", info.get("CFBundleShortVersionString") == "9.8.7"),
+              ("CFBundleVersion is CURRENT_PROJECT_VERSION", info.get("CFBundleVersion") == "654"),
+              ("CFBundleIdentifier", info.get("CFBundleIdentifier") == "org.emdatra.tercuman"),
+              ("CFBundleIconName (asset catalogue)", bool(info.get("CFBundleIconName") or icons.get("CFBundleIconName"))),
+              ("ITSAppUsesNonExemptEncryption is false", info.get("ITSAppUsesNonExemptEncryption") is False),
+              ("UIRequiredDeviceCapabilities", info.get("UIRequiredDeviceCapabilities") == ["arm64"]),
+              ("UIDeviceFamily is iPhone only", info.get("UIDeviceFamily") == [1]),
+              ("UILaunchScreen", "UILaunchScreen" in info),
+              ("portrait only", info.get("UISupportedInterfaceOrientations") == ["UIInterfaceOrientationPortrait"]),
+              ("NSMicrophoneUsageDescription", bool(info.get("NSMicrophoneUsageDescription"))),
+              ("CFBundleDisplayName", bool(info.get("CFBundleDisplayName"))),
+              ("EngineHost from the prepare script", info.get("EngineHost") == "engine.example.invalid"),
+              ("AppToken from the prepare script", info.get("AppToken") == os.environ["TERCUMAN_APP_TOKEN"]),
+              ("PrivacyInfo.xcprivacy in the app", os.path.isfile(manifest) and plistlib.load(open(manifest, "rb"))["NSPrivacyTracking"] is False),
+          ]
+          print("== the archived app")
+          for name, ok in checks:
+              print(("ok   " if ok else "FAIL ") + name)
+          print("MinimumOSVersion: %s, DTSDKName: %s, DTXcode: %s" % (info.get("MinimumOSVersion"), info.get("DTSDKName"), info.get("DTXcode")))
+          sys.exit(0 if all(ok for _, ok in checks) else 1)
+          PY
+          fi
+          if [ -f "$RUNNER_TEMP/archive.log" ]; then
+            { echo "== the last 60 lines of the archive log"; tail -n 60 "$RUNNER_TEMP/archive.log"; } >> "$report"
+          fi
+          echo "== outcome: $([ "$status" -eq 0 ] && echo passed || echo FAILED)" >> "$report"
+          cat "$report"
+          exit "$status"
       # Always on a scratch branch (record, to that branch's name followed by -out, e.g. shots/ios-out); elsewhere
       # only when something failed (app, to shots/ios-app-out). Both jobs run this same step.
       - name: Push results to ${{ env.OUT_BRANCH }}
@@ -307,7 +387,8 @@ jobs:
   record:
     if: ${{ startsWith(github.ref, 'refs/heads/shots/ios') }}
     runs-on: macos-26
-    timeout-minutes: 30
+    # 30 for the tests and 15 more for the Release archive check.
+    timeout-minutes: 45
     permissions:
       contents: write
     env:

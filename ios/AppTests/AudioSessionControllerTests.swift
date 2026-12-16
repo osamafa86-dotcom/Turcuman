@@ -80,6 +80,18 @@ struct AudioSessionControllerTests {
         #expect(session.calls == ["deactivate"])
     }
 
+    /// The model stops the microphone and the player inside its `began` callback; the session is deactivated only
+    /// after that callback has returned.
+    @Test(arguments: [PermanentCause.oldDevice, .newDevice, .mediaServicesReset])
+    func aPermanentCauseIsReportedBeforeTheSessionIsDeactivated(cause: PermanentCause) {
+        let session = session
+        controller.onInterruption = { event in session.calls.append("reported \(event)") }
+        #expect(controller.acquire())
+        session.calls = []
+        post(cause)
+        #expect(session.calls == ["reported began", "deactivate"])
+    }
+
     @Test func acquireAfterAPermanentCauseActivatesAgainAndReportsAgain() {
         #expect(controller.acquire())
         post(routeChange: .newDeviceAvailable)
