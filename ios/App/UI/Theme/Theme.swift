@@ -41,3 +41,27 @@ struct ThemeScope<Content: View>: View {
             .environment(\.colorScheme, mode == .ink ? .dark : .light)
     }
 }
+
+extension Mode {
+    /// The mode of a screen outside the conversation for the system's colour scheme: light is Porcelain, dark is Ink.
+    init(systemColorScheme: ColorScheme) {
+        self = systemColorScheme == .dark ? .ink : .porcelain
+    }
+}
+
+extension View {
+    /// The theme of a screen outside the conversation: a `ThemeScope` in the mode of the system appearance, which
+    /// follows the appearance as it changes. Apply it at the root of the screen, where `colorScheme` is still the
+    /// system's: inside another `ThemeScope` it would follow that scope's mode instead.
+    func systemThemeScope() -> some View {
+        modifier(SystemThemeScope())
+    }
+}
+
+private struct SystemThemeScope: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        ThemeScope(Mode(systemColorScheme: colorScheme)) { content }
+    }
+}
