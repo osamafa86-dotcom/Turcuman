@@ -16,7 +16,7 @@ import { END, finalTokens, frame, loadFixture, normalize, type Rec } from "./fix
 // ---------------------------------------------------------------------------------------------
 // Rig: a real server on an ephemeral port, sessions built from the fakes, real `ws` clients.
 
-/** R95: at least 24 characters; WRONG has the same length, so a refusal is not about length. */
+/** R95 (R98): at least 6 characters; WRONG has the same length, so a refusal is not about length. */
 const TOKEN = "app-token-for-tests-0123456789";
 const WRONG = "app-token-for-tests-9876543210";
 const INSTALL = "0b7c8a3e-5d2f-4c1a-9e6b-2f4d8c1a7e30";

@@ -1,6 +1,6 @@
 import { loadConfig } from "../src/config.js";
 
-/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+/** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 const SECRETS = {
@@ -156,18 +156,18 @@ test("M8: with STT_VENDOR=elevenlabs STT_KEEPALIVE_MS must be below 15000; with 
   expect(() => loadConfig({ ...SECRETS, STT_VENDOR: "soniox", STT_KEEPALIVE_MS: "0" })).toThrow(/^STT_KEEPALIVE_MS must be at least 1/);
 });
 
-test("R95: APP_TOKEN shorter than 24 characters fails at start, naming the rule and never the value", () => {
-  const short = "abcdefghijklmnopqrstuvw"; // 23
-  expect(short).toHaveLength(23);
+test("R95: APP_TOKEN shorter than 6 characters fails at start, naming the rule and never the value", () => {
+  const short = "abc12"; // 5
+  expect(short).toHaveLength(5);
   let message = "";
   try {
     loadConfig({ ...SECRETS, APP_TOKEN: short });
   } catch (e) {
     message = (e as Error).message;
   }
-  expect(message).toBe("APP_TOKEN must be at least 24 characters");
+  expect(message).toBe("APP_TOKEN must be at least 6 characters");
   expect(message).not.toContain(short);
-  const enough = `${short}x`; // 24
+  const enough = `${short}x`; // 6
   expect(loadConfig({ ...SECRETS, APP_TOKEN: enough }).appToken).toBe(enough);
   // A missing or blank token keeps the missing-variables error, which comes first.
   expect(() => loadConfig({ ...SECRETS, APP_TOKEN: "  " })).toThrow("missing required environment variables: APP_TOKEN");

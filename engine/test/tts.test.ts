@@ -5,7 +5,7 @@ import { ElevenLabsTts } from "../src/tts/elevenlabs.js";
 import { ScriptedTts, SilentTts } from "../src/tts/fake.js";
 import { TtsError, type TtsRequest } from "../src/tts/types.js";
 
-/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+/** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 const SECRETS = {

@@ -7,7 +7,7 @@ import { sonioxFactory } from "../src/stt/soniox.js";
 import { ScriptedStt, scriptedFactory } from "../src/stt/fake.js";
 import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
 
-/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+/** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 const KEY = "key-soniox-secret";

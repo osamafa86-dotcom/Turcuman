@@ -6,7 +6,7 @@ import { buildMessages, buildSystemPrompt } from "../src/translate/prompt.js";
 import { ClaudeTranslator, type TranslationStream, type TranslatorClient } from "../src/translate/claude.js";
 import { ScriptedTranslator } from "../src/translate/fake.js";
 
-/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+/** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 const SECRETS = {

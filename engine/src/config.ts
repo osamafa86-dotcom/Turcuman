@@ -87,8 +87,8 @@ const EFFORTS: readonly TranslationEffort[] = ["low", "medium", "high", "xhigh",
 const FALLBACKS: readonly TranslationFallbacks[] = ["default", "none"];
 /** ElevenLabs closes a speech-to-text link that receives nothing for about this long (ms). */
 const ELEVENLABS_IDLE_CLOSE_MS = 15_000;
-/** R95 (R60): the shortest APP_TOKEN the engine starts with. */
-const MIN_APP_TOKEN = 24;
+/** R95 (R60): the shortest APP_TOKEN the engine starts with. The owner set it to 6 (R98). */
+const MIN_APP_TOKEN = 6;
 
 /**
  * Reads the engine's settings from the environment. A blank variable counts as unset.
@@ -142,7 +142,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const missing = required.filter(name => get(name) === undefined);
   if (missing.length > 0) throw new Error(`missing required environment variables: ${missing.join(", ")}`);
   const secret = (name: string): string => get(name) ?? "";
-  // R95: the token is the only gate to vendor spending; a short one falls to guessing.
+  // R95: the token is the only gate to vendor spending. R98: the owner chose the floor of 6.
   if (secret("APP_TOKEN").length < MIN_APP_TOKEN) throw new Error(`APP_TOKEN must be at least ${MIN_APP_TOKEN} characters`);
 
   const cfg: Config = {
