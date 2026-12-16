@@ -1,6 +1,8 @@
 package org.emdatra.tercuman.audio
 
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -19,9 +21,14 @@ private class FakeSink : PcmSink {
     val calls = mutableListOf<String>()
     var played = 0L
 
+    /** Whether the next [open] works. */
+    var canOpen = true
+    override var canPlay = false
+
     override fun open(sampleRate: Int) {
         calls += "open $sampleRate"
         played = 0
+        canPlay = canOpen
     }
 
     override fun write(pcm: ByteArray) {
@@ -38,6 +45,7 @@ private class FakeSink : PcmSink {
     override fun release() {
         calls += "release"
         played = 0
+        canPlay = false
     }
 }
 
@@ -224,5 +232,64 @@ class PcmPlayerTest {
         player.handle(AudioEvent.Start("u2", 16_000))
         assertEquals(listOf("release", "open 16000"), sink.calls)
         assertEquals(listOf(Started("u1"), Ended("u1")), events)
+    }
+
+    @Test fun `a sink that cannot open keeps nothing and reports nothing, and the next Start opens it again`() = runTest {
+        sink.canOpen = false
+        val player = newPlayer()
+        player.utterance("u1", 4800, 4800)
+        assertEquals(listOf("open 24000"), sink.calls)
+        assertEquals(0, player.heldBytes)
+        assertFalse(player.watching)
+        playTo(5000)
+        assertEquals(emptyList(), events)
+
+        sink.canOpen = true
+        sink.calls.clear()
+        player.utterance("u2", 4800)
+        assertEquals(listOf("open 24000", "write 4800"), sink.calls)
+        assertTrue(player.watching)
+        playTo(1)
+        assertEquals(listOf<PlaybackEvent>(Started("u2")), events)
+        playTo(2400)
+        assertEquals(listOf(Started("u2"), Ended("u2")), events)
+    }
+
+    @Test fun `a sink that fails mid-utterance - nothing is held or reported any more, and the next Start plays again`() = runTest {
+        val player = newPlayer()
+        player.utterance("u1", 4800, end = false)
+        playTo(10)
+        assertEquals(listOf<PlaybackEvent>(Started("u1")), events)
+        assertEquals(4800, player.heldBytes)
+
+        sink.canPlay = false // a write failed for good
+        sink.calls.clear()
+        player.handle(AudioEvent.Chunk("u1", ByteArray(4800)))
+        player.handle(AudioEvent.End("u1"))
+        assertEquals(emptyList(), sink.calls)
+        assertEquals(0, player.heldBytes)
+        playTo(2400)
+        assertFalse(player.watching)
+        assertEquals(listOf<PlaybackEvent>(Started("u1")), events) // cut off: no Ended (the engine closes it)
+
+        player.utterance("u2", 4800)
+        assertEquals(listOf("open 24000", "write 4800"), sink.calls)
+        playTo(1)
+        playTo(2400)
+        assertEquals(listOf(Started("u1"), Started("u2"), Ended("u2")), events)
+    }
+
+    @Test fun `a failure seen while only watching drops everything queued and stops the watcher`() = runTest {
+        val player = newPlayer()
+        player.utterance("u1", 4800)
+        player.utterance("u2", 4800)
+        playTo(1)
+        assertEquals(9600, player.heldBytes)
+
+        sink.canPlay = false
+        playTo(3000)
+        assertEquals(0, player.heldBytes)
+        assertFalse(player.watching)
+        assertEquals(listOf<PlaybackEvent>(Started("u1")), events)
     }
 }

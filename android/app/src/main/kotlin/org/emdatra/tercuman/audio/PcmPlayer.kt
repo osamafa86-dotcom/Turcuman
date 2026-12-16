@@ -36,8 +36,18 @@ interface Player {
     fun stopAll()
 }
 
-/** Where PCM s16le mono goes. Its calls return at once; [write] never blocks on the device. */
+/**
+ * Where PCM s16le mono goes. Its calls return at once; [write] never blocks on the device.
+ *
+ * A sink that cannot play keeps nothing (ruling A44): when [open] cannot build the device's track, or the device
+ * refuses a write for good, [canPlay] is false from then on, [write] drops what it is given and nothing is held,
+ * until an [open] that works.
+ */
 interface PcmSink {
+    /** True from an [open] that worked until [release] or a failure for good. */
+    val canPlay: Boolean
+
+    /** Opens (again, if open) for [sampleRate]; see [canPlay] for whether it worked. */
     fun open(sampleRate: Int)
 
     fun write(pcm: ByteArray)
@@ -57,6 +67,10 @@ interface PcmSink {
  *
  * Call it from one thread (the main thread in the app); [scope] must run on that same thread: it watches the
  * sink's position while anything is queued, and [events] are emitted there.
+ *
+ * When the sink cannot play ([PcmSink.canPlay] false after opening, or later), the player drops everything it holds
+ * and reports nothing more for it; an id already started gets no `Ended` (the engine closes it by itself). The next
+ * `Start` opens the sink again.
  */
 class PcmPlayer(private val sink: PcmSink, private val scope: CoroutineScope) : Player {
     private val _events = MutableSharedFlow<PlaybackEvent>(extraBufferCapacity = Channel.UNLIMITED)
@@ -82,6 +96,12 @@ class PcmPlayer(private val sink: PcmSink, private val scope: CoroutineScope) : 
     private var openRate: Int? = null
     private var watch: Job? = null
 
+    /** Audio held for ids not yet ended: kept to write again after a flush. */
+    internal val heldBytes: Int get() = queue.sumOf { it.bytes }
+
+    /** Whether the position watcher is running. */
+    internal val watching: Boolean get() = watch?.isActive == true
+
     override fun handle(event: AudioEvent) {
         when (event) {
             is AudioEvent.Start -> start(event.id, event.sampleRate)
@@ -106,10 +126,14 @@ class PcmPlayer(private val sink: PcmSink, private val scope: CoroutineScope) : 
 
     private fun start(id: String, sampleRate: Int) {
         receiving?.let { finish(it) } // the protocol ends one id before the next starts
-        if (openRate != sampleRate) {
+        if (openRate != sampleRate || !sink.canPlay) {
             if (openRate != null) stopAll()
             sink.open(sampleRate)
             openRate = sampleRate
+            if (!sink.canPlay) {
+                openRate = null // nothing is queued, so this id's chunks and end are dropped
+                return
+            }
         }
         val segment = Segment(id, written)
         queue.addLast(segment)
@@ -118,6 +142,7 @@ class PcmPlayer(private val sink: PcmSink, private val scope: CoroutineScope) : 
     }
 
     private fun append(segment: Segment, pcm: ByteArray) {
+        if (!sink.canPlay) return abandon()
         sink.write(pcm)
         val before = segment.frames
         segment.chunks += pcm
@@ -161,9 +186,17 @@ class PcmPlayer(private val sink: PcmSink, private val scope: CoroutineScope) : 
     private suspend fun watchPosition() {
         while (queue.isNotEmpty()) {
             delay(POLL_MS)
-            report(sink.framesPlayed())
+            if (sink.canPlay) report(sink.framesPlayed()) else abandon()
         }
         watch = null
+    }
+
+    /** The sink failed for good: drop everything, report nothing more, stop watching. */
+    private fun abandon() {
+        queue.clear()
+        receiving = null
+        written = 0
+        openRate = null
     }
 
     /** Reports, in order, what [played] frames mean for each queued id. */
@@ -188,56 +221,66 @@ class PcmPlayer(private val sink: PcmSink, private val scope: CoroutineScope) : 
     }
 }
 
+/** The calls [AudioTrackSink] makes on a track: an [AudioTrack] on a phone, a fake in tests. */
+internal interface Track {
+    fun play()
+
+    /** Takes up to [size] bytes without blocking: the count taken (0 when the track is full), negative if dead. */
+    fun write(bytes: ByteArray, offset: Int, size: Int): Int
+
+    fun pause()
+
+    fun flush()
+
+    fun release()
+
+    /** Frames presented since the track was built or last flushed. */
+    fun position(): Long
+}
+
 /**
- * The phone's speaker: an [AudioTrack] in stream mode, PCM s16le mono, usage voice communication, so that the
- * platform echo canceller hears it as its reference. Writes go to a queue that a writer thread feeds into the
- * track without blocking; [flush] takes the same lock, so nothing written before it can reach the track after it.
+ * The phone's speaker. Writes go to a queue that a writer thread feeds into the track without blocking; [flush]
+ * takes the same lock, so nothing written before it can reach the track after it. When the track cannot be built,
+ * or refuses a write for good, the sink lets the track go and holds nothing until the next [open] (ruling A44).
  */
-class AudioTrackSink : PcmSink {
+class AudioTrackSink internal constructor(private val newTrack: (sampleRate: Int) -> Track?) : PcmSink {
+    constructor() : this(::voiceTrack)
+
     private val lock = ReentrantLock()
     private val hasData = lock.newCondition()
     private val pending = ArrayDeque<ByteArray>()
 
     /** Bytes of the head of [pending] already in the track. */
     private var headOffset = 0
-    private var track: AudioTrack? = null
-    private var writer: Thread? = null
+    private var track: Track? = null
 
     /** A byte left over from an odd-length write, prefixed to the next one: the track takes whole frames. */
     private var carry: Byte? = null
 
+    /** The writer thread of the latest track that was opened. */
+    @Volatile internal var writerThread: Thread? = null
+        private set
+
+    /** Audio accepted and not yet in the track, the carried byte included. */
+    internal val pendingBytes: Int
+        get() = lock.withLock { pending.sumOf { it.size } - headOffset + (if (carry != null) 1 else 0) }
+
+    override val canPlay: Boolean
+        get() = lock.withLock { track != null }
+
     override fun open(sampleRate: Int) {
         release()
-        val format = AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setSampleRate(sampleRate)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .build()
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-        val minBytes = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val created = try {
-            AudioTrack.Builder()
-                .setAudioAttributes(attributes)
-                .setAudioFormat(format)
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .setBufferSizeInBytes(maxOf(minBytes, sampleRate * 2 / 5)) // at least 200 ms
-                .build()
-        } catch (e: RuntimeException) {
-            null // unsupported here: the player stays silent and reports nothing
-        }
-        if (created == null || created.state != AudioTrack.STATE_INITIALIZED) {
-            created?.release()
+        writerThread = null
+        val created = newTrack(sampleRate) ?: return // the player stays silent and reports nothing
+        try {
+            created.play()
+        } catch (e: IllegalStateException) {
+            created.release()
             return
         }
-        created.play()
         val thread = Thread({ feed(created) }, "tercuman-speaker")
-        lock.withLock {
-            track = created
-            writer = thread
-        }
+        lock.withLock { track = created }
+        writerThread = thread
         thread.start()
     }
 
@@ -257,16 +300,12 @@ class AudioTrackSink : PcmSink {
         }
     }
 
-    override fun framesPlayed(): Long = lock.withLock {
-        track?.playbackHeadPosition?.toLong()?.and(0xFFFF_FFFFL) ?: 0L
-    }
+    override fun framesPlayed(): Long = lock.withLock { track?.position() ?: 0L }
 
     override fun flush() {
         lock.withLock {
             val t = track ?: return
-            pending.clear()
-            headOffset = 0
-            carry = null
+            drop()
             t.pause()
             t.flush()
             t.play()
@@ -274,33 +313,43 @@ class AudioTrackSink : PcmSink {
     }
 
     override fun release() {
-        val thread: Thread?
         lock.withLock {
             val t = track ?: return
-            track = null
-            pending.clear()
-            headOffset = 0
-            carry = null
-            thread = writer
-            writer = null
-            hasData.signalAll()
+            letGo()
             t.pause()
             t.flush()
             t.release()
         }
-        thread?.join(JOIN_MS)
+        writerThread?.join(JOIN_MS)
+    }
+
+    /** Under [lock]: forgets the track and everything held for it; its writer thread sees this and ends. */
+    private fun letGo() {
+        track = null
+        drop()
+        hasData.signalAll()
+    }
+
+    private fun drop() {
+        pending.clear()
+        headOffset = 0
+        carry = null
     }
 
     /** Writer thread: moves [pending] into [t] without ever blocking while holding the lock. */
-    private fun feed(t: AudioTrack) {
+    private fun feed(t: Track) {
         while (true) {
             val wrote: Int
             lock.withLock {
                 while (track === t && pending.isEmpty()) hasData.await()
                 if (track !== t) return
                 val head = pending.first()
-                wrote = t.write(head, headOffset, head.size - headOffset, AudioTrack.WRITE_NON_BLOCKING)
-                if (wrote < 0) return // the track is dead; the player hears nothing more
+                wrote = t.write(head, headOffset, head.size - headOffset)
+                if (wrote < 0) { // the track is dead (audioserver restarted, the route went away)
+                    letGo()
+                    t.release()
+                    return
+                }
                 headOffset += wrote
                 if (headOffset == head.size) {
                     pending.removeFirst()
@@ -314,5 +363,50 @@ class AudioTrackSink : PcmSink {
     private companion object {
         const val JOIN_MS = 200L
         const val FULL_WAIT_MS = 10L
+    }
+}
+
+/**
+ * An [AudioTrack] in stream mode, PCM s16le mono, usage voice communication, so that the platform echo canceller
+ * hears it as its reference; null if the phone cannot build one.
+ */
+private fun voiceTrack(sampleRate: Int): Track? {
+    val format = AudioFormat.Builder()
+        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+        .setSampleRate(sampleRate)
+        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+        .build()
+    val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+    val minBytes = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    val created = try {
+        AudioTrack.Builder()
+            .setAudioAttributes(attributes)
+            .setAudioFormat(format)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .setBufferSizeInBytes(maxOf(minBytes, sampleRate * 2 / 5)) // at least 200 ms
+            .build()
+    } catch (e: RuntimeException) {
+        return null
+    }
+    if (created.state != AudioTrack.STATE_INITIALIZED) {
+        created.release()
+        return null
+    }
+    return object : Track {
+        override fun play() = created.play()
+
+        override fun write(bytes: ByteArray, offset: Int, size: Int) =
+            created.write(bytes, offset, size, AudioTrack.WRITE_NON_BLOCKING)
+
+        override fun pause() = created.pause()
+
+        override fun flush() = created.flush()
+
+        override fun release() = created.release()
+
+        override fun position() = created.playbackHeadPosition.toLong() and 0xFFFF_FFFFL
     }
 }

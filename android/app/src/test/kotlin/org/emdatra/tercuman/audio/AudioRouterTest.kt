@@ -26,6 +26,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.util.ReflectionHelpers
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -50,7 +51,15 @@ class AudioRouterTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun device(type: Int): AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
+    /**
+     * A device of [type] that is an output ([sink]) or an input. The builder leaves the port's role unset, so it
+     * is set here (`AudioPort.ROLE_SINK` = 2, `ROLE_SOURCE` = 1, hidden constants).
+     */
+    private fun device(type: Int, sink: Boolean = true): AudioDeviceInfo {
+        val info = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
+        ReflectionHelpers.setField(ReflectionHelpers.getField<Any>(info, "mPort"), "mRole", if (sink) 2 else 1)
+        return info
+    }
 
     @Test fun `router - focus loss emits one Began`() = runTest {
         listen()
@@ -142,6 +151,17 @@ class AudioRouterTest {
         assertEquals(AudioManager.MODE_NORMAL, audioManager.mode)
         focus(AudioManager.AUDIOFOCUS_GAIN)
         assertEquals(listOf(Began), seen)
+    }
+
+    @Test fun `router - a headset input that connects emits nothing`() = runTest {
+        listen()
+        assertTrue(router.acquire())
+        val input = device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, sink = false)
+        assertFalse(input.isSink)
+        shadow.addInputDevice(input, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(emptyList(), seen)
+        assertEquals(AudioManager.MODE_IN_COMMUNICATION, audioManager.mode)
     }
 
     @Test fun `router - devices already connected at acquire emit nothing`() = runTest {

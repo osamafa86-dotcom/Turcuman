@@ -66,7 +66,10 @@ private val PREFERRED = listOf(
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
 )
 
-/** Kinds of device that [communicationTarget] prefers over the loudspeaker: connecting one is an interruption. */
+/**
+ * Kinds of device that [communicationTarget] prefers over the loudspeaker: connecting one as an output is an
+ * interruption. A headset's input (its SCO or LE-audio microphone, which may appear only in call mode) is not.
+ */
 private val HEADSETS = PREFERRED - AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
 
 /**
@@ -174,7 +177,7 @@ class AudioRouter(context: Context) : AudioRoute {
     private val devices = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
             for (device in added) {
-                if (known.add(key(device)) && device.type in HEADSETS) lose(Loss.Permanent)
+                if (known.add(key(device)) && device.isSink && device.type in HEADSETS) lose(Loss.Permanent)
             }
         }
 
