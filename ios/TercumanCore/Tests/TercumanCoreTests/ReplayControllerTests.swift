@@ -522,6 +522,75 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(left.reported.last?.waiting == nil)
     }
 
+    // MARK: - A replay lost to a dropped connection (ruling I39)
+
+    @Test func aReplaySentAndLostToADropIsSentAgainWithTheNextId() {
+        let rig = Rig()
+        rig.replayOnline(1)
+        let first = rig.last
+        #expect(rig.speaks == [.speak(id: "r1", text: rent[1].target, lang: .ar)])
+        first.emit(.failed(httpStatus: nil))
+        #expect(rig.ui.waiting == 1)
+        #expect(rig.ui.caption == .offline)
+        rig.scheduler.advance(by: .milliseconds(500))
+        #expect(rig.ui.waiting == 1)
+        rig.serve(ready)
+        #expect(rig.last !== first)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[1].target, lang: .ar)])
+        #expect(rig.ui.waiting == 1)
+        #expect(rig.ui.caption == nil)
+        // What still arrives for the abandoned id is ignored; the new one plays.
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        rig.player.report(.ended("r1"))
+        #expect(!rig.player.handled.contains(.start(id: "r1", sampleRate: 24000)))
+        #expect(rig.playbacks.isEmpty)
+        #expect(rig.ui.playing == nil)
+        rig.serve(audioStart("r2"))
+        rig.player.report(.started("r2"))
+        #expect(rig.ui.playing == 1)
+        #expect(rig.ui.waiting == nil)
+        #expect(rig.playbacks == [.playback(id: "r2", state: .started)])
+    }
+
+    @Test func aReplayLostToADropIsDroppedWhenTheConnectionThenEnds() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.last.emit(.failed(httpStatus: nil))
+        #expect(rig.ui.waiting == 0)
+        rig.scheduler.advance(by: .milliseconds(500))
+        rig.last.emit(.closed(code: 4401))
+        #expect(rig.ui.waiting == nil)
+        #expect(rig.ui.caption == .ended)
+        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .calm, rate: 1.0)])
+        rig.scheduler.advance(by: .seconds(120))
+        #expect(rig.transports.count == 2)
+    }
+
+    @Test func aReplayThatStartedPlayingIsNotSentAgainAfterADrop() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        rig.last.emit(.failed(httpStatus: nil)) // the player is silenced and reports `ended`
+        #expect(rig.ui.waiting == nil)
+        #expect(rig.ui.caption == nil)
+        rig.scheduler.advance(by: .milliseconds(500))
+        rig.serve(ready)
+        #expect(rig.speaks.isEmpty)
+    }
+
+    @Test func aNewerTapDuringTheOutageReplacesTheLostReplay() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.last.emit(.failed(httpStatus: nil))
+        rig.vm.replay(line: 1)
+        #expect(rig.ui.waiting == 1)
+        rig.scheduler.advance(by: .milliseconds(500))
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[1].target, lang: .ar)])
+    }
+
     @Test func aRouteRefusedAtOpenLeavesNoSessionAndNothingToRelease() {
         let rig = Rig()
         rig.route.acquireAnswer = false
@@ -549,6 +618,9 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
     @Test func noCaptionWhenNothingWaits() {
         let rig = Rig()
         rig.replayOnline(0)
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        rig.player.report(.ended("r1"))
         rig.last.emit(.failed(httpStatus: nil))
         #expect(rig.ui.caption == nil)
     }

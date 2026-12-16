@@ -69,6 +69,7 @@ public struct ReplayUi: Equatable, Sendable {
 ///   `playback`.
 /// - With nothing playing, the client is stopped (`bye`) 60 s after the last playback ended, after it came online
 ///   or after the last replay was sent; the next tap opens a new session.
+/// - When the connection drops, a replay sent and not yet playing waits again and is sent under a new id once online.
 /// - A connection that ends for good closes the session; a replay that was waiting is dropped and the screen shows
 ///   `status.ended` or `status.limit` until the next tap. While a replay waits and the connection is down, it shows
 ///   `status.offline`.
@@ -257,6 +258,7 @@ public struct ReplayUi: Equatable, Sendable {
             sendWaiting()
         } else if !online && wasOnline {
             cancelIdle()
+            requeueLost()
         }
     }
 
@@ -265,6 +267,16 @@ public struct ReplayUi: Equatable, Sendable {
         guard client === c else { return }
         ended = nil
         close()
+    }
+
+    /// The connection dropped: a replay that was sent and has not started playing waits again, to be sent under a
+    /// new id once online (ruling I39). Its old id is forgotten, so audio and `playback` events that still come for it
+    /// are ignored. A replay that had started is not sent again.
+    private func requeueLost() {
+        guard let id = current, let line = asked, waiting == nil else { return }
+        current = nil
+        lineOf[id] = nil
+        waiting = line
     }
 
     private func onEnded(_ c: SessionClient) {
