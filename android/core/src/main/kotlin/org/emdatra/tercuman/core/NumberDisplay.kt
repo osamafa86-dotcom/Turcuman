@@ -3,8 +3,8 @@ package org.emdatra.tercuman.core
 /** A line as it is drawn: [text] with grouped numbers wrapped, [flags] moved to match. */
 data class DisplayText(val text: String, val flags: List<Flag>)
 
-private const val LTR_ISOLATE = '⁦'
-private const val POP_ISOLATE = '⁩'
+private const val LTR_ISOLATE = '\u2066'
+private const val POP_ISOLATE = '\u2069'
 
 private const val GROUP = "(?:\\([0-9]+\\)|[0-9]+(?:[.,:/][0-9]+)*)"
 private val NUMBER = Regex("\\+?$GROUP(?:[ -]?$GROUP)*")

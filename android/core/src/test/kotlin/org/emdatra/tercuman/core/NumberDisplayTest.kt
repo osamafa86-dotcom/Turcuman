@@ -47,7 +47,7 @@ class NumberDisplayTest {
 
     @Test fun `removing the two isolate marks from display gives the original text`() {
         cases.forEach {
-            assertEquals(it.text, it.display.replace("⁦", "").replace("⁩", ""), "case: ${it.name}")
+            assertEquals(it.text, it.display.replace("\u2066", "").replace("\u2069", ""), "case: ${it.name}")
         }
     }
 
