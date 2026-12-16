@@ -289,8 +289,9 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 - **Seam** (`Seam`, node `6:308`): the whole band is the pause / resume control. States: Idle; Me and Guest follow
   `who` while the phase is hearing, translating or speaking; Paused; Off in push-to-talk mode and whenever the
   connection is not online. A tap on a running session pauses it; a tap on a paused session resumes it, whatever
-  paused it (the user, an audio interruption, or a microphone that could not start). When the connection has ended
-  (see Connection), a tap on the seam starts a new session.
+  paused it (the user, an audio interruption, or a microphone that could not start). While the connection is not
+  online and has not ended, a tap does nothing. When the connection has ended (see Connection), a tap on the seam
+  starts a new session.
 - **Owner half, controls row:** the language chip (`العربية`) at the leading edge; at the trailing edge three plain
   icon buttons, in reading order `history`, `layout-facing`, `settings`. The layout button switches to handheld mode,
   where its icon is `layout-handheld` and it switches back.

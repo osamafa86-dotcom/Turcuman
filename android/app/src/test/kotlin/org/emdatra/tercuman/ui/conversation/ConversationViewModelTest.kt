@@ -5,6 +5,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +31,7 @@ import org.emdatra.tercuman.core.SessionClient
 import org.emdatra.tercuman.core.Strings
 import org.emdatra.tercuman.core.Voice
 import org.emdatra.tercuman.core.Who
+import org.emdatra.tercuman.data.HistoryStore
 import org.emdatra.tercuman.data.MemoryHistoryStore
 import org.emdatra.tercuman.data.MemorySettingsStore
 import org.emdatra.tercuman.data.SavedExchange
@@ -52,7 +54,7 @@ private val CONTROL = Regex("^(mic|route|player|send (pause|resume|bye))")
 private class Rig(
     val test: TestScope,
     settings: Settings = Settings(),
-    val history: MemoryHistoryStore = MemoryHistoryStore(),
+    val history: HistoryStore = MemoryHistoryStore(),
 ) {
     val log = mutableListOf<String>()
     val transports = mutableListOf<FakeTransport>()
@@ -67,6 +69,9 @@ private class Rig(
     /** The view-model's scope runs at once, as `Dispatchers.Main.immediate` does on the main thread. */
     val scope = CoroutineScope(SupervisorJob(test.backgroundScope.coroutineContext.job) + UnconfinedTestDispatcher(test.testScheduler))
 
+    /** Outlives the view-model, as the container's scope does. */
+    val saveScope = CoroutineScope(SupervisorJob(test.backgroundScope.coroutineContext.job) + UnconfinedTestDispatcher(test.testScheduler))
+
     val vm = ConversationViewModel(
         sessions = { scope, hello, pair, initial ->
             SessionClient({ FakeTransport(log).also { transports += it } }, scope, hello, pair, initial, jitter = { 1.0 })
@@ -80,6 +85,7 @@ private class Rig(
         strings = STRINGS,
         now = { clock },
         scope = scope,
+        saveScope = saveScope,
         onUndecoded = { undecoded += it },
     )
 
@@ -136,6 +142,16 @@ private class Rig(
     }
 
     fun sent(t: FakeTransport = last) = t.texts.toList()
+}
+
+/** A history whose saves wait until [gate] is completed, as a database's might. */
+private class GatedHistoryStore(private val inner: MemoryHistoryStore = MemoryHistoryStore()) : HistoryStore by inner {
+    val gate = CompletableDeferred<Unit>()
+
+    override suspend fun save(id: Long?, startedAt: Long, pair: LanguagePair, exchanges: List<SavedExchange>): Long {
+        gate.await()
+        return inner.save(id, startedAt, pair, exchanges)
+    }
 }
 
 private fun hello(guest: Lang = Lang.tr, mode: ListenMode = ListenMode.auto, speak: Boolean = true, voice: Voice = Voice.calm, rate: Double = 1.0) =
@@ -300,6 +316,74 @@ class ConversationViewModelTest {
         assertEquals(3, rig.transports.size)
         rig.serve(READY)
         assertEquals(listOf("hello"), rig.last.types, "a session that is not held starts unpaused")
+    }
+
+    // --- a tap while the connection is away (A47) ---
+
+    @Test
+    fun `a tap while reconnecting changes nothing, and the session is listening when the connection returns`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.drop()
+        assertEquals(emptyList(), rig.act { rig.vm.toggleListening() })
+        assertEquals(SeamState.Off, rig.ui.seam)
+        rig.retry()
+        rig.serve(READY)
+        assertEquals(listOf("hello"), rig.last.types, "no pause on the new connection")
+        assertTrue(rig.mic.running)
+        assertEquals(SeamState.Idle, rig.ui.seam)
+    }
+
+    @Test
+    fun `a session paused before a drop is still paused after it, and a tap during the drop did not resume it`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.vm.toggleListening()
+        rig.drop()
+        assertEquals(emptyList(), rig.act { rig.vm.toggleListening() })
+        rig.retry()
+        rig.serve(READY)
+        assertEquals(listOf("hello", "pause"), rig.last.types)
+        assertFalse(rig.mic.running)
+        assertEquals(SeamState.Paused, rig.ui.seam)
+    }
+
+    // --- saves outlive the screen (A48) ---
+
+    @Test
+    fun `a save in progress when the view-model is cleared still completes`() = runTest {
+        val history = GatedHistoryStore()
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba")) // a save starts and waits
+        rig.vm.onHidden() // a second one queues behind it
+        rig.vm.shutDown()
+        runCurrent()
+        assertEquals(emptyList(), history.list("").first(), "nothing written yet")
+        history.gate.complete(Unit)
+        runCurrent()
+        val saved = history.list("").first().single()
+        assertEquals(listOf(SavedExchange(Who.me, "مرحبا", "Merhaba")), history.exchanges(saved.id))
+    }
+
+    @Test
+    fun `a conversation replaced while its save waits is saved under its own id, and the new one gets another`() = runTest {
+        val history = GatedHistoryStore()
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba")) // waits, holding the order
+        rig.vm.setGuestLanguage(Lang.en) // saves the old one again, behind the first
+        runCurrent()
+        rig.serve(READY, final("u1", "شكرا"), translated("u1", "Thanks", lang = "en"))
+        history.gate.complete(Unit)
+        runCurrent()
+        val all = history.list("").first()
+        assertEquals(2, all.size)
+        val old = all.single { it.guest == Lang.tr }
+        val new = all.single { it.guest == Lang.en }
+        assertTrue(old.id != new.id)
+        assertEquals(listOf(SavedExchange(Who.me, "مرحبا", "Merhaba")), history.exchanges(old.id))
+        assertEquals(listOf(SavedExchange(Who.me, "شكرا", "Thanks")), history.exchanges(new.id))
     }
 
     // --- seam, ended, toggleListening ---

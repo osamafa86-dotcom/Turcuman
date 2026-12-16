@@ -94,6 +94,8 @@ class ConversationViewModel(
     private val strings: Strings,
     private val now: () -> Long,
     private val scope: CoroutineScope,
+    /** Where saves run: it outlives the view-model, so a save that has been asked for is never cancelled. */
+    private val saveScope: CoroutineScope,
     /** Called with the count of undecodable server messages each time it grows (a debug log in the app). */
     private val onUndecoded: (Int) -> Unit = {},
 ) : ViewModel() {
@@ -183,8 +185,9 @@ class ConversationViewModel(
     // --- controls ---
 
     /**
-     * The seam, the handheld listen button and the ended caption. Ended: a new session. Auto mode: pause when
-     * running; when paused for any reason, resume. Push-to-talk: nothing (the seam is Off).
+     * The seam, the handheld listen button and the ended caption. Ended: a new session. Not online (connecting
+     * or reconnecting): nothing, so a pause set before a drop survives it and none is set during it (A47). Auto
+     * mode: pause when running; when paused for any reason, resume. Push-to-talk: nothing (the seam is Off).
      */
     fun toggleListening() {
         val current = conversation ?: return
@@ -194,6 +197,8 @@ class ConversationViewModel(
             slot.take(current.client)
             current.client.start()
             reconcile()
+        } else if (current.client.state.value.connection != Connection.online) {
+            return
         } else if (s.mode == ListenMode.auto) {
             if (running) userPaused = true else clearHolds()
             reconcile()
@@ -501,7 +506,11 @@ class ConversationViewModel(
 
     // --- saving ---
 
-    /** Saves [c] when saving is on and it has a translated utterance; the first save gives the id later ones use. */
+    /**
+     * Saves [c] when saving is on and it has a translated utterance; the first save gives the id later ones use.
+     * The save runs in [saveScope], not the view-model's scope, so neither clearing the view-model nor replacing
+     * the conversation cancels it (A48); [saving] still runs saves one at a time, in the order they were asked.
+     */
     private fun save(c: Conversation) {
         if (settings?.saveHistory != true) return
         val exchanges = c.client.state.value.utterances
@@ -509,7 +518,7 @@ class ConversationViewModel(
             .map { SavedExchange(it.who, it.source, it.target) }
         if (exchanges.isEmpty()) return
         val startedAt = c.startedAt ?: now()
-        scope.launch {
+        saveScope.launch {
             saving.withLock { c.savedId = history.save(c.savedId, startedAt, c.pair, exchanges) }
         }
     }

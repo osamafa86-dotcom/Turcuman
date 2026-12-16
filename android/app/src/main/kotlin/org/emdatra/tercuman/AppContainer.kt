@@ -112,6 +112,7 @@ class AppContainer(context: Context) {
         strings = strings,
         now = System::currentTimeMillis,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        saveScope = sessionScope,
         onUndecoded = if (BuildConfig.DEBUG) { n -> Log.d(WIRE_TAG, "undecodable messages: $n") } else { _ -> },
     )
 

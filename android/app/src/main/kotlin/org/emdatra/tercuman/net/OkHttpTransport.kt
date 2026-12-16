@@ -16,10 +16,14 @@ import org.emdatra.tercuman.core.Transport
 
 /**
  * The client for engine connections. `SessionClient` has no timer of its own, so a connection that never opens
- * or goes silent must end here: [CONNECT_TIMEOUT_S] for the upgrade, a ping every [PING_INTERVAL_S] (a missing
- * pong fails the socket). No read timeout: the socket may be quiet for as long as nobody speaks.
+ * or goes silent must end here. [openTimeoutMillis] bounds everything before the socket opens (DNS, TCP, TLS and
+ * the upgrade response) as OkHttp's call timeout; OkHttp stops that timer once the upgrade succeeds, so it never
+ * touches an open socket. [CONNECT_TIMEOUT_S] bounds the TCP connect alone. Once open, a ping every
+ * [PING_INTERVAL_S] (a missing pong fails the socket). No read timeout: the socket may be quiet for as long as
+ * nobody speaks.
  */
-fun engineHttpClient(): OkHttpClient = OkHttpClient.Builder()
+fun engineHttpClient(openTimeoutMillis: Long = OPEN_TIMEOUT_MS): OkHttpClient = OkHttpClient.Builder()
+    .callTimeout(openTimeoutMillis, TimeUnit.MILLISECONDS)
     .connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
     .readTimeout(0, TimeUnit.SECONDS)
     .pingInterval(PING_INTERVAL_S, TimeUnit.SECONDS)
@@ -27,6 +31,7 @@ fun engineHttpClient(): OkHttpClient = OkHttpClient.Builder()
 
 private const val CONNECT_TIMEOUT_S = 10L
 private const val PING_INTERVAL_S = 20L
+private const val OPEN_TIMEOUT_MS = 15_000L
 
 /** The engine's address (`wss://host/v1/session`, `ws://…`) as OkHttp reads it, or null if blank or unparsable. */
 fun engineUrl(url: String): HttpUrl? {
@@ -58,6 +63,9 @@ class OkHttpTransport(
 ) : Transport {
     private var socket: WebSocket? = null
 
+    /** Set when OkHttp opens the socket: until then [close] has no handshake to send and cancels the call. */
+    private val opened = AtomicBoolean(false)
+
     /** Set by the first close or failure: only one of them is reported. */
     private val finished = AtomicBoolean(false)
 
@@ -74,6 +82,7 @@ class OkHttpTransport(
             .build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                opened.set(true)
                 callbacks.execute { listener.onOpen() }
             }
 
@@ -106,8 +115,13 @@ class OkHttpTransport(
 
     override fun sendBinary(bytes: ByteArray): Boolean = socket?.send(bytes.toByteString()) ?: false
 
+    /**
+     * An open socket gets a normal close handshake. One that has not opened yet is cancelled: a close frame
+     * would only be queued behind the stalled upgrade, leaving the call and its socket running.
+     */
     override fun close() {
-        socket?.close(NORMAL_CLOSURE, null)
+        val s = socket ?: return
+        if (opened.get()) s.close(NORMAL_CLOSURE, null) else s.cancel()
     }
 
     private fun finish(report: () -> Unit) {
