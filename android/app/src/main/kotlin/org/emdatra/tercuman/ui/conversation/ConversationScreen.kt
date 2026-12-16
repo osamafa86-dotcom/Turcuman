@@ -7,9 +7,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import org.emdatra.tercuman.core.ListenMode
+import org.emdatra.tercuman.ui.components.TalkButton
+import org.emdatra.tercuman.ui.theme.LocalPalette
+import org.emdatra.tercuman.ui.theme.Type
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,31 +54,106 @@ import org.emdatra.tercuman.ui.components.Seam
 import org.emdatra.tercuman.ui.components.SeamState
 import org.emdatra.tercuman.ui.theme.Tokens
 
-/** What the conversation screen's controls do. The screen only reports; the view-model decides (A45, A47). */
+/**
+ * What the conversation screen's controls do. The screen only reports; the view-model decides (A45, A47). Which
+ * language sheet is open is the screen's own state; the fix sheet is [ConversationUi.fix].
+ */
 interface ConversationActions {
-    /** The seam, and the caption while the connection has ended. */
+    /** The seam, the handheld listen button, and the caption while the connection has ended. */
     fun toggleListening()
     fun openHistory()
     fun openSettings()
     fun toggleLayout()
-    fun openMyLanguage()
-    fun openGuestLanguage()
     fun replayForGuest()
     fun openFix(id: String, flag: Int)
     fun talk(who: Who, down: Boolean)
+
+    /** An alternative, or the word the owner typed, for the open fix sheet. */
+    fun chooseFix(replacement: String)
+
+    /** "The word is correct". */
+    fun keepWord()
+
+    /** The fix sheet closes without a choice (scrim, system back). */
+    fun dismissFix()
+    fun setGuestLanguage(lang: Lang)
+
+    /** Speaks [text] in [lang] again (a handheld exchange). */
+    fun replay(text: String, lang: Lang)
 }
 
 /**
- * The conversation screen in facing mode (spec §5): the guest's half above, turned 180°, the owner's below,
- * and the seam across the line between them. The app draws under the system bars: both surfaces reach the
- * screen's edges, the content keeps to the safe-drawing area, and the line between the halves is the vertical
- * centre of that area, so the halves share its height equally (A18). The seam band (112 dp) lies across that
- * line, under the controls rows, as in Figma A1: a tap that misses the controls reaches it.
- *
- * Copy comes from [LocalStrings]. The talk buttons, the sheets and handheld mode are drawn by Task 11.
+ * The conversation screen (spec §5): facing mode ([FacingLayout]) or, when [ConversationUi.handheld], handheld
+ * mode ([HandheldLayout]). It keeps which language sheet is open, across configuration changes, and which talk
+ * button is down: one at a time; [ConversationActions.talk] gets each accepted press and its release exactly once.
+ * Copy comes from [LocalStrings].
  */
 @Composable
 fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
+    var languages by rememberSaveable { mutableStateOf<LanguageSheet?>(null) }
+    var held by remember { mutableStateOf<Who?>(null) }
+    val hold: (Who, Boolean) -> Unit = { who, down ->
+        if (down) {
+            if (held == null) {
+                held = who
+                actions.talk(who, true)
+            }
+        } else if (held == who) {
+            held = null
+            actions.talk(who, false)
+        }
+    }
+    val open: (LanguageSheet) -> Unit = { which ->
+        if (ui.fix != null) actions.dismissFix()
+        languages = which
+    }
+    val close = { languages = null }
+    val choose: (Lang) -> Unit = { lang ->
+        languages = null
+        if (lang != ui.pair.guest) actions.setGuestLanguage(lang)
+    }
+    // The owner's sheets: the fix sheet when the view-model has one open, else the owner's language sheet.
+    val ownerSheet: @Composable () -> Unit = {
+        val fix = ui.fix
+        if (fix != null) {
+            FixWordSheet(fix, ui.owner.firstOrNull { it.id == fix.id }, actions::chooseFix, actions::keepWord, actions::dismissFix)
+        } else if (languages == LanguageSheet.mine) {
+            MyLanguageSheet(ui.pair, choose, close)
+        }
+    }
+    val guestSheet: @Composable () -> Unit = {
+        if (ui.fix == null && languages == LanguageSheet.guest) GuestLanguageSheet(ui.pair, choose, close)
+    }
+    if (ui.handheld) {
+        HandheldLayout(ui, actions, held, hold, open) {
+            ownerSheet()
+            // In handheld mode the guest's sheet opens on the one Ink screen, still in the guest's language and
+            // direction.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { guestSheet() }
+        }
+    } else {
+        FacingLayout(ui, actions, held, hold, open, ownerSheet, guestSheet)
+    }
+}
+
+/**
+ * Facing mode: the guest's half above, turned 180°, the owner's below, and the seam across the line between
+ * them. The app draws under the system bars: both surfaces reach the screen's edges, the content keeps to the
+ * safe-drawing area, and the line between the halves is the vertical centre of that area, so the halves share its
+ * height equally (A18). The seam band (112 dp) lies across that line, under the controls rows, as in Figma A1: a
+ * tap that misses the controls reaches it. In push-to-talk mode each half shows its talk button at the reader's
+ * edge. Each half draws its sheet inside itself, turned with it.
+ */
+@Composable
+private fun FacingLayout(
+    ui: ConversationUi,
+    actions: ConversationActions,
+    held: Who?,
+    hold: (Who, Boolean) -> Unit,
+    open: (LanguageSheet) -> Unit,
+    ownerSheet: @Composable () -> Unit,
+    guestSheet: @Composable () -> Unit,
+) {
     val strings = LocalStrings.current
     val insets = WindowInsets.safeDrawing
     val density = LocalDensity.current
@@ -75,6 +164,13 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
     val guestLook = ui.guestCaption?.let { captionLook(it, ui.speaker) }
     val ownerLook = ui.ownerCaption?.let { captionLook(it, ui.speaker) }
     val captionTap: (() -> Unit)? = if (ui.ended != null) actions::toggleListening else null
+    val ptt = ui.mode == ListenMode.ptt
+    @Composable
+    fun talk(who: Who, lang: Lang) {
+        val label = strings.get(if (held == who) "ptt.release" else "ptt.hold", lang)
+        // Centred in the half, as in Figma 09.
+        TalkControl(who, held == who, label, { hold(who, it) }, description = label, captionIsDescription = true, Modifier.fillMaxWidth())
+    }
     Box(
         Modifier.fillMaxSize().drawBehind {
             val centre = top + (size.height - top - bottom) / 2f
@@ -101,7 +197,7 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
                     lines = ui.guest,
                     caption = ui.guestCaption,
                     controls = {
-                        LanguageChip(guestName, actions::openGuestLanguage)
+                        LanguageChip(guestName, { open(LanguageSheet.guest) })
                         Spacer(Modifier.weight(1f))
                         IconButton(
                             "speaker", tonal = false,
@@ -116,6 +212,8 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
                     captionRole = guestLook?.role,
                     captionIcon = guestLook?.icon,
                     onCaptionTap = captionTap,
+                    footer = if (ptt) { { talk(Who.guest, guest) } } else null,
+                    sheet = guestSheet,
                 )
                 val mineName = strings.languageName(mine, mine)
                 Half(
@@ -123,7 +221,7 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
                     lines = ui.owner,
                     caption = ui.ownerCaption,
                     controls = {
-                        LanguageChip(mineName, actions::openMyLanguage)
+                        LanguageChip(mineName, { open(LanguageSheet.mine) })
                         Spacer(Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space[1])) {
                             IconButton("history", false, strings.get("history.title", Lang.ar), actions::openHistory)
@@ -137,6 +235,8 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
                     captionRole = ownerLook?.role,
                     captionIcon = ownerLook?.icon,
                     onCaptionTap = captionTap,
+                    footer = if (ptt) { { talk(Who.me, mine) } } else null,
+                    sheet = ownerSheet,
                 )
             }
         }
@@ -144,10 +244,42 @@ fun ConversationScreen(ui: ConversationUi, actions: ConversationActions) {
 }
 
 /**
- * The seam's description for a screen reader: pause while it listens, resume while paused or while a tap starts
+ * A talk button of [role] (Figma `Button/Talk`, 9:103) with [label] under it in Label/M (Figma 09 Push to talk,
+ * 13:634): `text/secondary` at rest, the role's text colour while [held]; 8 dp between them. [description] is what
+ * a screen reader says for the button; when it is the label itself ([captionIsDescription]) the label is not read a
+ * second time.
+ */
+@Composable
+internal fun TalkControl(
+    role: Who,
+    held: Boolean,
+    label: String,
+    onHold: (Boolean) -> Unit,
+    description: String,
+    captionIsDescription: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalPalette.current
+    val color = when {
+        !held -> p.textSecondary
+        role == Who.me -> p.meText
+        else -> p.guestText
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.space[2])) {
+        TalkButton(role, held, onHold, description)
+        BasicText(
+            label,
+            if (captionIsDescription) Modifier.clearAndSetSemantics {} else Modifier,
+            style = Type.labelM.copy(color = color, textAlign = TextAlign.Center),
+        )
+    }
+}
+
+/**
+ * The description of the seam and the handheld listen button: pause while it listens, resume while paused or while a tap starts
  * a new session; none while it is Off and a tap does nothing (push-to-talk, reconnecting).
  */
-private fun seamDescription(ui: ConversationUi, strings: Strings): String? = when {
+internal fun seamDescription(ui: ConversationUi, strings: Strings): String? = when {
     ui.ended != null || ui.seam == SeamState.Paused -> strings.get("a11y.resume", Lang.ar)
     ui.seam == SeamState.Off -> null
     else -> strings.get("a11y.pause", Lang.ar)
@@ -213,12 +345,14 @@ fun ConversationRoute(viewModel: ConversationViewModel, onOpenHistory: () -> Uni
             override fun openSettings() = settings()
             override fun toggleLayout() = viewModel.setHandheld(!currentUi.handheld)
 
-            // The language sheets are Task 11.
-            override fun openMyLanguage() = Unit
-            override fun openGuestLanguage() = Unit
             override fun replayForGuest() = viewModel.replayForGuest()
             override fun openFix(id: String, flag: Int) = viewModel.openFix(id, flag)
             override fun talk(who: Who, down: Boolean) = viewModel.talk(who, down)
+            override fun chooseFix(replacement: String) = viewModel.chooseFix(replacement)
+            override fun keepWord() = viewModel.keepWord()
+            override fun dismissFix() = viewModel.dismissFix()
+            override fun setGuestLanguage(lang: Lang) = viewModel.setGuestLanguage(lang)
+            override fun replay(text: String, lang: Lang) = viewModel.replay(text, lang)
         }
     }
     ConversationScreen(ui, actions)

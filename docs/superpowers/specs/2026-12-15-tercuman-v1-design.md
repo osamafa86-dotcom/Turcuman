@@ -280,7 +280,8 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
   (Figma component set `Utterance`, node `6:142`). Lines are bottom-aligned towards the reader.
 - A flagged range is saffron and underlined on both halves. Tapping it on the owner half opens the fix sheet.
 - A number written in groups (a phone number, a date with hyphens, an amount with a space) is drawn as one
-  left-to-right unit on both halves and in saved conversations: the client wraps it in U+2066 … U+2069 for
+  left-to-right unit that is never broken across lines, on both halves and in saved conversations: the client
+  wraps it in U+2066 … U+2069 for
   drawing only and moves the flag ranges with it. Stored text, copied text and `speak` keep the original.
   The rule and its cases are `design/number-display.json`; both clients test against that file.
 
@@ -489,6 +490,8 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 | `a11y.speaker.me` | أنا | | |
 | `a11y.speaker.guest` | الضيف | | |
 | `a11y.fix` | تصحيح كلمة غير مؤكَّدة | | |
+| `languages.guest.title` | | Konuştuğunuz dil | The language you speak† |
+| `languages.more` | لغات أخرى تُضاف قريباً. | Yakında başka diller de eklenecek. | More languages are coming soon.† |
 
 ## 8. Figma node index
 

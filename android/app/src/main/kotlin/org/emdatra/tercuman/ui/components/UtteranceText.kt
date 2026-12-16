@@ -141,7 +141,7 @@ internal fun annotatedLine(text: String, flags: List<Flag>, flagColor: Color): A
  * The flag whose glyphs hold [position]. The offset under the finger comes from `getOffsetForPosition`; it is
  * the caret nearest to the finger, so the glyph on either side of it is checked against [position].
  */
-private fun flagAt(layout: TextLayoutResult, flags: List<Flag>, position: Offset): Flag? {
+internal fun flagAt(layout: TextLayoutResult, flags: List<Flag>, position: Offset): Flag? {
     val caret = layout.getOffsetForPosition(position)
     val glyph = listOf(caret, caret - 1).firstOrNull { it in 0 until layout.layoutInput.text.length && layout.getBoundingBox(it).contains(position) }
         ?: return null

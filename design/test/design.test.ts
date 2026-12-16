@@ -47,6 +47,8 @@ test("client copy added for the apps", () => {
     "a11y.speaker.me": { ar: "أنا" },
     "a11y.speaker.guest": { ar: "الضيف" },
     "a11y.fix": { ar: "تصحيح كلمة غير مؤكَّدة" },
+    "languages.guest.title": { tr: "Konuştuğunuz dil", en: "The language you speak" },
+    "languages.more": { ar: "لغات أخرى تُضاف قريباً.", tr: "Yakında başka diller de eklenecek.", en: "More languages are coming soon." },
   };
   expect(Object.keys(all)).toHaveLength(72);
   for (const [k, v] of Object.entries(added)) expect(all[k], k).toEqual(v);

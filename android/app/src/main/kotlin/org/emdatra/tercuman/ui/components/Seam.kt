@@ -37,9 +37,10 @@ enum class SeamState { Idle, Me, Guest, Paused, Off }
 private const val QUIET_MARKER_ALPHA = 0.35f
 private const val PAUSED_BAR_ALPHA = 0.4f
 
-// Bar heights of the speaking states, left group then right group, each left to right (Figma, dp).
-private val LEFT_BARS = listOf(5, 8, 7, 11, 20, 6, 16, 12, 24, 15, 13, 9, 22, 18, 6, 9)
-private val RIGHT_BARS = listOf(16, 6, 20, 11, 7, 8, 5, 9, 6, 18, 22, 9, 13, 15, 24, 12)
+// Bar heights of the speaking states, left group then right group, each left to right (Figma, dp). The handheld
+// [Waveform] draws the same bars.
+internal val LEFT_BARS = listOf(5, 8, 7, 11, 20, 6, 16, 12, 24, 15, 13, 9, 22, 18, 6, 9)
+internal val RIGHT_BARS = listOf(16, 6, 20, 11, 7, 8, 5, 9, 6, 18, 22, 9, 13, 15, 24, 12)
 
 /**
  * The 112 dp band between the two halves, and the main control: a tap anywhere on it calls [onTap] in every
@@ -103,7 +104,7 @@ fun Seam(state: SeamState, onTap: () -> Unit, modifier: Modifier = Modifier, con
 }
 
 /** One 3 dp bar of [height], rounded, centred vertically on [cy], its leading edge at [x]. */
-private fun DrawScope.drawBar(color: Color, x: Float, cy: Float, height: Float, alpha: Float = 1f) {
+internal fun DrawScope.drawBar(color: Color, x: Float, cy: Float, height: Float, alpha: Float = 1f) {
     val w = 3.dp.toPx()
     drawRoundRect(color, Offset(x, cy - height / 2), Size(w, height), CornerRadius(w / 2), alpha = alpha)
 }
@@ -144,11 +145,11 @@ private fun DrawScope.drawSplitButton(state: SeamState, center: Offset) {
  * microphone. Off (not in Figma) shows both markers faded. Colours follow the surrounding palette.
  */
 @Composable
-fun ListenButton(state: SeamState, onTap: () -> Unit, contentDescription: String? = null) {
+fun ListenButton(state: SeamState, onTap: () -> Unit, contentDescription: String? = null, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     val paused = state == SeamState.Paused
     Box(
-        Modifier
+        modifier
             .size(72.dp)
             .clip(CircleShape)
             .background(if (paused) p.surfaceRaised else p.surfaceInverse)

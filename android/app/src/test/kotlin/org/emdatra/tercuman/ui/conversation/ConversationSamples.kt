@@ -124,9 +124,37 @@ internal class RecordingActions : ConversationActions {
     override fun openHistory() { calls += "openHistory" }
     override fun openSettings() { calls += "openSettings" }
     override fun toggleLayout() { calls += "toggleLayout" }
-    override fun openMyLanguage() { calls += "openMyLanguage" }
-    override fun openGuestLanguage() { calls += "openGuestLanguage" }
     override fun replayForGuest() { calls += "replayForGuest" }
     override fun openFix(id: String, flag: Int) { calls += "openFix $id $flag" }
     override fun talk(who: Who, down: Boolean) { calls += "talk $who $down" }
+    override fun chooseFix(replacement: String) { calls += "chooseFix $replacement" }
+    override fun keepWord() { calls += "keepWord" }
+    override fun dismissFix() { calls += "dismissFix" }
+    override fun setGuestLanguage(lang: Lang) { calls += "setGuestLanguage $lang" }
+
+    /** The texts and languages of every replay, exactly as passed. */
+    val replays = mutableListOf<Pair<String, Lang>>()
+    override fun replay(text: String, lang: Lang) {
+        calls += "replay $lang"
+        replays += text to lang
+    }
 }
+
+/**
+ * Figma A2 / iOS 06: the fix sheet of "القصر" (fixture `fix-a-word` up to its `options`) over two earlier lines of
+ * the rent dialogue. Without [options] the alternatives have not arrived yet.
+ */
+internal fun fixUi(options: Boolean = true): ConversationUi {
+    val state = replayed("fix-a-word") { "\"options\"" in it }
+    val u1 = state.utterances.single()
+    val flag = u1.sourceFlags.single()
+    val shown = state.copy(utterances = listOf(B1.copy(id = "1/u1"), B2.copy(id = "1/u2")) + state.utterances)
+    return uiOf(shown, SeamState.Idle, canReplayForGuest = true).copy(
+        fix = FixUi(u1.id, flag.n, u1.source.substring(flag.start, flag.end), if (options) u1.options[flag.n].orEmpty() else emptyList()),
+    )
+}
+
+/** Figma iOS 10: the rent dialogue in handheld mode while the guest's last sentence is read to the owner. */
+internal fun handheldUi(): ConversationUi =
+    uiOf(replayed("rent-dialogue").copy(phase = Phase.speaking, who = Who.guest), SeamState.Guest, canReplayForGuest = true)
+        .copy(handheld = true)

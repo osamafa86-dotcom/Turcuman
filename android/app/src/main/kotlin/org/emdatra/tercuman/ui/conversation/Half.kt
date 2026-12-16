@@ -53,7 +53,7 @@ import org.emdatra.tercuman.ui.theme.Tokens
 private val CONTROLS_HEIGHT = 40.dp
 
 /** Width of a line's marker column and the gap after it: a status row starts where the text starts. */
-private val TEXT_INSET = 12.dp + Tokens.space[3]
+internal val TEXT_INSET = 12.dp + Tokens.space[3]
 
 /**
  * One half of the conversation, drawn for its reader: the owner's (Ink, right-to-left) as it stands, the guest's
@@ -70,7 +70,9 @@ private val TEXT_INSET = 12.dp + Tokens.space[3]
  * [title] names the half as a pane for a screen reader. Every line is read as its speaker and then its text.
  * With [onFlagTap] (the owner half) a tap on a flagged word calls it with the line's id and the flag's `n`, and
  * each flag is also offered to a screen reader as an action. [captionRole] colours the caption by speaker,
- * [captionIcon] goes before it, and [onCaptionTap] makes it a button.
+ * [captionIcon] goes before it, and [onCaptionTap] makes it a button. [footer] (the push-to-talk button) stands
+ * under the transcript, 12 dp from it, at the reader's edge. [sheet] is drawn over everything below the controls
+ * row, in this half's theme and direction and turned with it.
  */
 @Composable
 fun Half(
@@ -84,6 +86,8 @@ fun Half(
     captionRole: Who? = null,
     captionIcon: String? = null,
     onCaptionTap: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
+    sheet: @Composable () -> Unit = {},
 ) {
     val guest = side == Side.guest
     TercumanTheme(if (guest) Mode.Porcelain else Mode.Ink) {
@@ -93,7 +97,7 @@ fun Half(
                     .then(if (guest) Modifier.graphicsLayer { rotationZ = 180f } else Modifier)
                     .semantics { if (title != null) paneTitle = title }
                     .fillMaxSize()
-                    .padding(top = Tokens.space[6], bottom = Tokens.space[4]),
+                    .padding(top = Tokens.space[6]),
             ) {
                 Row(
                     // At least 40 dp: a larger font scale makes the language chip taller.
@@ -101,11 +105,22 @@ fun Half(
                     verticalAlignment = Alignment.CenterVertically,
                     content = controls,
                 )
-                Spacer(Modifier.height(Tokens.space[4]))
-                Transcript(
-                    side, lines, caption, onFlagTap, captionRole, captionIcon, onCaptionTap,
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = Tokens.space[6]),
-                )
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Column(Modifier.fillMaxSize().padding(top = Tokens.space[4], bottom = Tokens.space[4])) {
+                        Transcript(
+                            side, lines, caption, onFlagTap, captionRole, captionIcon, onCaptionTap,
+                            Modifier.weight(1f).fillMaxWidth().padding(horizontal = Tokens.space[6]),
+                        )
+                        if (footer != null) {
+                            Spacer(Modifier.height(Tokens.space[3]))
+                            footer()
+                        }
+                    }
+                    // A sheet covers the transcript (and the footer) from 12 dp under the controls row to the half's
+                    // outer edge, and rises from that edge, as in Figma A2 (15:171) and iOS 07 / 08; the controls
+                    // row stays in view.
+                    Box(Modifier.fillMaxSize().padding(top = Tokens.space[3])) { sheet() }
+                }
             }
         }
     }

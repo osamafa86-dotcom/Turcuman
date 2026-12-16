@@ -1,6 +1,7 @@
 package org.emdatra.tercuman.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,22 +13,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import org.emdatra.tercuman.core.Flag
 import org.emdatra.tercuman.core.Who
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.TercumanIcon
@@ -47,7 +55,9 @@ private val REPLAY_TARGET = 48.dp
  * under it in Body/M `text/secondary`, both aligned to the leading edge of the layout. With [onReplay] a 20 dp
  * speaker at the trailing edge replays the translation ([replayDescription] is what a screen reader says);
  * Numbers written in groups are drawn left to right and kept on one line ([drawnText]). [replayEnabled] false shows it dimmed and
- * inert (paused, offline, text too long).
+ * inert (paused, offline, text too long). [flags] and [otherFlags] index into [text] and [otherLanguage]; each
+ * flagged range is underlined in `flag/text`, and with [onFlagTap] a tap on a flagged word of the headline gets its
+ * `n`. An empty [otherLanguage] (not translated yet) draws no second line.
  */
 @Composable
 fun ExchangeBlock(
@@ -59,6 +69,9 @@ fun ExchangeBlock(
     modifier: Modifier = Modifier,
     replayEnabled: Boolean = true,
     replayDescription: String? = null,
+    flags: List<Flag> = emptyList(),
+    otherFlags: List<Flag> = emptyList(),
+    onFlagTap: ((flag: Int) -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val headline = if (live) Type.displayLive else Type.bodyL
@@ -71,8 +84,31 @@ fun ExchangeBlock(
             Marker(role, markerColor(role, p))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
-            BasicText(remember(text) { drawnText(text).text }, style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content))
-            BasicText(remember(otherLanguage) { drawnText(otherLanguage).text }, style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content))
+            // Drawn from the display text: numbers written in groups are wrapped, the flags move with them.
+            val shown = remember(text, flags) { drawnText(text, flags) }
+            val shownText = remember(shown, p.flagText) { annotatedLine(shown.text, shown.flags, p.flagText) }
+            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+            val currentFlags by rememberUpdatedState(shown.flags)
+            val currentOnFlagTap by rememberUpdatedState(onFlagTap)
+            val tap = if (onFlagTap == null) Modifier else Modifier.pointerInput(Unit) {
+                detectTapGestures { position ->
+                    val l = layout ?: return@detectTapGestures
+                    flagAt(l, currentFlags, position)?.let { currentOnFlagTap?.invoke(it.n) }
+                }
+            }
+            BasicText(
+                shownText,
+                tap,
+                style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content),
+                onTextLayout = { layout = it },
+            )
+            if (otherLanguage.isNotEmpty()) {
+                val other = remember(otherLanguage, otherFlags) { drawnText(otherLanguage, otherFlags) }
+                BasicText(
+                    remember(other, p.flagText) { annotatedLine(other.text, other.flags, p.flagText) },
+                    style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content),
+                )
+            }
         }
         if (onReplay != null) {
             Box(Modifier.height(lineHeight), contentAlignment = Alignment.Center) {

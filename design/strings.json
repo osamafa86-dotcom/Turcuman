@@ -135,11 +135,13 @@
     "ar": "ضيفي يتكلّم"
   },
   "languages.guest.title": {
-    "tr": "Konuştuğunuz dil"
+    "tr": "Konuştuğunuz dil",
+    "en": "The language you speak"
   },
   "languages.more": {
     "ar": "لغات أخرى تُضاف قريباً.",
-    "tr": "Yakında başka diller de eklenecek."
+    "tr": "Yakında başka diller de eklenecek.",
+    "en": "More languages are coming soon."
   },
   "languages.name.ar": {
     "ar": "العربية"

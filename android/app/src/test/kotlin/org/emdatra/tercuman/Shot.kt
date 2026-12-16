@@ -1,6 +1,7 @@
 package org.emdatra.tercuman
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import com.github.takahirom.roborazzi.captureRoboImage
 
 /**
@@ -15,6 +16,18 @@ import com.github.takahirom.roborazzi.captureRoboImage
  * in `src/test/resources/robolectric.properties`; a test overrides it with `@Config(qualifiers = …)`.
  */
 fun shot(name: String, content: @Composable () -> Unit) {
+    captureRoboImage(goldenPath(name)) { content() }
+}
+
+/**
+ * The same for what a compose test rule shows now, after the test has driven it (a tapped chip, a finger held
+ * down): [node] is usually `rule.onRoot()`. Same golden names and folders as [shot].
+ */
+fun shot(name: String, node: SemanticsNodeInteraction) {
+    node.captureRoboImage(goldenPath(name))
+}
+
+private fun goldenPath(name: String): String {
     require(Regex("[a-z0-9_-]+(/[a-z0-9_-]+)*").matches(name)) { "golden name must be [a-z0-9_-], folders split by /: $name" }
-    captureRoboImage("$name.png") { content() }
+    return "$name.png"
 }

@@ -104,19 +104,22 @@ class ConversationScreenTest {
         assertNear(seamY - 24.dp, chip.bottom, "guest chip bottom")
         assertNear(seamY - 64.dp, chip.top, "guest chip top")
 
+        // The chip opens the guest's language sheet, in the guest half (above the seam); the screen keeps it.
         tapAt((chip.left + chip.right) / 2, (chip.top + chip.bottom) / 2)
-        assertEquals(listOf("openGuestLanguage"), actions.calls)
+        val title = rule.onNodeWithText(s.get("languages.guest.title", Lang.tr)).getBoundsInRoot()
+        assertTrue(title.bottom < seamY, "guest sheet in the guest half: $title")
+        assertEquals(emptyList(), actions.calls)
 
         // The same place mirrored, where the chip would be if the half were not turned, is not the chip: the tap
         // falls through to the seam band.
         tapAt(screen.right - (chip.left + chip.right) / 2, (chip.top + chip.bottom) / 2)
-        assertEquals(listOf("openGuestLanguage", "toggleListening"), actions.calls)
+        assertEquals(listOf("toggleListening"), actions.calls)
 
         // The guest's speaker, at the guest's trailing edge: the screen's left.
         val speaker = rule.onNodeWithContentDescription(s.get("a11y.replay", Lang.tr)).getBoundsInRoot()
         assertTrue(speaker.right < screen.right / 2, "guest speaker is on the left: $speaker")
         tapAt((speaker.left + speaker.right) / 2, (speaker.top + speaker.bottom) / 2)
-        assertEquals(listOf("openGuestLanguage", "toggleListening", "replayForGuest"), actions.calls)
+        assertEquals(listOf("toggleListening", "replayForGuest"), actions.calls)
     }
 
     @Test fun `tapping the seam toggles listening, history, layout and settings on the owner half call their actions`() {
@@ -129,12 +132,8 @@ class ConversationScreenTest {
         rule.onNodeWithContentDescription(s.get("history.title", Lang.ar)).performClick()
         rule.onNodeWithContentDescription(s.get("a11y.layout.toHandheld", Lang.ar)).performClick()
         rule.onNodeWithContentDescription(s.get("settings.title", Lang.ar)).performClick()
-        rule.onNodeWithText(s.languageName(Lang.ar, Lang.ar)).performClick()
         rule.waitForIdle()
-        assertEquals(
-            listOf("toggleListening", "openHistory", "toggleLayout", "openSettings", "openMyLanguage"),
-            actions.calls,
-        )
+        assertEquals(listOf("toggleListening", "openHistory", "toggleLayout", "openSettings"), actions.calls)
 
         // The owner's controls row lies just below the seam: language at the leading edge (right), history,
         // layout, settings towards the left in that order.
@@ -144,6 +143,13 @@ class ConversationScreenTest {
         val chip = rule.onNodeWithText(s.languageName(Lang.ar, Lang.ar)).getBoundsInRoot()
         assertNear(seamY + 24.dp, history.top, "owner controls top")
         assertTrue(chip.left > history.right && history.left > layout.right && layout.left > settings.right)
+
+        // The chip opens the owner's language sheet, in the owner half (below the seam).
+        rule.onNodeWithText(s.languageName(Lang.ar, Lang.ar)).performClick()
+        rule.waitForIdle()
+        val title = rule.onNodeWithText(s.get("languages.mine.title", Lang.ar)).getBoundsInRoot()
+        assertTrue(title.top > seamY, "owner sheet in the owner half: $title")
+        assertEquals(listOf("toggleListening", "openHistory", "toggleLayout", "openSettings"), actions.calls)
     }
 
     @Test fun `the seam's description says pause while listening and resume while paused`() {

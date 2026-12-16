@@ -37,7 +37,7 @@ class StringsTest {
         val s = Strings.load()
         assertFailsWith<IllegalArgumentException> { s.get("no.such.key", Lang.ar) }
         assertFailsWith<IllegalArgumentException> { s.get("languages.mine.title", Lang.tr) }
-        assertFailsWith<IllegalArgumentException> { s.get("languages.guest.title", Lang.en) }
+        assertFailsWith<IllegalArgumentException> { s.get("languages.guest.title", Lang.ar) }
     }
 
     @Test fun `language names - all nine pairs`() {
