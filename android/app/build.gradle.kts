@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     // createComposeRule() (UtteranceTextTest) and the activity it hosts content in.
     testImplementation(platform(libs.androidx.compose.bom))
@@ -88,6 +89,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // TestLifecycleOwner (ConversationRoute: ON_START / ON_STOP).
+    testImplementation(libs.androidx.lifecycle.runtime.testing)
     testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.okhttp.mockwebserver3)
     testImplementation(libs.robolectric)
