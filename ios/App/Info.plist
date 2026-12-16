@@ -32,6 +32,10 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>أحتاج إلى الميكروفون لأسمع الحديث وأترجمه. يُحفظ نصّ المحادثة على هاتفك، ويمكنك حذفه متى شئت.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>ReadexPro.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

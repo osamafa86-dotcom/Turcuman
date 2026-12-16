@@ -40,6 +40,23 @@ The `ios` workflow in `.github/workflows/ios.yml` runs the same steps on GitHub'
 a package version, change `project.yml`, resolve without `-onlyUsePackageVersionsFromResolvedFile`, and
 commit the new `Package.resolved` from the generated project.
 
+## The theme's resources
+
+`App/UI/Theme/` holds the colours, spacing, radii and type of `design/tokens.json` (the tests in
+`AppTests/ThemeParityTests.swift` hold them equal to the file) and the icon view. Its resources are in
+`App/Resources/`:
+
+- `ReadexPro.ttf` is the variable font from Google Fonts (`ofl/readexpro/ReadexPro[HEXP,wght].ttf` in
+  github.com/google/fonts; sha256 `268bba7e1e8f3b14d798b3fb0e40ebaa3fc39308c9ac0020e2faf6df181cc30e`), with its
+  licence `OFL.txt`. `Info.plist` lists it under `UIAppFonts`.
+- `Assets.xcassets` has one template vector image per icon of `design/icons/`, under the same name. Each is the
+  design file with `currentColor` written as black, for example
+  `sed 's/currentColor/#000000/g' ../design/icons/mic.svg > App/Resources/Assets.xcassets/mic.imageset/mic.svg`.
+- `AppIcon.appiconset/AppIcon.png` is `design/brand/app-icon.svg` drawn at 1024 by 1024 pixels with the whole
+  square filled in the icon's background colour `#0B1423` and no alpha channel: iOS rounds the corners itself.
+
+Snapshot tests draw through `AppTests/Snapshot.swift` and keep their images in `AppTests/__Snapshots__/`.
+
 ## The build values
 
 The app reads three values from its `Info.plist`: `EngineHost` (the engine's host name, with no scheme or
