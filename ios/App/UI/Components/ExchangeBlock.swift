@@ -13,7 +13,8 @@ import TercumanCore
 ///
 /// With `onReplay` a 20 pt speaker at the trailing edge, in a 44 pt touch target, replays the translation;
 /// `replayLabel` is what a screen reader says, and `replayEnabled` false dims it and makes it inert (paused,
-/// offline, text too long). For a screen reader the two lines are one element: `accessibilityDescription` when
+/// offline, text too long); `replayActive` draws it in the speaker's colour (`me/text`, `guest/text`) while its replay
+/// is asked for or playing. For a screen reader the two lines are one element: `accessibilityDescription` when
 /// given, else the two texts as written (never the drawn strings); with `onFlagTap` and `flagActionLabel` each flag
 /// of the headline is also a custom action. Fading older blocks is the caller's business.
 struct ExchangeBlock: View {
@@ -25,6 +26,7 @@ struct ExchangeBlock: View {
     private let live: Bool
     private let replayLabel: String
     private let replayEnabled: Bool
+    private let replayActive: Bool
     private let onReplay: (() -> Void)?
     private let onFlagTap: ((Int) -> Void)?
     private let flagActionLabel: ((String) -> String)?
@@ -42,6 +44,7 @@ struct ExchangeBlock: View {
         live: Bool,
         replayLabel: String,
         replayEnabled: Bool = true,
+        replayActive: Bool = false,
         onReplay: (() -> Void)?,
         onFlagTap: ((Int) -> Void)? = nil,
         flagActionLabel: ((String) -> String)? = nil,
@@ -55,6 +58,7 @@ struct ExchangeBlock: View {
         self.live = live
         self.replayLabel = replayLabel
         self.replayEnabled = replayEnabled
+        self.replayActive = replayActive
         self.onReplay = onReplay
         self.onFlagTap = onFlagTap
         self.flagActionLabel = flagActionLabel
@@ -121,7 +125,7 @@ struct ExchangeBlock: View {
     private func replayButton(_ onReplay: @escaping () -> Void) -> some View {
         Button(action: { onReplay() }, label: {
             Icon("speaker", size: 20)
-                .foregroundStyle(palette.textSecondary)
+                .foregroundStyle(replayActive ? (role == .me ? palette.meText : palette.guestText) : palette.textSecondary)
                 .opacity(replayEnabled ? 1 : disabledOpacity)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())

@@ -84,7 +84,7 @@ struct AppContainerTests {
 
     @Test func theBundledStringsAreRead() throws {
         let strings = try AppContainer.bundledStrings()
-        #expect(strings.keys.count == 74)
+        #expect(strings.keys.count == 75)
         #expect(strings.lookup("app.name", .ar) != nil)
     }
 

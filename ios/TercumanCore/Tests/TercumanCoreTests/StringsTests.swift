@@ -14,7 +14,7 @@ import Testing
     }
 
     @Test func loadingTheDesignFileGivesItsKeys() {
-        #expect(strings.keys.count == 74)
+        #expect(strings.keys.count == 75)
         #expect(strings.keys == Set(design.keys))
     }
 

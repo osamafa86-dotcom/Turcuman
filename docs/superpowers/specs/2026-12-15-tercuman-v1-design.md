@@ -363,10 +363,11 @@ and each utterance's `who`, source and target. Title = the first source line. Se
 ignoring case (Turkish rules, and the difference between dotted and dotless i), Arabic diacritics, tatweel and the
 alef forms `أ إ آ ٱ`.
 Replay uses `speak` with the stored translation text and language. A row of the list is deleted by swiping it to its
-trailing edge (the same action is offered to the screen reader). On a saved conversation, `saved.copy` puts the whole
+trailing edge (the same action is offered to the screen reader). Deleting a saved conversation that is still on the
+conversation screen clears that screen. On a saved conversation, `saved.copy` puts the whole
 text on the clipboard (for each exchange: the source line, the translation line, an empty line) and `saved.continue`
 opens the conversation screen with the saved pair and the saved lines above the new ones (ids `h/1`, `h/2`, …);
-what follows is saved into the same conversation.
+what follows is saved into the same conversation. The share button offers the same text to the system's share sheet.
 
 A conversation is what is on the conversation screen. The screen starts empty when the app starts. It is
 cleared, and a new conversation begins, when the guest language changes (a new guest must not read the
@@ -375,7 +376,8 @@ last guest's conversation), when a saved conversation is continued, and when the
 
 There is one session per install. The saved-conversation screen opens its own session for replay at the first
 replay, in push-to-talk mode, after the conversation's session has been ended with `bye`; it sends `bye` when
-the screen closes, and the conversation screen starts a new session when it is shown again.
+the screen closes, and the conversation screen starts a new session when it is shown again. It closes that session
+with `bye` 60 seconds after its last playback ended and opens it again at the next replay.
 
 ## 6. Design tokens
 
@@ -489,6 +491,7 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 | `a11y.layout.toFacing` | التبديل إلى وضع المواجهة | | |
 | `a11y.replay` | إعادة نطق الترجمة | Çeviriyi yeniden dinle† | Play the translation again† |
 | `a11y.delete` | حذف المحادثة | | |
+| `a11y.share` | مشاركة النص | | |
 | `a11y.back` | رجوع | | |
 | `a11y.close` | إغلاق | | |
 | `a11y.speaker.me` | أنا | | |

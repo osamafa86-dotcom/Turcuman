@@ -16,7 +16,7 @@ struct BundleTests {
 
     @Test func designFilesAreBundled() throws {
         let strings = try bundledJSON("strings")
-        #expect(strings.count == 74)
+        #expect(strings.count == 75)
         let tokens = try bundledJSON("tokens")
         #expect(Set(tokens.keys) == ["color", "space", "radius", "type"])
     }
