@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.emdatra.tercuman.ui.theme.LocalPalette
@@ -49,8 +50,8 @@ private fun forwardChevron() = if (LocalLayoutDirection.current == LayoutDirecti
 @Composable
 fun SessionRow(title: String, meta: String, time: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    RowFrame(modifier.clickable(role = Role.Button, onClick = onClick), gap = 12) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    RowFrame(modifier.clickable(role = Role.Button, onClick = onClick), gap = Tokens.space[3]) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
             BasicText(title, style = Type.bodyMStrong.copy(color = p.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(meta, style = Type.caption.copy(color = p.textSecondary))
         }
@@ -79,7 +80,7 @@ fun SettingRow(
     } else {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     }
-    RowFrame(modifier.then(action), gap = 8, minHeight = 60) {
+    RowFrame(modifier.then(action), gap = Tokens.space[2], minHeight = 60.dp) {
         BasicText(label, Modifier.weight(1f), style = Type.bodyM.copy(color = if (danger) p.meText else p.textPrimary))
         if (value != null) {
             BasicText(value, style = Type.bodyM.copy(color = p.textSecondary), maxLines = 1)
@@ -101,8 +102,8 @@ fun LanguageRow(name: String, onClick: () -> Unit, modifier: Modifier = Modifier
         modifier
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected },
-        gap = 8,
-        minHeight = 60,
+        gap = Tokens.space[2],
+        minHeight = 60.dp,
     ) {
         BasicText(name, style = Type.bodyMStrong.copy(color = p.textPrimary), maxLines = 1)
         if (native != null) BasicText(native, style = Type.bodyM.copy(color = p.textSecondary), maxLines = 1)
@@ -112,18 +113,18 @@ fun LanguageRow(name: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun RowFrame(modifier: Modifier, gap: Int, minHeight: Int = 0, content: @Composable RowScope.() -> Unit) {
+private fun RowFrame(modifier: Modifier, gap: Dp, minHeight: Dp = 0.dp, content: @Composable RowScope.() -> Unit) {
     val line = LocalPalette.current.borderSubtle
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight.dp)
+            .heightIn(min = minHeight)
             .drawBehind {
                 val stroke = 1.dp.toPx()
                 drawLine(line, Offset(0f, size.height - stroke / 2), Offset(size.width, size.height - stroke / 2), stroke)
             }
             .padding(vertical = Tokens.space[4]),
-        horizontalArrangement = Arrangement.spacedBy(gap.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

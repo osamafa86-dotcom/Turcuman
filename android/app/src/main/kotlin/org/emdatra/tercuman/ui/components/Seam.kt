@@ -62,13 +62,16 @@ fun Seam(state: SeamState, onTap: () -> Unit, modifier: Modifier = Modifier, con
         Canvas(Modifier.fillMaxSize()) {
             val cy = size.height / 2
             val u = 1.dp.toPx()
+            // The bars start and end 20 dp from the band's edges and stand 8 dp apart (Figma).
+            val inset = Tokens.space[5].toPx()
+            val step = Tokens.space[2].toPx()
             when (state) {
                 SeamState.Off -> {
                     // One dotted line across the band, no button.
-                    var x = 20 * u
-                    while (x + 3 * u <= size.width - 20 * u) {
+                    var x = inset
+                    while (x + 3 * u <= size.width - inset) {
                         drawBar(bars.textTertiary, x, cy, 3 * u)
-                        x += 8 * u
+                        x += step
                     }
                 }
                 else -> {
@@ -80,11 +83,11 @@ fun Seam(state: SeamState, onTap: () -> Unit, modifier: Modifier = Modifier, con
                     val speaking = state == SeamState.Me || state == SeamState.Guest
                     val alpha = if (state == SeamState.Paused) PAUSED_BAR_ALPHA else 1f
                     LEFT_BARS.forEachIndexed { i, h ->
-                        drawBar(color, (20 + 8 * i) * u, cy, (if (speaking) h else 3) * u, alpha)
+                        drawBar(color, inset + step * i, cy, (if (speaking) h else 3) * u, alpha)
                     }
-                    val rightStart = size.width - (20 + 3 + 8 * (RIGHT_BARS.size - 1)) * u
+                    val rightStart = size.width - inset - 3 * u - step * (RIGHT_BARS.size - 1)
                     RIGHT_BARS.forEachIndexed { i, h ->
-                        drawBar(color, rightStart + 8 * i * u, cy, (if (speaking) h else 3) * u, alpha)
+                        drawBar(color, rightStart + step * i, cy, (if (speaking) h else 3) * u, alpha)
                     }
                     if (state != SeamState.Paused) drawSplitButton(state, Offset(size.width / 2, cy))
                 }

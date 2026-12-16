@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -106,7 +105,8 @@ fun IconButton(
 /**
  * Push-to-talk for [role]: an 84 dp disc with the microphone, outlined in the role's colour at rest; filled,
  * inside a 112 dp halo of the role's soft colour, while [held]. [onHold] gets `true` when a finger goes down
- * and `false` when it lifts or the gesture is cancelled (also when the button leaves the screen mid-press).
+ * and `false` once, when that finger lifts — wherever it has moved — or the gesture is cancelled, or the button
+ * leaves the screen mid-press.
  */
 @Composable
 fun TalkButton(role: Who, held: Boolean, onHold: (Boolean) -> Unit, contentDescription: String? = null) {
@@ -120,11 +120,18 @@ fun TalkButton(role: Who, held: Boolean, onHold: (Boolean) -> Unit, contentDescr
             .size(112.dp)
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown()
+                    val down = awaitFirstDown()
                     currentOnHold(true)
                     try {
-                        waitForUpOrCancellation()
+                        // The hold lasts until this finger lifts, wherever it drifts meanwhile: releasing ends the
+                        // sentence. A system cancel also arrives as the pointer going up.
+                        do {
+                            val event = awaitPointerEvent()
+                            val finger = event.changes.firstOrNull { it.id == down.id }
+                            finger?.consume()
+                        } while (finger?.pressed == true)
                     } finally {
+                        // Exactly once per press: on lift, on cancel, and when the button leaves mid-press.
                         currentOnHold(false)
                     }
                 }

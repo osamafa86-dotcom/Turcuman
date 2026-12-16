@@ -44,6 +44,7 @@ import org.emdatra.tercuman.core.Line
 import org.emdatra.tercuman.core.Who
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.Palette
+import org.emdatra.tercuman.ui.theme.Tokens
 import org.emdatra.tercuman.ui.theme.Type
 
 // Figma `Utterance` (6:142) and `Marker` (5:137).
@@ -74,7 +75,7 @@ fun UtteranceText(line: Line, onFlagTap: ((flag: Int) -> Unit)?, modifier: Modif
     // The marker sits in the middle of the first line, which grows with the font scale.
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(Tokens.space[3])) {
             Box(Modifier.width(12.dp).height(lineHeight), contentAlignment = Alignment.Center) {
                 Marker(line.role, markerColor(line.role, p), alpha = if (line.level == Level.old) OLD_MARKER_ALPHA else 1f)
             }

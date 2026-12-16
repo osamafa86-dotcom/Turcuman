@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -23,14 +24,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.emdatra.tercuman.core.Who
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.TercumanIcon
+import org.emdatra.tercuman.ui.theme.Tokens
 import org.emdatra.tercuman.ui.theme.Type
 
 // Figma `Exchange` (11:146).
+
+private val REPLAY_ICON = 20.dp
+
+/** The smallest comfortable touch target (Android accessibility guidance). */
+private val REPLAY_TARGET = 48.dp
 
 /**
  * One sentence in both languages, for handheld mode and saved conversations: the marker of [role] at the
@@ -56,11 +64,11 @@ fun ExchangeBlock(
     // Each line takes its direction from its own text (a Turkish line keeps its "?" at the end), and both line up
     // with the leading edge of the layout, as in Figma.
     val align = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.space[3])) {
         Box(Modifier.width(12.dp).height(lineHeight), contentAlignment = Alignment.Center) {
             Marker(role, markerColor(role, p))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.space[0])) {
             BasicText(text, style = headline.copy(color = p.textPrimary, textAlign = align, textDirection = TextDirection.Content))
             BasicText(otherLanguage, style = Type.bodyM.copy(color = p.textSecondary, textAlign = align, textDirection = TextDirection.Content))
         }
@@ -68,12 +76,20 @@ fun ExchangeBlock(
             Box(Modifier.height(lineHeight), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
-                        .size(20.dp)
+                        // The 20 dp icon of Figma keeps its 20 dp slot in the layout; the touch target around it is
+                        // 48 dp, centred on the icon, reaching past the slot without moving anything.
+                        .layout { measurable, _ ->
+                            val target = REPLAY_TARGET.roundToPx()
+                            val slot = REPLAY_ICON.roundToPx()
+                            val placeable = measurable.measure(Constraints.fixed(target, target))
+                            layout(slot, slot) { placeable.place((slot - target) / 2, (slot - target) / 2) }
+                        }
                         .clip(CircleShape)
                         .clickable(enabled = replayEnabled, role = Role.Button, onClick = onReplay)
                         .semantics { if (replayDescription != null) contentDescription = replayDescription },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    TercumanIcon("speaker", p.textSecondary, Modifier.size(20.dp).alpha(if (replayEnabled) 1f else DISABLED_ALPHA))
+                    TercumanIcon("speaker", p.textSecondary, Modifier.size(REPLAY_ICON).alpha(if (replayEnabled) 1f else DISABLED_ALPHA))
                 }
             }
         }

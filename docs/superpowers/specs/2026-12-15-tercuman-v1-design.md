@@ -28,7 +28,7 @@ v1 behaviour:
 9. Conversations are saved on the device only: list, search, open, replay, delete one, delete all, and a switch to stop saving.
 10. Settings: speak translation on/off, voice (calm / clear), speech rate (slow / normal / fast), listening mode (auto / push-to-talk).
 
-Language pairs in v1: `mine = ar`, `guest ∈ {tr, en}`. Other languages appear in the pickers as "soon" rows.
+Language pairs in v1: `mine = ar`, `guest ∈ {tr, en}`. The pickers list these languages only and end with one line saying that more are coming (`languages.more`).
 
 Not in v1: accounts, subscriptions, payments, offline translation, phone-call or remote translation,
 personal glossary and tone, store publishing, tablet layouts.

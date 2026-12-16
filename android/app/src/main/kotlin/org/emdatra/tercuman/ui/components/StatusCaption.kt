@@ -17,6 +17,7 @@ import org.emdatra.tercuman.core.Caption
 import org.emdatra.tercuman.core.Who
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.TercumanIcon
+import org.emdatra.tercuman.ui.theme.Tokens
 import org.emdatra.tercuman.ui.theme.Type
 
 /**
@@ -40,14 +41,14 @@ fun StatusCaption(
     if (caption.body != null) {
         Column(
             modifier.then(tap),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Tokens.space[3]),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (role != null) Marker(role, markerColor(role, p), size = 16.dp)
             BasicText(caption.title, style = Type.titleL.copy(color = p.textPrimary, textAlign = TextAlign.Center))
             BasicText(
                 caption.body!!,
-                Modifier.padding(horizontal = 32.dp),
+                Modifier.padding(horizontal = Tokens.space[7]),
                 style = Type.bodyM.copy(color = p.textSecondary, textAlign = TextAlign.Center),
             )
         }
