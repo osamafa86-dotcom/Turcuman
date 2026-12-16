@@ -1,0 +1,753 @@
+package org.emdatra.tercuman.ui.conversation
+
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.emdatra.tercuman.SessionSlot
+import org.emdatra.tercuman.audio.AudioInterruption
+import org.emdatra.tercuman.audio.PlaybackEvent
+import org.emdatra.tercuman.core.AudioEvent
+import org.emdatra.tercuman.core.Caption
+import org.emdatra.tercuman.core.ClientMsg
+import org.emdatra.tercuman.core.EndReason
+import org.emdatra.tercuman.core.Lang
+import org.emdatra.tercuman.core.LanguagePair
+import org.emdatra.tercuman.core.ListenMode
+import org.emdatra.tercuman.core.PlaybackState
+import org.emdatra.tercuman.core.SessionClient
+import org.emdatra.tercuman.core.Strings
+import org.emdatra.tercuman.core.Voice
+import org.emdatra.tercuman.core.Who
+import org.emdatra.tercuman.data.MemoryHistoryStore
+import org.emdatra.tercuman.data.MemorySettingsStore
+import org.emdatra.tercuman.data.SavedExchange
+import org.emdatra.tercuman.data.Settings
+import org.emdatra.tercuman.ui.components.SeamState
+import org.junit.Test
+
+private val STRINGS = Strings.load()
+private val AR_TR = LanguagePair(Lang.ar, Lang.tr)
+private val AR_EN = LanguagePair(Lang.ar, Lang.en)
+
+// fix-a-word: the flagged word is "القصر" (characters 21 to 26).
+private const val HEARD = "ممكن أشوفه اليوم بعد القصر؟"
+private val FINAL_FLAGGED = final("u1", HEARD, flags = """[{"n":0,"start":21,"end":26}]""")
+
+private val CONTROL = Regex("^(mic|route|player|send (pause|resume|bye))")
+
+/** One view-model with fakes for everything around it, on the test's virtual time; the clock is [clock]. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private class Rig(
+    val test: TestScope,
+    settings: Settings = Settings(),
+    val history: MemoryHistoryStore = MemoryHistoryStore(),
+) {
+    val log = mutableListOf<String>()
+    val transports = mutableListOf<FakeTransport>()
+    val mic = FakeMic(log)
+    val player = FakePlayer(log)
+    val route = FakeRoute(log)
+    val store = MemorySettingsStore(settings)
+    val slot = SessionSlot()
+    val undecoded = mutableListOf<Int>()
+    var clock = 0L
+
+    /** The view-model's scope runs at once, as `Dispatchers.Main.immediate` does on the main thread. */
+    val scope = CoroutineScope(SupervisorJob(test.backgroundScope.coroutineContext.job) + UnconfinedTestDispatcher(test.testScheduler))
+
+    val vm = ConversationViewModel(
+        sessions = { scope, hello, pair, initial ->
+            SessionClient({ FakeTransport(log).also { transports += it } }, scope, hello, pair, initial, jitter = { 1.0 })
+        },
+        slot = slot,
+        mic = mic,
+        player = player,
+        route = route,
+        settingsStore = store,
+        history = history,
+        strings = STRINGS,
+        now = { clock },
+        scope = scope,
+        onUndecoded = { undecoded += it },
+    )
+
+    init {
+        test.runCurrent()
+    }
+
+    val last get() = transports.last()
+    val ui get() = vm.ui.value
+
+    fun serve(vararg json: String) {
+        json.forEach { last.listener.onText(it) }
+        test.runCurrent()
+    }
+
+    fun serveFixture(name: String) {
+        for (line in serverLines(name)) {
+            if (line is String) last.listener.onText(line) else last.listener.onBinary(ByteArray(line as Int))
+        }
+        test.runCurrent()
+    }
+
+    fun online() {
+        vm.onVisible()
+        test.runCurrent()
+        serve(READY)
+    }
+
+    /** The network fails; the client retries after its back-off (see [retry]). */
+    fun drop() {
+        last.listener.onFailure(null)
+        test.runCurrent()
+    }
+
+    fun close(code: Int) {
+        last.listener.onClosed(code)
+        test.runCurrent()
+    }
+
+    /** The client's back-off: 500 ms after the first drop, 1000 ms after the second (jitter is 1 here). */
+    fun retry(ms: Long = 500) {
+        test.advanceTimeBy(ms)
+        test.runCurrent()
+    }
+
+    /** What the view-model did to the microphone, player and route, and the pause, resume and bye it sent, since [mark]. */
+    fun controls(mark: Int): List<String> = log.drop(mark).filter { CONTROL.containsMatchIn(it) }
+
+    fun act(action: () -> Unit): List<String> {
+        val mark = log.size
+        action()
+        test.runCurrent()
+        return controls(mark)
+    }
+
+    fun sent(t: FakeTransport = last) = t.texts.toList()
+}
+
+private fun hello(guest: Lang = Lang.tr, mode: ListenMode = ListenMode.auto, speak: Boolean = true, voice: Voice = Voice.calm, rate: Double = 1.0) =
+    wire(ClientMsg.Hello(Lang.ar, guest, mode, speak, voice, rate))
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConversationViewModelTest {
+    // --- visible, hidden, paused ---
+
+    @Test
+    fun `onVisible starts session and microphone, onHidden sends pause, stops microphone and player and keeps the connection`() = runTest {
+        val rig = Rig(this)
+        assertEquals(0, rig.transports.size, "no session while the screen is not visible")
+        assertEquals(listOf("route.acquire", "mic.start"), rig.act { rig.vm.onVisible() })
+        assertEquals(1, rig.transports.size)
+        assertEquals(listOf(hello()), rig.sent())
+        rig.serve(READY)
+        assertEquals(listOf("send pause", "mic.stop", "player.stopAll", "route.release"), rig.act { rig.vm.onHidden() })
+        assertFalse(rig.last.closed, "the connection is kept")
+        assertEquals(1, rig.transports.size)
+        assertFalse(rig.mic.running)
+    }
+
+    @Test
+    fun `the session resumes on return only when the user had not paused`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.vm.onHidden()
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.onVisible() })
+        assertEquals(listOf("send pause", "mic.stop", "player.stopAll", "route.release"), rig.act { rig.vm.toggleListening() })
+        rig.vm.onHidden()
+        assertEquals(emptyList(), rig.act { rig.vm.onVisible() }, "the user's pause outlasts the screen")
+        assertEquals(SeamState.Paused, rig.ui.seam)
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.toggleListening() })
+    }
+
+    @Test
+    fun `microphone frames go to the session only while not paused`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.mic.frame()
+        assertEquals(1, rig.last.binaries.size)
+        rig.vm.toggleListening()
+        rig.mic.frame() // a frame that arrives after the microphone was stopped
+        assertEquals(1, rig.last.binaries.size)
+        rig.vm.toggleListening()
+        rig.mic.frame()
+        assertEquals(2, rig.last.binaries.size)
+    }
+
+    @Test
+    fun `frames flow in push-to-talk mode with no button down`() = runTest {
+        val rig = Rig(this, Settings(mode = ListenMode.ptt))
+        rig.online()
+        assertTrue(rig.mic.running)
+        rig.mic.frame()
+        rig.mic.frame()
+        assertEquals(2, rig.last.binaries.size)
+    }
+
+    @Test
+    fun `player Started and Ended are reported as playback messages, and the session's audio goes to the player`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(audioStart("u1"))
+        assertEquals(AudioEvent.Start("u1", 24000), rig.player.handled.last())
+        rig.player.emitter.tryEmit(PlaybackEvent.Started("u1"))
+        rig.player.emitter.tryEmit(PlaybackEvent.Ended("u1"))
+        rig.player.emitter.tryEmit(PlaybackEvent.Started("r1"))
+        runCurrent()
+        assertEquals(
+            listOf(
+                wire(ClientMsg.Playback("u1", PlaybackState.started)),
+                wire(ClientMsg.Playback("u1", PlaybackState.ended)),
+                wire(ClientMsg.Playback("r1", PlaybackState.started)),
+            ),
+            rig.sent().filter { typeOf(it) == "playback" },
+        )
+    }
+
+    // --- interruptions and the microphone ---
+
+    @Test
+    fun `an audio interruption pauses the session and keeps the route, its end resumes`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        assertEquals(
+            listOf("send pause", "mic.stop", "player.stopAll"),
+            rig.act { rig.route.emitter.tryEmit(AudioInterruption.Began) },
+            "no release(): the route must stay acquired to see the end",
+        )
+        assertEquals(SeamState.Paused, rig.ui.seam)
+        assertFalse(rig.mic.running)
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.route.emitter.tryEmit(AudioInterruption.Ended) })
+        assertTrue(rig.mic.running)
+    }
+
+    @Test
+    fun `after an interruption with no end, the user's tap or the next onVisible resumes`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.route.emitter.tryEmit(AudioInterruption.Began)
+        runCurrent()
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.toggleListening() })
+
+        rig.route.emitter.tryEmit(AudioInterruption.Began)
+        runCurrent()
+        assertEquals(listOf("route.release"), rig.act { rig.vm.onHidden() }, "hidden: released, no end will come")
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.onVisible() })
+    }
+
+    @Test
+    fun `the screen hidden during an interruption releases the route, and a late end changes nothing`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.route.emitter.tryEmit(AudioInterruption.Began)
+        runCurrent()
+        assertEquals(listOf("route.release"), rig.act { rig.vm.onHidden() })
+        assertEquals(emptyList(), rig.act { rig.route.emitter.tryEmit(AudioInterruption.Ended) })
+        assertFalse(rig.mic.running)
+    }
+
+    @Test
+    fun `a microphone that cannot start holds the session until the user's tap`() = runTest {
+        val rig = Rig(this)
+        rig.mic.works = false
+        assertEquals(listOf("route.acquire", "mic.start", "route.release"), rig.act { rig.vm.onVisible() })
+        rig.serve(READY)
+        assertEquals(listOf(hello(), wire(ClientMsg.Pause)), rig.sent(), "held when the connection comes online")
+        assertEquals(SeamState.Paused, rig.ui.seam)
+        assertFalse(rig.ui.canReplay)
+        rig.mic.works = true
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.toggleListening() })
+        assertEquals(SeamState.Idle, rig.ui.seam)
+    }
+
+    @Test
+    fun `refused audio focus holds the session until the next onVisible`() = runTest {
+        val rig = Rig(this)
+        rig.route.grants = false
+        assertEquals(listOf("route.acquire"), rig.act { rig.vm.onVisible() })
+        rig.serve(READY)
+        assertEquals(listOf(hello(), wire(ClientMsg.Pause)), rig.sent())
+        rig.vm.onHidden()
+        rig.route.grants = true
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.onVisible() })
+    }
+
+    @Test
+    fun `pause is sent again when a held session gets a new connection, and only then`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.vm.toggleListening()
+        rig.drop()
+        rig.retry()
+        assertEquals(2, rig.transports.size)
+        rig.serve(READY)
+        assertEquals(listOf("hello", "pause"), rig.last.types)
+        rig.vm.toggleListening()
+        rig.drop()
+        rig.retry(1000)
+        assertEquals(3, rig.transports.size)
+        rig.serve(READY)
+        assertEquals(listOf("hello"), rig.last.types, "a session that is not held starts unpaused")
+    }
+
+    // --- seam, ended, toggleListening ---
+
+    @Test
+    fun `seam state - Idle, Me and Guest follow who while hearing, translating or speaking, Paused, Off in ptt mode and when not online`() = runTest {
+        val rig = Rig(this)
+        rig.vm.onVisible()
+        assertEquals(SeamState.Off, rig.ui.seam, "connecting")
+        rig.serve(READY, state("idle"))
+        assertEquals(SeamState.Idle, rig.ui.seam)
+        rig.serve(state("hearing", "me"))
+        assertEquals(SeamState.Me, rig.ui.seam)
+        rig.serve(state("translating", "guest"))
+        assertEquals(SeamState.Guest, rig.ui.seam)
+        rig.serve(state("speaking", "me"))
+        assertEquals(SeamState.Me, rig.ui.seam)
+        rig.serve(state("idle"))
+        assertEquals(SeamState.Idle, rig.ui.seam)
+        rig.vm.toggleListening()
+        assertEquals(SeamState.Paused, rig.ui.seam, "at the tap, before the engine says so")
+        rig.serve(state("paused"))
+        assertEquals(SeamState.Paused, rig.ui.seam)
+        rig.vm.toggleListening()
+        rig.serve(state("idle"))
+        assertEquals(SeamState.Idle, rig.ui.seam)
+        rig.store.update { it.copy(mode = ListenMode.ptt) }
+        runCurrent()
+        assertEquals(SeamState.Off, rig.ui.seam)
+        assertEquals(ListenMode.ptt, rig.ui.mode)
+        rig.store.update { it.copy(mode = ListenMode.auto) }
+        runCurrent()
+        assertEquals(SeamState.Idle, rig.ui.seam)
+        rig.drop()
+        assertEquals(SeamState.Off, rig.ui.seam, "reconnecting")
+    }
+
+    @Test
+    fun `when the connection has ended the seam is Off, the microphone stops, and a tap starts a new session`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        val stops = rig.act { rig.close(4401) }
+        assertEquals(listOf("mic.stop", "player.stopAll", "route.release"), stops)
+        assertEquals(EndReason.other, rig.ui.ended)
+        assertEquals(SeamState.Off, rig.ui.seam)
+        assertEquals(Caption(STRINGS.get("status.ended", Lang.ar)), rig.ui.ownerCaption)
+        assertEquals(Caption(STRINGS.get("status.ended", Lang.tr)), rig.ui.guestCaption)
+        assertEquals(listOf("route.acquire", "mic.start"), rig.act { rig.vm.toggleListening() })
+        assertEquals(2, rig.transports.size)
+        assertNull(rig.ui.ended)
+        rig.serve(READY)
+        rig.close(4429)
+        assertEquals(EndReason.limit, rig.ui.ended)
+        assertEquals(Caption(STRINGS.get("status.limit", Lang.ar)), rig.ui.ownerCaption)
+    }
+
+    @Test
+    fun `in push-to-talk mode toggleListening does nothing, unless the connection has ended`() = runTest {
+        val rig = Rig(this, Settings(mode = ListenMode.ptt))
+        rig.online()
+        assertEquals(emptyList(), rig.act { rig.vm.toggleListening() })
+        assertEquals(1, rig.transports.size)
+        rig.close(4409)
+        rig.vm.toggleListening()
+        runCurrent()
+        assertEquals(2, rig.transports.size)
+        assertEquals(hello(mode = ListenMode.ptt), rig.sent().first())
+    }
+
+    @Test
+    fun `changing the mode to push-to-talk clears the user's pause`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.vm.toggleListening()
+        val mark = rig.log.size
+        rig.store.update { it.copy(mode = ListenMode.ptt) }
+        runCurrent()
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.controls(mark))
+        assertEquals(wire(ClientMsg.Config(mode = ListenMode.ptt)), rig.sent().last())
+    }
+
+    @Test
+    fun `push-to-talk sends ptt down and up for the pressed side only in ptt mode`() = runTest {
+        val auto = Rig(this)
+        auto.online()
+        auto.vm.talk(Who.me, true)
+        auto.vm.talk(Who.me, false)
+        assertEquals(emptyList(), auto.last.types.filter { it == "ptt" }, "auto mode sends no ptt")
+
+        val rig = Rig(this, Settings(mode = ListenMode.ptt))
+        rig.vm.onVisible()
+        rig.vm.talk(Who.me, true) // not online yet
+        rig.serve(READY)
+        rig.vm.talk(Who.me, true)
+        rig.vm.talk(Who.guest, true) // the other side while one is down
+        rig.vm.talk(Who.guest, false)
+        rig.vm.talk(Who.me, false)
+        assertEquals(
+            listOf(wire(ClientMsg.Ptt(Who.me, true)), wire(ClientMsg.Ptt(Who.me, false))),
+            rig.sent().filter { typeOf(it) == "ptt" },
+        )
+        rig.vm.talk(Who.guest, true)
+        rig.drop()
+        rig.retry()
+        rig.serve(READY)
+        rig.vm.talk(Who.guest, false)
+        assertEquals(emptyList(), rig.last.types.filter { it == "ptt" }, "a press is forgotten when the connection drops")
+    }
+
+    @Test
+    fun `push-to-talk - a press after an interruption with no end resumes the session, then counts as a press`() = runTest {
+        val rig = Rig(this, Settings(mode = ListenMode.ptt))
+        rig.online()
+        rig.route.emitter.tryEmit(AudioInterruption.Began)
+        runCurrent()
+        assertFalse(rig.mic.running)
+        val mark = rig.log.size
+        rig.vm.talk(Who.me, true)
+        rig.vm.talk(Who.me, false)
+        assertEquals(listOf("route.acquire", "mic.start", "send resume", "send ptt", "send ptt"), rig.log.drop(mark))
+        assertEquals(
+            listOf(wire(ClientMsg.Resume), wire(ClientMsg.Ptt(Who.me, true)), wire(ClientMsg.Ptt(Who.me, false))),
+            rig.sent().takeLast(3),
+        )
+        assertTrue(rig.mic.running)
+    }
+
+    @Test
+    fun `push-to-talk - a press while the microphone cannot start sends no ptt, a later press resumes`() = runTest {
+        val rig = Rig(this, Settings(mode = ListenMode.ptt))
+        rig.mic.works = false
+        rig.online()
+        rig.vm.talk(Who.guest, true)
+        rig.vm.talk(Who.guest, false)
+        assertEquals(emptyList(), rig.last.types.filter { it == "ptt" || it == "resume" })
+        assertFalse(rig.mic.running)
+        assertFalse(rig.ui.canReplay, "still held")
+        rig.mic.works = true
+        val mark = rig.log.size
+        rig.vm.talk(Who.guest, true)
+        assertEquals(listOf("route.acquire", "mic.start", "send resume", "send ptt"), rig.log.drop(mark))
+        assertEquals(wire(ClientMsg.Ptt(Who.guest, true)), rig.sent().last())
+    }
+
+    @Test
+    fun `push-to-talk - a press during a passing interruption whose focus is refused is ignored`() = runTest {
+        val rig = Rig(this, Settings(mode = ListenMode.ptt))
+        rig.online()
+        rig.route.emitter.tryEmit(AudioInterruption.Began)
+        runCurrent()
+        rig.route.grants = false
+        val mark = rig.log.size
+        rig.vm.talk(Who.me, true)
+        assertEquals(listOf("route.acquire", "route.release"), rig.log.drop(mark).filter { !it.startsWith("send pause") })
+        assertEquals(emptyList(), rig.last.types.filter { it == "ptt" || it == "resume" })
+        assertFalse(rig.mic.running)
+        assertFalse(rig.ui.canReplay, "still held")
+    }
+
+    // --- replay ---
+
+    @Test
+    fun `replayForGuest sends speak r1 with the latest translation for the guest, the next replay is r2`() = runTest {
+        val rig = Rig(this)
+        rig.vm.onVisible()
+        rig.serveFixture("rent-dialogue")
+        assertTrue(rig.ui.canReplayForGuest)
+        rig.vm.replayForGuest()
+        assertEquals(wire(ClientMsg.Speak("r1", "Bugün ikindiden sonra görebilir miyim?", Lang.tr)), rig.sent().last())
+        rig.vm.replay("Tabii, beşte olur mu?", Lang.tr)
+        assertEquals(wire(ClientMsg.Speak("r2", "Tabii, beşte olur mu?", Lang.tr)), rig.sent().last())
+    }
+
+    @Test
+    fun `canReplayForGuest is false until an utterance of me is translated`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        assertFalse(rig.ui.canReplayForGuest)
+        rig.serve(final("u1", "Evet", who = "guest"), translated("u1", "نعم", lang = "ar"))
+        assertFalse(rig.ui.canReplayForGuest, "a translation for me is not one for the guest")
+        rig.serve(final("u2", "مرحبا"), delta("u2", "Mer"))
+        assertFalse(rig.ui.canReplayForGuest, "still translating")
+        rig.serve(translated("u2", "Merhaba"))
+        assertTrue(rig.ui.canReplayForGuest)
+    }
+
+    @Test
+    fun `replay is disabled while paused, while not online and for a text over 2000 characters`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        assertTrue(rig.ui.canReplay)
+        rig.vm.toggleListening()
+        assertFalse(rig.ui.canReplay)
+        assertFalse(rig.ui.canReplayForGuest)
+        rig.vm.replay("Merhaba", Lang.tr)
+        rig.vm.replayForGuest()
+        rig.vm.toggleListening()
+        rig.vm.replay("a".repeat(2001), Lang.tr)
+        assertEquals(emptyList(), rig.last.types.filter { it == "speak" })
+        rig.vm.replay("a".repeat(2000), Lang.tr)
+        assertEquals(wire(ClientMsg.Speak("r1", "a".repeat(2000), Lang.tr)), rig.sent().last(), "ids count only what is sent")
+        rig.serve(final("u2", "طويل"), translated("u2", "b".repeat(2001)))
+        assertTrue(rig.ui.canReplay)
+        assertFalse(rig.ui.canReplayForGuest, "the latest translation is too long")
+        rig.drop()
+        assertFalse(rig.ui.canReplay)
+    }
+
+    // --- fix ---
+
+    @Test
+    fun `fix sheet shows the heard word and the two options once they arrive`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(FINAL_FLAGGED)
+        rig.vm.openFix("u1", 0)
+        assertEquals(FixUi("u1", 0, "القصر", emptyList()), rig.ui.fix)
+        rig.serve(options("u1", 0, "العصر", "الظهر"))
+        assertEquals(FixUi("u1", 0, "القصر", listOf("العصر", "الظهر")), rig.ui.fix)
+        rig.vm.dismissFix()
+        assertNull(rig.ui.fix)
+    }
+
+    @Test
+    fun `chooseFix sends fix and closes the sheet, keepWord sends keep`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(FINAL_FLAGGED, options("u1", 0, "العصر", "الظهر"))
+        rig.vm.openFix("u1", 0)
+        rig.vm.chooseFix(" العصر ")
+        assertEquals(wire(ClientMsg.Fix("u1", 0, "العصر")), rig.sent().last())
+        assertNull(rig.ui.fix)
+        rig.vm.openFix("u1", 0)
+        rig.vm.keepWord()
+        assertEquals(wire(ClientMsg.Keep("u1", 0)), rig.sent().last())
+        assertNull(rig.ui.fix)
+    }
+
+    @Test
+    fun `fix limits - blank or over 200 characters is not sent, nothing is sent offline, only live flags open`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(FINAL_FLAGGED)
+        rig.vm.openFix("u1", 1)
+        assertNull(rig.ui.fix, "no such flag")
+        rig.vm.openFix("u9", 0)
+        assertNull(rig.ui.fix, "no such utterance")
+        rig.vm.openFix("u1", 0)
+        rig.vm.chooseFix("   ")
+        rig.vm.chooseFix("x".repeat(201))
+        assertEquals(emptyList(), rig.last.types.filter { it == "fix" })
+        assertNotNull(rig.ui.fix, "the sheet stays open for a text that cannot be sent")
+        rig.vm.chooseFix("x".repeat(200))
+        assertEquals(wire(ClientMsg.Fix("u1", 0, "x".repeat(200))), rig.sent().last())
+
+        rig.serve(fatalError("internal")) // offline, the line and its flag stay
+        rig.vm.openFix("u1", 0)
+        assertNotNull(rig.ui.fix)
+        rig.vm.keepWord()
+        assertNull(rig.ui.fix)
+        assertEquals(emptyList(), rig.last.types.filter { it == "keep" })
+
+        val other = Rig(this)
+        other.online()
+        other.serve(FINAL_FLAGGED)
+        other.vm.openFix("u1", 0)
+        other.drop() // archived as 1/u1
+        assertNull(other.ui.fix, "the sheet closes when its flag goes")
+        other.vm.openFix("1/u1", 0)
+        assertNull(other.ui.fix, "archived lines cannot be fixed")
+    }
+
+    // --- settings ---
+
+    @Test
+    fun `a change of mode, speak, voice or rate while online is sent as one config with only the changed fields`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.store.update { it.copy(speak = false, rate = 1.15) }
+        runCurrent()
+        assertEquals(wire(ClientMsg.Config(speak = false, rate = 1.15)), rig.sent().last())
+        assertFalse("mode" in rig.sent().last() || "voice" in rig.sent().last() || "null" in rig.sent().last())
+        rig.store.update { it.copy(layoutHandheld = true) }
+        runCurrent()
+        assertEquals(1, rig.last.types.count { it == "config" }, "layout is not the engine's")
+        assertTrue(rig.ui.handheld)
+
+        rig.drop()
+        rig.store.update { it.copy(voice = Voice.clear) }
+        runCurrent()
+        assertEquals(1, rig.transports[0].types.count { it == "config" }, "offline: nothing is sent")
+        rig.retry()
+        assertEquals(hello(speak = false, voice = Voice.clear, rate = 1.15), rig.sent().first(), "it rides in the next hello")
+        rig.store.update { it.copy(rate = 0.85) } // after hello, before ready
+        runCurrent()
+        rig.serve(READY)
+        assertEquals(listOf(hello(speak = false, voice = Voice.clear, rate = 1.15), wire(ClientMsg.Config(rate = 0.85))), rig.sent())
+    }
+
+    @Test
+    fun `changing the guest language updates settings, saves and clears the screen, and the next hello carries it`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        rig.vm.setGuestLanguage(Lang.en)
+        runCurrent()
+        assertEquals(Lang.en, rig.store.current.guest)
+        val first = rig.transports[0]
+        assertEquals("bye", first.types.last())
+        assertTrue(first.closed)
+        assertFalse("config" in first.types, "no config: the new session says it in its hello")
+        assertEquals(2, rig.transports.size)
+        assertEquals(hello(guest = Lang.en), rig.sent().first())
+        assertEquals(AR_EN, rig.ui.pair)
+        assertEquals(emptyList(), rig.ui.owner)
+        val saved = rig.history.list("").first()
+        assertEquals(1, saved.size)
+        assertEquals(Lang.tr, saved[0].guest)
+        assertEquals(listOf(SavedExchange(Who.me, "مرحبا", "Merhaba")), rig.history.exchanges(saved[0].id))
+        rig.vm.setHandheld(true)
+        runCurrent()
+        assertEquals(2, rig.transports.size, "only a change of the guest language begins a conversation")
+    }
+
+    // --- conversations and saving ---
+
+    @Test
+    fun `continueSaved shows the saved lines first, uses the saved pair and saves into the same conversation`() = runTest {
+        val history = MemoryHistoryStore()
+        val id = history.save(
+            null, 1_000L, AR_EN,
+            listOf(SavedExchange(Who.me, "مرحبا", "Hello"), SavedExchange(Who.guest, "Hi", "أهلا")),
+        )
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.vm.continueSaved(id)
+        runCurrent()
+        assertEquals(listOf("h/1", "h/2"), rig.ui.owner.map { it.id })
+        assertEquals(listOf("مرحبا", "أهلا"), rig.ui.owner.map { it.text })
+        assertEquals(listOf("Hello", "Hi"), rig.ui.guest.map { it.text })
+        assertEquals(AR_EN, rig.ui.pair)
+        assertEquals(Lang.en, rig.store.current.guest)
+        assertEquals(2, rig.transports.size)
+        assertEquals(hello(guest = Lang.en), rig.sent().first())
+        rig.serve(READY, final("u1", "شكرا"), translated("u1", "Thanks", lang = "en"))
+        assertEquals(listOf("h/1", "h/2", "u1"), rig.ui.owner.map { it.id })
+        val all = rig.history.list("").first()
+        assertEquals(1, all.size, "saved into the same conversation")
+        assertEquals(id, all[0].id)
+        assertEquals(1_000L, all[0].startedAt)
+        assertEquals(
+            listOf(SavedExchange(Who.me, "مرحبا", "Hello"), SavedExchange(Who.guest, "Hi", "أهلا"), SavedExchange(Who.me, "شكرا", "Thanks")),
+            rig.history.exchanges(id),
+        )
+    }
+
+    @Test
+    fun `a conversation with no translated utterance is not saved, and nothing is saved when the setting is off`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), delta("u1", "Mer"))
+        rig.vm.onHidden()
+        runCurrent()
+        assertEquals(emptyList(), rig.history.list("").first())
+
+        val off = Rig(this, Settings(saveHistory = false))
+        off.online()
+        off.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        off.vm.onHidden()
+        runCurrent()
+        assertEquals(emptyList(), off.history.list("").first())
+    }
+
+    @Test
+    fun `the conversation is saved when the screen is hidden and after each translated utterance`() = runTest {
+        val rig = Rig(this)
+        rig.clock = 5_000L
+        rig.online()
+        rig.serve(final("u1", "مرحبا"))
+        rig.clock = 9_000L
+        rig.serve(translated("u1", "Merhaba"))
+        val first = rig.history.list("").first().single()
+        assertEquals(5_000L, first.startedAt, "when the first line appeared")
+        assertEquals(1, first.count)
+        rig.serve(final("u2", "Evet", who = "guest"), translated("u2", "نعم", lang = "ar"))
+        val second = rig.history.list("").first().single()
+        assertEquals(first.id, second.id)
+        assertEquals(2, second.count)
+        rig.history.deleteAll()
+        rig.vm.onHidden()
+        runCurrent()
+        val third = rig.history.list("").first().single()
+        assertEquals(first.id, third.id, "hidden: saved again, into the same id")
+        assertEquals(2, third.count)
+    }
+
+    @Test
+    fun `the screen shown again 30 minutes or more after it was hidden begins a new conversation`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        rig.vm.onHidden()
+        rig.clock += 30 * 60_000L - 1
+        rig.vm.onVisible()
+        assertEquals(1, rig.transports.size)
+        assertEquals(listOf("u1"), rig.ui.owner.map { it.id })
+        rig.vm.onHidden()
+        rig.clock += 30 * 60_000L
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(2, rig.transports.size)
+        assertEquals("bye", rig.transports[0].types.last())
+        assertEquals(emptyList(), rig.ui.owner)
+        assertEquals(1, rig.history.list("").first().size)
+        assertTrue(rig.mic.running)
+    }
+
+    // --- the slot, clearing, logging ---
+
+    @Test
+    fun `onVisible takes the slot from the session that held it`() = runTest {
+        val rig = Rig(this)
+        val others = mutableListOf<FakeTransport>()
+        val other = SessionClient({ FakeTransport(mutableListOf()).also { others += it } }, rig.scope, { ClientMsg.Hello(Lang.ar, Lang.tr, ListenMode.ptt, true, Voice.calm, 1.0) }, { AR_TR })
+        other.start()
+        others.last().listener.onText(READY)
+        runCurrent()
+        rig.slot.take(other)
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals("bye", others.last().types.last())
+        assertTrue(others.last().closed)
+    }
+
+    @Test
+    fun `onCleared ends the session and lets go of the microphone and route`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        assertEquals(listOf("send bye", "mic.stop", "player.stopAll", "route.release"), rig.act { rig.vm.shutDown() })
+        assertTrue(rig.last.closed)
+    }
+
+    @Test
+    fun `a count of undecodable messages is reported when it grows`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve("""{"type":"state","phase":"nonsense"}""", state("hearing", "me"))
+        assertEquals(listOf(1), rig.undecoded)
+    }
+}

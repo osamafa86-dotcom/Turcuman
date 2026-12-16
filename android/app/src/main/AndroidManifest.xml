@@ -7,6 +7,7 @@
 
     <!-- Saved conversations stay on the device: no cloud backup, no device-to-device transfer. -->
     <application
+        android:name=".TercumanApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/full_backup_content"

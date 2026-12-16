@@ -288,7 +288,9 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 
 - **Seam** (`Seam`, node `6:308`): the whole band is the pause / resume control. States: Idle; Me and Guest follow
   `who` while the phase is hearing, translating or speaking; Paused; Off in push-to-talk mode and whenever the
-  connection is not online. When the connection has ended (see Connection), a tap on the seam starts a new session.
+  connection is not online. A tap on a running session pauses it; a tap on a paused session resumes it, whatever
+  paused it (the user, an audio interruption, or a microphone that could not start). When the connection has ended
+  (see Connection), a tap on the seam starts a new session.
 - **Owner half, controls row:** the language chip (`العربية`) at the leading edge; at the trailing edge three plain
   icon buttons, in reading order `history`, `layout-facing`, `settings`. The layout button switches to handheld mode,
   where its icon is `layout-handheld` and it switches back.
@@ -299,7 +301,8 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
   speaker button, by every `Exchange` block in handheld mode, and by every line of a saved conversation.
   Replay is offered for the latest translated utterance whether or not it was voiced. Replay controls are disabled while the session is paused, while the connection is not online, and for a text longer than 2000 characters.
 - **Push-to-talk:** each half shows a talk button (`Button/Talk`, node `9:103`) with `ptt.hold` under it and
-  `ptt.release` while it is held.
+  `ptt.release` while it is held. A press on a talk button while the session is paused by an audio interruption or
+  a missing microphone first resumes the session; if that works the press counts as a press.
 - **Handheld:** one Ink screen: a controls row (the three tools, then both language chips), a list of `Exchange`
   blocks (node `11:146`), and one listen button (`Button/Listen`, node `9:128`) that pauses and resumes.
 
@@ -359,6 +362,11 @@ trailing edge (the same action is offered to the screen reader). On a saved conv
 text on the clipboard (for each exchange: the source line, the translation line, an empty line) and `saved.continue`
 opens the conversation screen with the saved pair and the saved lines above the new ones (ids `h/1`, `h/2`, …);
 what follows is saved into the same conversation.
+
+A conversation is what is on the conversation screen. The screen starts empty when the app starts. It is
+cleared, and a new conversation begins, when the guest language changes (a new guest must not read the
+last guest's conversation), when a saved conversation is continued, and when the screen is shown again
+30 minutes or more after it was hidden. The conversation that ends is saved first.
 
 There is one session per install. The saved-conversation screen opens its own session for replay at the first
 replay, in push-to-talk mode, after the conversation's session has been ended with `bye`; it sends `bye` when
