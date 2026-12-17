@@ -68,8 +68,9 @@ import TercumanCore
             slot: container.slot, player: container.player, route: container.route, scheduler: container.scheduler)
     }
 
-    /// A history row was tapped: reads conversation `id` and asks the router to open it. Nothing is opened when the
-    /// store no longer has it or cannot read it (logged in debug builds), nor when the router does not push it.
+    /// A history row was tapped: reads conversation `id` and asks the router to open it. Nothing is opened, and
+    /// nothing changes, when the store no longer has it or cannot read it (logged in debug builds), nor when the router
+    /// does not push it.
     func openSaved(_ id: Int, router: AppRouter) {
         let conversation: SavedConversation?
         let exchanges: [SavedExchange]
@@ -81,7 +82,11 @@ import TercumanCore
             return
         }
         guard let conversation else { return }
-        close()
+        // The new page is held while the router decides, so that the push it makes finds it; a push it refuses (a
+        // saved screen is already on top, or history is not) gives the page that was there back, untouched: the
+        // screen's controller stays the one held here. The refused page's controller never opened anything.
+        let shown = saved
+        let before = router.path
         saved = SavedPage(
             conversation: conversation, exchanges: exchanges,
             controller: ReplayController(
@@ -89,8 +94,7 @@ import TercumanCore
                 newSession: newSession, slot: slot, player: player, route: route, settings: settings,
                 scheduler: scheduler))
         router.openSaved(id)
-        // The router decides: a push it refused leaves nothing open (the controller never opened a session).
-        if router.path.last != .saved(id) { close() }
+        if router.path == before { saved = shown }
     }
 
     /// The saved conversation `id` opened by `openSaved`, if it is still the one open.

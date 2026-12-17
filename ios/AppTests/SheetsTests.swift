@@ -57,13 +57,30 @@ struct SheetsTests {
 
     /// Every element a screen reader is offered inside a sheet has a name: the sheet's surface, which takes the taps
     /// between its controls, is not one of them. A tap on that surface still leaves the sheet open (UI test 1).
-    @Test func everyElementOfTheSheetHasAName() async throws {
-        let hosted = await host(ScreenBox(try ConversationSamples.fixUi(strings: s)), ActionLog())
+    @Test(arguments: [true, false])
+    func everyElementOfTheSheetHasAName(optionsArrived: Bool) async throws {
+        let hosted = await host(
+            ScreenBox(try ConversationSamples.fixUi(options: optionsArrived, strings: s)), ActionLog())
         defer { hosted.close() }
         let sheet = try #require(hosted.tree().first { $0.isContainer && $0.identifier == "sheet" }, "\(hosted.tree())")
         let inside = sheet.descendants.filter { !$0.isContainer }
         #expect(inside.count >= 5, "\(sheet)")
         #expect(inside.allSatisfy { !$0.label.isEmpty }, "\(inside.map { "\($0.label)|\($0.traits.rawValue)" })")
+    }
+
+    /// The progress row is named with the words it is given (the system's); given none, it is hidden from the screen
+    /// reader rather than offered with no name.
+    @Test func theProgressRowIsHiddenWhenTheSystemGivesNoWords() async throws {
+        let named = Hosted(ThemeScope(.ink) { ProgressRow(name: "words of the system") })
+        await named.settle()
+        #expect(named.elements().map(\.label) == ["words of the system"], "\(named.tree())")
+        #expect(named.elements().first?.identifier == "fix.progress")
+        named.close()
+
+        let unnamed = Hosted(ThemeScope(.ink) { ProgressRow(name: "") })
+        defer { unnamed.close() }
+        await unnamed.settle()
+        #expect(unnamed.elements().isEmpty, "\(unnamed.tree())")
     }
 
     @Test func typeItMyselfShowsAFieldWhoseConfirmSendsTheTypedWordAndRefusesABlankOne() async throws {

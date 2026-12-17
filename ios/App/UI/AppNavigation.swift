@@ -222,9 +222,9 @@ extension NavigationModel {
 /// stack's own animation after the lift. It is a recogniser of ours on the stack's view (the system's own swipe back
 /// stays off, as UIKit keeps it while the system's bar is hidden), made once for the stack's life; it may begin only
 /// while a screen is pushed and no transition runs, so on the root nothing happens and nothing freezes. The router's
-/// path changes, and the stack follows it, so the two never disagree. Other pans (a scroll view's, a list row's swipe)
-/// wait for it to fail, which it does at once for a touch that does not begin at the edge; so a history row's own
-/// swipe keeps working.
+/// path changes, and the stack follows it, so the two never disagree. Over a pushed screen other pans (a scroll
+/// view's, a list row's swipe) wait for it to fail, which it does at once for a touch that does not begin at the edge;
+/// so a history row's own swipe keeps working. On the root nothing waits for it.
 @MainActor final class EdgeSwipeBack: NSObject, UIGestureRecognizerDelegate {
     /// The recogniser, on the stack's view once a screen of the stack has appeared.
     let recognizer: UIScreenEdgePanGestureRecognizer
@@ -288,11 +288,12 @@ extension NavigationModel {
         return true
     }
 
-    /// Other pans wait for this one to fail.
+    /// Other pans wait for this one to fail, only while it could begin (a screen is pushed): on the root they never
+    /// wait.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
-        otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer !== gestureRecognizer
+        canGoBack && otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer !== gestureRecognizer
     }
 
     #if DEBUG

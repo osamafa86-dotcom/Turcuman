@@ -118,21 +118,9 @@ struct FixWordSheet: View {
             .environment(\.layoutDirection, .rightToLeft)
     }
 
-    /// The alternatives are on their way: three still dots in `text/tertiary` where the chips will be, as tall as a
-    /// chip. Figma draws no such row; it does not move, so that snapshots and tests stay still. A screen reader gets the
-    /// system's own words for an indeterminate progress (ruling I55, as Android's `ProgressBarRangeInfo.Indeterminate`):
-    /// no text of the app's. (A `ProgressView` as its accessibility representation has no name on iOS 26.)
+    /// The alternatives are on their way (`ProgressRow` with the system's words for an indeterminate progress).
     private var progress: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<3, id: \.self) { _ in
-                Circle().fill(palette.textTertiary).frame(width: 6, height: 6)
-            }
-        }
-        .padding(.horizontal, Tokens.space[4])
-        .frame(height: 44)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: SystemProgress.name))
-        .accessibilityIdentifier("fix.progress")
+        ProgressRow(name: SystemProgress.name)
     }
 
     /// The field for the owner's own word: Body/M Strong on `surface/sunken`, 12 pt corners, at most `TextLimits.fix`
@@ -170,8 +158,33 @@ struct FixWordSheet: View {
     }
 }
 
+/// The fix sheet's row while the alternatives are on their way: three still dots in `text/tertiary` where the chips
+/// will be, as tall as a chip. Figma draws no such row; it does not move, so that snapshots and tests stay still. A
+/// screen reader gets `name`, the system's own words for an indeterminate progress (ruling I55, as Android's
+/// `ProgressBarRangeInfo.Indeterminate`): no text of the app's. (A `ProgressView` as its accessibility representation
+/// has no name on iOS 26.) Without such words (`name` empty) the row is hidden from the screen reader rather than
+/// offered with no name; the question above it has already been read.
+struct ProgressRow: View {
+    let name: String
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<3, id: \.self) { _ in
+                Circle().fill(palette.textTertiary).frame(width: 6, height: 6)
+            }
+        }
+        .padding(.horizontal, Tokens.space[4])
+        .frame(height: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityIdentifier("fix.progress")
+        .accessibilityHidden(name.isEmpty)
+    }
+}
+
 /// What VoiceOver says for an indeterminate progress, in the system's own words: the name of a spinning
-/// `UIActivityIndicatorView`, read at run time.
+/// `UIActivityIndicatorView`, read at run time; empty if UIKit gives none.
 @MainActor enum SystemProgress {
     static let name: String = {
         let spinner = UIActivityIndicatorView(style: .medium)

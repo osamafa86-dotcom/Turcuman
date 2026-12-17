@@ -162,6 +162,42 @@ struct NavigationWiringTests {
         #expect(rig.route.releases == (exit == .sceneLeaves ? 2 : 1), "a later shut-down releases nothing more")
     }
 
+    /// A second `openSaved` while a saved conversation is on top (a row activated twice during the push) is refused by
+    /// the router and changes nothing: the screen's controller stays the one held, so leaving the front still shuts its
+    /// session down and releases the route once.
+    @Test(arguments: [true, false])
+    func aSecondOpenWhileASavedConversationIsOnTopChangesNothing(sameId: Bool) async throws {
+        let (rig, ids) = try seeded()
+        let phase = PhaseBox()
+        let hosted = Hosted(rig.view(strings: s, phase: phase))
+        defer { hosted.close() }
+        await settled(hosted, depth: 1)
+        rig.navigation.router.openHistory()
+        await settled(hosted, depth: 2)
+        #expect(try #require(row(ScreenSamples.frame11[0].title, in: hosted)).activate())
+        await settled(hosted, depth: 3)
+        let page = try #require(rig.navigation.screens.saved)
+
+        rig.navigation.screens.openSaved(sameId ? ids[0] : ids[1], router: rig.navigation.router)
+        await hosted.settle()
+        #expect(rig.navigation.path == [.history, .saved(ids[0])])
+        #expect(rig.navigation.screens.saved === page)
+        #expect(rig.navigation.screens.page(for: ids[0]) === page)
+
+        #expect(try #require(replayButtons(in: hosted).first, "\(hosted.elements())").activate())
+        #expect(rig.factory.made.count == 1)
+        let t = try #require(rig.factory.last)
+        t.emit(.opened)
+        t.emit(.text(readyText))
+        #expect(page.controller.ui.waiting == 0, "the screen's taps reach the held controller")
+        phase.value = .background
+        await hosted.settle()
+        #expect(t.types == ["hello", "speak", "bye"])
+        #expect(t.closed)
+        #expect(rig.route.releases == 1)
+        #expect(!rig.route.acquired)
+    }
+
     // MARK: - A conversation that is gone
 
     @Test func aConversationDeletedSinceTheListWasDrawnIsNotOpenedAndAnUnknownOneLeavesAtOnce() async throws {
@@ -206,6 +242,10 @@ struct NavigationWiringTests {
         #expect(swipe.recognizer.view === stack.view, "the swipe is on the stack's view")
         #expect(swipe.recognizer.edges == .right, "from the right edge, the leading edge of the app")
         #expect(!swipe.gestureRecognizerShouldBegin(swipe.recognizer), "on the root")
+        let pan = UIPanGestureRecognizer()
+        #expect(
+            !swipe.gestureRecognizer(swipe.recognizer, shouldBeRequiredToFailBy: pan),
+            "on the root no pan waits for the swipe")
         swipe.finish(travel: 300, width: 402)
         #expect(rig.navigation.path.isEmpty)
         #expect(rig.conversation.calls == ["visible"])
@@ -214,6 +254,8 @@ struct NavigationWiringTests {
         await settled(hosted, depth: 2)
         #expect(stack.isNavigationBarHidden || stack.navigationBar.isHidden, "the system's bar stays hidden")
         #expect(swipe.gestureRecognizerShouldBegin(swipe.recognizer), "over settings")
+        #expect(swipe.gestureRecognizer(swipe.recognizer, shouldBeRequiredToFailBy: pan), "over settings pans wait")
+        #expect(!swipe.gestureRecognizer(swipe.recognizer, shouldBeRequiredToFailBy: UITapGestureRecognizer()))
         swipe.finish(travel: 99, width: 402)
         #expect(rig.navigation.path == [.settings], "not far enough")
         swipe.finish(travel: 101, width: 402)
