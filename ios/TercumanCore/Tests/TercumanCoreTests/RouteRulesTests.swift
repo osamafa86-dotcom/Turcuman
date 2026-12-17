@@ -144,6 +144,17 @@ private func acquired() -> RouteRules {
         #expect(rules.handle(.released) == nothing)
     }
 
+    @Test func acquiringAgainWhileAcquiredCountsNothingAndOneReleaseLetsGo() {
+        var rules = acquired()
+        #expect(rules.handle(.acquired) == nothing)
+        #expect(rules.handle(.acquired) == nothing)
+        #expect(rules.isAcquired)
+        #expect(rules.handle(.released) == letGo)
+        #expect(!rules.isAcquired)
+        #expect(rules.handle(.released) == nothing)
+        #expect(rules.handle(.interruptionBegan) == nothing)
+    }
+
     @Test func releaseDuringAPassingInterruptionLetsGoAndItsEndIsNotReported() {
         // The user pauses, or the screen hides, while a call is in progress.
         var rules = acquired()

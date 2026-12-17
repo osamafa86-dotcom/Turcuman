@@ -52,7 +52,11 @@ public enum AudioInterruption: Equatable, Sendable {
 /// Contract: `acquire()` when the session starts or resumes; `release()` when the session stops for its own
 /// reasons (the user paused, the screen is hidden, the conversation is closed). Never `release()` because of an
 /// interruption: after a passing `began` the route must stay acquired to see `ended`, and after a permanent one it
-/// lets go of itself (it is no longer acquired when `began` is reported). Resuming is always `acquire()`. `release()` when not acquired does nothing.
+/// lets go of itself (it is no longer acquired when `began` is reported). Resuming is always `acquire()`.
+/// `release()` when not acquired does nothing. Acquisitions are not counted: `acquire()` called again while the route
+/// is held changes nothing about holding it (it only activates afresh), and one `release()` lets go however many times
+/// `acquire()` was called, as `RouteRules` does; the replay screen relies on this when a tap acquires afresh on an
+/// open session.
 @MainActor public protocol AudioRoute: AnyObject {
     /// Called only while acquired.
     var onInterruption: (@MainActor (AudioInterruption) -> Void)? { get set }
