@@ -87,8 +87,12 @@ target=local.properties
     umask 077
     tmp=$(mktemp "$target.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
-    if [ -f "$target" ]; then
-        { grep -Ev '^[[:space:]]*(ENGINE_URL|APP_TOKEN)[[:space:]]*[=:]' "$target" || true; } > "$tmp"
+    if [ -e "$target" ]; then
+        # grep: 0 = lines kept, 1 = no line left; anything else (2) is a read error, and the file's other lines
+        # (sdk.dir) must not be lost silently.
+        status=0
+        grep -Ev '^[[:space:]]*(ENGINE_URL|APP_TOKEN)[[:space:]]*[=:]' "$target" > "$tmp" || status=$?
+        [ "$status" -le 1 ] || fail "local.properties could not be read: nothing was written."
         # A last line without a newline would swallow the first new one.
         [ ! -s "$tmp" ] || [ -z "$(tail -c 1 "$tmp")" ] || printf '\n' >> "$tmp"
     fi

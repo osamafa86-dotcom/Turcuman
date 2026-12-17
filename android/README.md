@@ -76,7 +76,7 @@ it:
    | Variable | Meaning |
    | --- | --- |
    | `APP_VERSION_CODE` | the `versionCode`, a whole number of 1 or more; 1 when unset (`versionName` is `1.0.0`) |
-   | `APP_KEYSTORE` | the path of the keystore file; when unset the release build is left unsigned and still builds |
+   | `APP_KEYSTORE` | the path of the keystore file (absolute, or relative to `android/`); when unset the release build is left unsigned and still builds |
    | `APP_KEYSTORE_PASSWORD` | the password of the store and of the key |
    | `APP_KEY_ALIAS` | the key's alias; `upload` when unset |
 
@@ -114,7 +114,7 @@ release APK starts, connects and works with R8 on is proved only by the device p
 
 The launcher label is `app.name` of `design/strings.json`, generated at build time into the string `app_name`
 (`app/build.gradle.kts`); the name is typed nowhere else. The icon is an adaptive icon: `ic_launcher_background`
-(the colour of `design/brand/app-icon.svg`), `ic_launcher_foreground` (its three glyphs, the same 240 box) and
+(the colour of `design/brand/app-icon.svg`), `ic_launcher_foreground` (its three glyphs; the SVG's 240-unit square is mapped onto the 72 dp window a launcher shows, so the glyph is 53.6% of it, as in the SVG) and
 `ic_launcher_monochrome` (`design/brand/symbol.svg`, for themed icons), in `app/src/main/res/drawable/`, put together
 by `res/mipmap-anydpi-v26/`. `LauncherIconTest` holds them equal to the two SVG files and records the layers
 composed as `app/src/test/snapshots/icon/launcher_layers.png`.

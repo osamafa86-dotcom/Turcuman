@@ -1,6 +1,6 @@
 name: android
 
-# One run per commit: push only, as in engine.yml (private repository, no forks).
+# One run per commit: push only, as in engine.yml (no pull-request runs, so no forks).
 on:
   push:
     paths:
@@ -21,7 +21,7 @@ concurrency:
 # pipeline (android/README.md); the jobs here only prove that everything builds.
 jobs:
   build:
-    # A push to shots/android runs only the record job below.
+    # A push to shots/android runs the record job below and the release job, not this one.
     if: github.ref != 'refs/heads/shots/android'
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -68,7 +68,7 @@ android {
         // Only when the pipeline gives a keystore; otherwise the release build is left unsigned and still builds.
         releaseSetting("APP_KEYSTORE")?.let { keystore ->
             create("release") {
-                val keystoreFile = file(keystore)
+                val keystoreFile = rootProject.file(keystore)
                 if (!keystoreFile.isFile) throw GradleException("APP_KEYSTORE is set but names no file.")
                 val password = releaseSetting("APP_KEYSTORE_PASSWORD")
                     ?: throw GradleException("APP_KEYSTORE is set but APP_KEYSTORE_PASSWORD is not.")

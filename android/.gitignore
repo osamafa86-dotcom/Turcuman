@@ -1,4 +1,6 @@
 local.properties
+# The release script's temporary file, which holds the token until it replaces local.properties.
+local.properties.*
 .gradle/
 build/
 */build/

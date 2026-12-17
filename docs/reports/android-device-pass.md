@@ -50,7 +50,7 @@ APK has never been started (`android/README.md`, "What the release build proves,
 ### 4. An incoming call in the middle of the conversation
 
 - **Do:** Have someone call the phone during a conversation. Once let it ring and reject it, once answer it and hang up.
-- **Must see:** The session pauses (the seam shows Paused) as soon as the call comes in; the microphone indicator goes off; after the call ends a tap on the seam resumes, and the conversation goes on with both microphone and sound working.
+- **Must see:** The session pauses (the seam shows Paused) as soon as the call comes in; the microphone indicator goes off. In both cases, rejected and answered, listening resumes by itself once the call has ended, with no tap on the seam: the seam leaves Paused, the microphone indicator comes back, and the conversation goes on with both microphone and sound working. The exception is a conversation you had paused yourself before the call: that one stays paused. (A tap made during the call is covered by item 4 of the Task 9 list.)
 - Result: waiting for the owner's phone.
 
 ### 5. A Bluetooth headset connected and disconnected in the middle of the conversation
@@ -62,7 +62,7 @@ APK has never been started (`android/README.md`, "What the release build proves,
 ### 6. Home button, screen lock and force-stop in the middle of the conversation
 
 - **Do:** In a conversation, once press Home, once lock the screen, once force-stop the app from Settings. Each time wait a minute, then open the app again.
-- **Must see:** The microphone indicator goes off at once in each case. After Home and after the lock the conversation screen is back and ready to resume. After the force-stop the conversation so far is in the history.
+- **Must see:** The microphone indicator goes off at once in each case. After Home and after the lock the conversation screen is back and listening again by itself (unless you had paused it before). After the force-stop the conversation so far is in the history.
 - Result: waiting for the owner's phone.
 
 ### 7. Push-to-talk in a noisy place
@@ -145,9 +145,9 @@ are the behaviours that no test on a computer can show. Each item has its own re
    - Result: waiting for the owner's phone.
 3. DataStore on disk across process death: the install id must survive and must not be generated again.
    - Result: waiting for the owner's phone.
-4. Interruption, resume and ended flows with the real audio route and microphone. In particular: a tap to resume during a phone call (focus is refused, the session stays held with no microphone, and you must tap again after the call), and a Bluetooth connect followed by a tap.
+4. Interruption, resume and ended flows with the real audio route and microphone. In particular: a tap to resume during a phone call (focus is refused, the session stays held with no microphone, and a tap made during the call does not resume it; listening resumes when the call ends, or by a tap after it), and a Bluetooth connect followed by a tap.
    - Result: waiting for the owner's phone.
-5. That the app's copy of `strings.json` is found inside the installed APK (the Java resources of the `:core` jar must be packaged), in the release build with R8 as well as the debug build.
+5. That `strings.json` is found at run time, in the release build with R8 as well as the debug build (that the file is in the release APK is checked by `ci/check-release.py`).
    - Result: waiting for the owner's phone.
 
 ### The conversation screen (Task 10)

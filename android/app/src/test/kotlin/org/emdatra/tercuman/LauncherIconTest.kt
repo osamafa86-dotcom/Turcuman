@@ -72,7 +72,7 @@ class LauncherIconTest {
 
     @Test fun `the foreground carries the three glyphs of app-icon svg and the background its colour`() {
         val icon = svg("app-icon.svg")
-        // The first path is the rounded square: its fill is the background layer; the other three are the glyphs.
+        // The <rect> is the rounded square: its fill is the background layer; the paths are the glyphs.
         val square = Regex("""<rect[^>]*fill="(#[0-9A-Fa-f]{6})"""").find(icon)!!.groupValues[1]
         assertTrue(drawable("ic_launcher_background.xml").contains("#FF" + square.drop(1).uppercase()))
         assertEquals(svgPaths(icon), xmlPaths(drawable("ic_launcher_foreground.xml")))

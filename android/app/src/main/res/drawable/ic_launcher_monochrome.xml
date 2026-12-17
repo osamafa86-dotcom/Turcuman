@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generated from design/brand/symbol.svg for themed icons: the system uses only the shape (alpha) and tints it.
-     The 96 box is drawn at 0.6 on the 108 dp canvas (viewport 180) and centred on the symbol's own centre. -->
+     symbol.svg's glyphs are app-icon.svg's glyphs times 1.55 plus (45.6, 49.6), so this layer is the foreground's
+     geometry (viewport 360, 60 of margin) with the symbol's paths mapped by that transform: the themed glyph lies on the
+     coloured one. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="180"
-    android:viewportHeight="180">
+    android:viewportWidth="360"
+    android:viewportHeight="360">
     <group
-        android:translateX="41.5"
-        android:translateY="45.5">
+        android:translateX="105.6"
+        android:translateY="109.6"
+        android:scaleX="1.55"
+        android:scaleY="1.55">
         <path
             android:pathData="M12 44C12 64 24 74 48 74C72 74 84 64 84 42"
             android:strokeWidth="11"

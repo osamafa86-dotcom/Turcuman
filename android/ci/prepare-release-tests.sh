@@ -164,6 +164,18 @@ check_no_token
 [ "$(read_property "$(props)" APP_TOKEN)" = "$all_symbols_token" ] || fail "APP_TOKEN does not read back unchanged"
 [ "$(wc -l < "$(props)")" -eq 2 ] || fail "local.properties does not have exactly two lines"
 
+# A local.properties that cannot be read is an error, not an empty file (a directory stands in for it here: a
+# read of it fails whoever runs the test, root included).
+name="an unreadable local.properties stops the script" cases=$((cases + 1))
+setup bare
+mkdir "$(props)"
+run "$host" "$good_token"
+check_no_token
+[ "$status" -ne 0 ] || fail "exit 0, expected a failure"
+[[ $output == *"could not be read"* ]] || fail "the message does not say the file could not be read"
+[ -d "$(props)" ] || fail "local.properties was replaced"
+[ -z "$(ls -A "$dir/android" | grep -v -e '^ci$' -e '^local.properties$')" ] || fail "a stray file was left in android/"
+
 name="running twice leaves two lines of this script" cases=$((cases + 1))
 setup
 run "$host" "$good_token"

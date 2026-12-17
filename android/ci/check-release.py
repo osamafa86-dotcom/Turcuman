@@ -6,6 +6,7 @@
 Run from android/. It checks, and exits 1 with a list when anything fails:
   * the merged manifest: exactly the app's three permissions plus androidx's own signature permission, no debuggable,
     allowBackup="false", versionName 1.0.0, a launcher label and icons;
+  * strings.json is a zip entry of the APK, where Strings.load() reads it from;
   * the release dex (names restored with R8's mapping): the serializer of every ClientMsg / ServerMsg message, the Room
     database and its generated classes, the DataStore classes and OkHttp's WebSocket survived shrinking;
   * the address and the token: BuildConfig.java (what the build compiled) holds exactly the two given values, or two
@@ -74,8 +75,13 @@ def protocol_messages():
     names = []
     for parent in ("ServerMsg", "ClientMsg"):
         body = re.search(r"sealed interface %s \{(.*?)\n\}\n" % parent, source, re.S).group(1)
-        for kind, name in re.findall(r"@SerialName\([^)]*\)\s+(data class|data object|class|object)\s+(\w+)", body):
-            names.append((parent, kind, name))
+        found = re.findall(r"@SerialName\([^)]*\)\s+(data class|data object|class|object)\s+(\w+)", body)
+        # Never vacuous: as many messages as the body declares types (every declaration here starts a line with
+        # "data class", "data object", "class" or "object" after its annotations), and at least one.
+        declared = len(re.findall(r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:data class|data object|class|object)\s+\w+", body, re.M))
+        if not found or len(found) != declared:
+            sys.exit("check-release: Protocol.kt: %s has %d message types the pattern reads, %d declared" % (parent, len(found), declared))
+        names.extend((parent, kind, name) for kind, name in found)
     return names
 
 
@@ -118,7 +124,7 @@ def main():
     tool = apkanalyzer()
 
     manifest = run(tool, "manifest", "print", args.apk)
-    found = set(re.findall(r'<uses-permission\s+android:name="([^"]+)"', manifest))
+    found = set(re.findall(r'<uses-permission(?:-sdk-23)?\s+android:name="([^"]+)"', manifest))
     check(found == PERMISSIONS, "the manifest asks for exactly the three permissions and androidx's signature permission")
     check("android:debuggable" not in manifest, "the manifest has no debuggable")
     check('android:allowBackup="false"' in manifest, 'allowBackup="false"')
@@ -126,6 +132,9 @@ def main():
     check(re.search(r"<application[^>]*android:label=", manifest) is not None, "the application has a label")
     check(re.search(r"<application[^>]*android:icon=", manifest) is not None
           and re.search(r"<application[^>]*android:roundIcon=", manifest) is not None, "the application has an icon and a round icon")
+
+    with zipfile.ZipFile(args.apk) as z:
+        check("strings.json" in z.namelist(), "strings.json (the app's copy of the interface text) is in the APK")
 
     listing = run(tool, "dex", "packages", "--defined-only", "--proguard-mappings", args.mapping, args.apk)
     classes = {line.split()[-1] for line in listing.splitlines() if line.startswith("C ")}
