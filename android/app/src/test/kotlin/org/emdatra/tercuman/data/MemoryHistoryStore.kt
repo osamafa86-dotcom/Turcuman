@@ -5,11 +5,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.emdatra.tercuman.core.LanguagePair
+import org.emdatra.tercuman.core.SavedConversation
+import org.emdatra.tercuman.core.SavedExchange
+import org.emdatra.tercuman.core.matches
 
-/**
- * A [HistoryStore] that lives as long as the process: the app's store until Task 13 adds Room, and the tests'.
- * Search here is a plain case-insensitive match on source and target; the spec's full rules come with Room.
- */
+/** A [HistoryStore] that lives as long as the process, with the same contract as [HistoryRepository]; the tests' store. */
 class MemoryHistoryStore : HistoryStore {
     private class Entry(val conversation: SavedConversation, val exchanges: List<SavedExchange>)
 
@@ -18,9 +18,9 @@ class MemoryHistoryStore : HistoryStore {
 
     override fun list(query: String): Flow<List<SavedConversation>> = entries.map { all ->
         all.values
-            .filter { e -> query.isBlank() || e.exchanges.any { it.source.contains(query, true) || it.target.contains(query, true) } }
+            .filter { e -> query.isBlank() || e.exchanges.any { matches(query, it.source) || matches(query, it.target) } }
             .map { it.conversation }
-            .sortedByDescending { it.startedAt }
+            .sortedWith(compareByDescending<SavedConversation> { it.startedAt }.thenByDescending { it.id })
     }
 
     override suspend fun conversation(id: Long): SavedConversation? = entries.value[id]?.conversation
@@ -28,6 +28,7 @@ class MemoryHistoryStore : HistoryStore {
     override suspend fun exchanges(id: Long): List<SavedExchange> = entries.value[id]?.exchanges.orEmpty()
 
     override suspend fun save(id: Long?, startedAt: Long, pair: LanguagePair, exchanges: List<SavedExchange>): Long {
+        if (id != null && id !in entries.value) return id
         val key = id ?: nextId
         nextId = maxOf(nextId, key + 1)
         val conversation = SavedConversation(

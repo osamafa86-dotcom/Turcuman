@@ -60,4 +60,12 @@ class DataStoreSettingsStoreTest {
         store.settings.first()
         assertEquals(id, store.installId)
     }
+
+    @Test
+    fun `a stored rate reads as the nearest one the engine takes, and one that is not a positive number as the default`() = runBlocking {
+        for ((stored, read) in listOf(1.1 to 1.15, 0.9 to 0.85, 1.0 to 1.0, 1.075 to 1.0, Double.NaN to 1.0, -2.0 to 1.0, 0.0 to 1.0)) {
+            store.update { it.copy(rate = stored) }
+            assertEquals(read, store.settings.first().rate, "$stored")
+        }
+    }
 }

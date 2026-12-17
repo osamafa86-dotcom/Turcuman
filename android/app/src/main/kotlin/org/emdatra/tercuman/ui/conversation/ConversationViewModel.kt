@@ -29,6 +29,7 @@ import org.emdatra.tercuman.core.Line
 import org.emdatra.tercuman.core.ListenMode
 import org.emdatra.tercuman.core.Phase
 import org.emdatra.tercuman.core.PlaybackState
+import org.emdatra.tercuman.core.SavedExchange
 import org.emdatra.tercuman.core.SessionClient
 import org.emdatra.tercuman.core.Side
 import org.emdatra.tercuman.core.Strings
@@ -37,7 +38,6 @@ import org.emdatra.tercuman.core.Who
 import org.emdatra.tercuman.core.halfLines
 import org.emdatra.tercuman.core.statusCaption
 import org.emdatra.tercuman.data.HistoryStore
-import org.emdatra.tercuman.data.SavedExchange
 import org.emdatra.tercuman.data.Settings
 import org.emdatra.tercuman.data.SettingsStore
 import org.emdatra.tercuman.ui.components.SeamState

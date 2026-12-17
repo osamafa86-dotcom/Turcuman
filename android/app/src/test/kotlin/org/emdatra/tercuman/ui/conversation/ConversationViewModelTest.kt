@@ -28,6 +28,7 @@ import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.LanguagePair
 import org.emdatra.tercuman.core.ListenMode
 import org.emdatra.tercuman.core.PlaybackState
+import org.emdatra.tercuman.core.SavedExchange
 import org.emdatra.tercuman.core.SessionClient
 import org.emdatra.tercuman.core.Strings
 import org.emdatra.tercuman.core.Voice
@@ -35,7 +36,6 @@ import org.emdatra.tercuman.core.Who
 import org.emdatra.tercuman.data.HistoryStore
 import org.emdatra.tercuman.data.MemoryHistoryStore
 import org.emdatra.tercuman.data.MemorySettingsStore
-import org.emdatra.tercuman.data.SavedExchange
 import org.emdatra.tercuman.data.Settings
 import org.emdatra.tercuman.ui.components.SeamState
 import org.junit.Test
@@ -151,6 +151,16 @@ private class GatedHistoryStore(private val inner: MemoryHistoryStore = MemoryHi
 
     override suspend fun save(id: Long?, startedAt: Long, pair: LanguagePair, exchanges: List<SavedExchange>): Long {
         gate.await()
+        return inner.save(id, startedAt, pair, exchanges)
+    }
+}
+
+/** A history in memory that records every save it is asked for: the id given and the number of exchanges. */
+private class CountingHistoryStore(val inner: MemoryHistoryStore = MemoryHistoryStore()) : HistoryStore by inner {
+    val saves = mutableListOf<Pair<Long?, Int>>()
+
+    override suspend fun save(id: Long?, startedAt: Long, pair: LanguagePair, exchanges: List<SavedExchange>): Long {
+        saves += id to exchanges.size
         return inner.save(id, startedAt, pair, exchanges)
     }
 }
@@ -795,7 +805,8 @@ class ConversationViewModelTest {
 
     @Test
     fun `the conversation is saved when the screen is hidden and after each translated utterance`() = runTest {
-        val rig = Rig(this)
+        val history = CountingHistoryStore()
+        val rig = Rig(this, history = history)
         rig.clock = 5_000L
         rig.online()
         rig.serve(final("u1", "مرحبا"))
@@ -805,15 +816,15 @@ class ConversationViewModelTest {
         assertEquals(5_000L, first.startedAt, "when the first line appeared")
         assertEquals(1, first.count)
         rig.serve(final("u2", "Evet", who = "guest"), translated("u2", "نعم", lang = "ar"))
-        val second = rig.history.list("").first().single()
-        assertEquals(first.id, second.id)
-        assertEquals(2, second.count)
-        rig.history.deleteAll()
+        val second = rig.history.list("").first()
+        assertEquals(listOf(first.id), second.map { it.id })
+        assertEquals(2, second.single().count)
+        assertEquals(2, history.saves.size)
         rig.vm.onHidden()
         runCurrent()
-        val third = rig.history.list("").first().single()
-        assertEquals(first.id, third.id, "hidden: saved again, into the same id")
-        assertEquals(2, third.count)
+        assertEquals(3, history.saves.size, "hidden: saved again")
+        assertEquals(first.id to 2, history.saves.last(), "into the same id")
+        assertEquals(listOf(first.id), rig.history.list("").first().map { it.id })
     }
 
     @Test

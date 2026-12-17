@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.room)
 }
 
 // ENGINE_URL and APP_TOKEN: android/local.properties first, then the environment, else empty (CI builds).
@@ -62,6 +63,11 @@ android {
     }
 }
 
+room {
+    // The schema of each database version is committed, so that a later version can test its migration.
+    schemaDirectory("$projectDir/schemas")
+}
+
 roborazzi {
     // Goldens are committed here; verifyRoborazziDebug compares against them.
     outputDir.set(file("src/test/snapshots"))
@@ -84,6 +90,10 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     // WindowCompat: the colour of the system bar icons (ruling A62).
     implementation(libs.androidx.core)
+    // The saved conversations (spec §5 "History").
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // createComposeRule() (UtteranceTextTest) and the activity it hosts content in.
     testImplementation(platform(libs.androidx.compose.bom))

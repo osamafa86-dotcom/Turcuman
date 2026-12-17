@@ -24,8 +24,9 @@ import org.emdatra.tercuman.core.SessionClient
 import org.emdatra.tercuman.core.Strings
 import org.emdatra.tercuman.core.Utterance
 import org.emdatra.tercuman.data.DataStoreSettingsStore
+import org.emdatra.tercuman.data.HistoryDb
+import org.emdatra.tercuman.data.HistoryRepository
 import org.emdatra.tercuman.data.HistoryStore
-import org.emdatra.tercuman.data.MemoryHistoryStore
 import org.emdatra.tercuman.net.OkHttpTransport
 import org.emdatra.tercuman.net.engineHttpClient
 import org.emdatra.tercuman.net.engineUrl
@@ -61,7 +62,7 @@ class AppContainer(context: Context) {
         PreferenceDataStoreFactory.create(produceFile = { app.preferencesDataStoreFile("settings") }),
     )
 
-    val history: HistoryStore = MemoryHistoryStore()
+    val history: HistoryStore = HistoryRepository(HistoryDb.open(app))
 
     val slot = SessionSlot()
 

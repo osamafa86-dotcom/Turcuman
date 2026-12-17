@@ -46,12 +46,12 @@ import kotlinx.coroutines.SupervisorJob
 import org.emdatra.tercuman.MainActivity
 import org.emdatra.tercuman.SessionSlot
 import org.emdatra.tercuman.core.Lang
+import org.emdatra.tercuman.core.SavedConversation
 import org.emdatra.tercuman.core.SessionClient
 import org.emdatra.tercuman.core.Strings
 import org.emdatra.tercuman.data.HistoryStore
 import org.emdatra.tercuman.data.MemoryHistoryStore
 import org.emdatra.tercuman.data.MemorySettingsStore
-import org.emdatra.tercuman.data.SavedConversation
 import org.emdatra.tercuman.data.Settings
 import org.emdatra.tercuman.ui.conversation.ConversationViewModel
 import org.emdatra.tercuman.ui.conversation.FakeMic
