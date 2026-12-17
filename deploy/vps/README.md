@@ -8,7 +8,7 @@ them; nothing here is run by hand. The full story is in [`docs/deploy.md`](../..
 | File | What it is |
 |---|---|
 | `docker-compose.yml` | One service, `tercuman-engine`, built from `engine/Dockerfile`. Joins the shared `deploy_default` network only and publishes no port. Read-only root, no capabilities, memory, process and log limits. |
-| `engine.env` | The non-secret settings (port, proxy hops, dev page, placeholder voice ids, translation vendor, speech-to-text vendor). Versioned. |
+| `engine.env` | The non-secret settings (port, proxy hops, dev page, voice ids, translation vendor, speech-to-text vendor). Versioned. |
 | `tercuman.caddy.tmpl` | The site's block for the shared Caddy. The infrastructure repository renders it: `__HOST__` becomes the site address and `__TLS__` becomes `tls internal` (or nothing). |
 | `check-template.py` | Checks the template against the renderer's rules (each placeholder once, none in a comment, braces balanced). CI runs it on every push. |
 
@@ -28,7 +28,7 @@ interpolation, where `TERCUMAN_ENV_FILE` is not defined.
 
 The secrets file lives on the server only (mode 600), written by the infrastructure repository from
 its GitHub Actions secrets. It holds the variables that `engine/.env.example` lists under
-"Secrets", except `VOICE_CALM_ID` and `VOICE_CLEAR_ID`, which are in `engine.env`. With
+"Secrets", except `VOICE_CALM_ID`, `VOICE_CLEAR_ID` and the twelve `VOICE_<KIND>_<LANG>` variables, which are in `engine.env`. With
 `TRANSLATION_VENDOR=gemini` and `STT_VENDOR=elevenlabs` (in `engine.env`) that is
 `ELEVENLABS_API_KEY`, `GEMINI_API_KEY` and `APP_TOKEN`. `APP_TOKEN` is at least 6 letters and
 digits; the engine refuses to start with a shorter one (a long random one is safer). `ANTHROPIC_API_KEY` is needed only when

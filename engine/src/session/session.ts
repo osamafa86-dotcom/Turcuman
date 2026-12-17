@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Config } from "../config.js";
 import { EchoGuard } from "../echo/guard.js";
-import { REPLAY_ID, type ClientMsg, type Flag, type Lang, type ServerMsg, type Who } from "../protocol.js";
+import { REPLAY_ID, voiceKind, type ClientMsg, type Flag, type Lang, type ServerMsg, type VoiceKind, type Who } from "../protocol.js";
 import { Segmenter, type SegEvent } from "../segment/segmenter.js";
 import { SttError, type SttFactory, type SttToken } from "../stt/types.js";
 import { MarkerStream, wrapFlag } from "../text/markers.js";
@@ -80,7 +80,7 @@ export class Session {
   private guest: Lang = "tr";
   private mode: "auto" | "ptt" = "auto";
   private speakOn = true;
-  private voice: "calm" | "clear" = "calm";
+  private voice: VoiceKind = "woman-calm";
   private rate = 1;
   private pressed: Who | null = null;
   private forced: Who | null = null;
@@ -194,7 +194,7 @@ export class Session {
     this.guest = m.guest;
     this.mode = m.mode;
     this.speakOn = m.speak;
-    this.voice = m.voice;
+    this.voice = voiceKind(m.voice);
     this.rate = m.rate;
     this.startedAt = this.deps.now();
     this.lastAudioAt = this.startedAt;
@@ -214,7 +214,7 @@ export class Session {
     }
     if (m.guest !== undefined && m.guest !== this.guest) this.changeGuest(m.guest);
     if (m.mode !== undefined && m.mode !== this.mode) this.changeMode(m.mode);
-    if (m.voice !== undefined) this.voice = m.voice;
+    if (m.voice !== undefined) this.voice = voiceKind(m.voice);
     if (m.rate !== undefined) this.rate = m.rate;
     if (m.speak !== undefined && m.speak !== this.speakOn) {
       this.speakOn = m.speak;

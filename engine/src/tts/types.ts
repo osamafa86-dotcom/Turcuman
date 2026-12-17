@@ -1,9 +1,9 @@
-import type { Lang } from "../protocol.js";
+import type { Lang, VoiceKind } from "../protocol.js";
 
 export interface TtsRequest {
   text: string;
   lang: Lang;
-  voice: "calm" | "clear";
+  voice: VoiceKind;
   rate: number;
   previousText?: string;
 }

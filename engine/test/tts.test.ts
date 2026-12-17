@@ -18,13 +18,16 @@ type Mode =
   | { kind: "chunks"; chunks: Buffer[] }
   | { kind: "status"; status: number }
   | { kind: "hang"; first?: Buffer }
-  | { kind: "destroy"; first: Buffer };
+  | { kind: "destroy"; first: Buffer }
+  /** A voice id in `refuse` is answered with its status; every other voice gets audio. */
+  | { kind: "byVoice"; refuse: Record<string, number>; chunks: Buffer[] };
 
 let server: http.Server;
 let cfg: Config;
 let seen: Seen[];
 let mode: Mode;
 let requests = 0;
+let port = 0;
 
 beforeEach(async () => {
   seen = [];
@@ -40,9 +43,13 @@ beforeEach(async () => {
     req.on("end", () => {
       entry.body = JSON.parse(Buffer.concat(parts).toString("utf8"));
       const m = mode;
+      const refused = m.kind === "byVoice" ? Object.entries(m.refuse).find(([v]) => entry.url?.includes(`/${v}/`)) : undefined;
+      if (refused !== undefined) {
+        res.writeHead(refused[1], { "content-type": "application/json" }); res.end('{"detail":"secret body"}'); return;
+      }
       if (m.kind === "status") { res.writeHead(m.status, { "content-type": "application/json" }); res.end('{"detail":"secret body"}'); return; }
       res.writeHead(200, { "content-type": "application/octet-stream" });
-      if (m.kind === "chunks") {
+      if (m.kind === "chunks" || m.kind === "byVoice") {
         let i = 0;
         const next = (): void => {
           const c = m.chunks[i++];
@@ -60,8 +67,8 @@ beforeEach(async () => {
     });
   });
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
-  const port = (server.address() as AddressInfo).port;
-  cfg = loadConfig({ ...SECRETS, ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
+  port = (server.address() as AddressInfo).port;
+  cfg = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "tr-woman", ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
 });
 
 afterEach(async () => {
@@ -69,7 +76,7 @@ afterEach(async () => {
   await new Promise<void>(r => server.close(() => r()));
 });
 
-const req: TtsRequest = { text: "Merhaba.", lang: "tr", voice: "calm", rate: 1, };
+const req: TtsRequest = { text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1, };
 const sig = (): AbortSignal => new AbortController().signal;
 
 async function drain(it: AsyncIterable<Buffer>): Promise<Buffer[]> {
@@ -92,23 +99,149 @@ async function until(cond: () => boolean, ms = 2000): Promise<void> {
 describe("ElevenLabsTts", () => {
   test("requests the stream endpoint with the right voice, model, language and speed", async () => {
     const tts = new ElevenLabsTts(cfg);
-    await drain(tts.synthesize({ text: "Merhaba.", lang: "tr", voice: "calm", rate: 1.15, previousText: "Evet." }, sig()));
+    await drain(tts.synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1.15, previousText: "Evet." }, sig()));
     const s = seen[0]!;
     expect(s.method).toBe("POST");
-    expect(s.url).toBe(`/v1/text-to-speech/${cfg.voiceCalmId}/stream?output_format=pcm_24000`);
+    expect(s.url).toBe("/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000");
     expect(s.headers["xi-api-key"]).toBe(cfg.elevenLabsApiKey);
     expect(s.headers["content-type"]).toBe("application/json");
     expect(s.body).toEqual({ text: "Merhaba.", model_id: "eleven_flash_v2_5", language_code: "tr",
       voice_settings: { speed: 1.15 }, previous_text: "Evet." });
   });
 
-  test("voice clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
+  test("voice man-clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
     const tts = new ElevenLabsTts(cfg);
-    await drain(tts.synthesize({ ...req, voice: "clear" }, sig()));
+    await drain(tts.synthesize({ ...req, lang: "en", voice: "man-clear" }, sig()));
     await drain(tts.synthesize({ ...req, previousText: "" }, sig()));
     expect(seen[0]!.url).toContain(`/${cfg.voiceClearId}/`);
     expect("previous_text" in seen[0]!.body).toBe(false);
     expect("previous_text" in seen[1]!.body).toBe(false);
+  });
+
+  test("the voice is the kind's voice for the language being spoken", async () => {
+    await drain(new ElevenLabsTts(cfg).synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, sig()));
+    await drain(new ElevenLabsTts(cfg).synthesize({ text: "مرحبا.", lang: "ar", voice: "woman-calm", rate: 1 }, sig()));
+    expect(seen[0]!.url).toBe("/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000");
+    expect(seen[1]!.url).toBe(`/v1/text-to-speech/${cfg.voiceCalmId}/stream?output_format=pcm_24000`);
+  });
+
+  /** The Turkish voices of all four kinds, so a refused voice has native replacements. */
+  const trAll = (): Config => loadConfig({ ...SECRETS, ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}`,
+    VOICE_WOMAN_CALM_TR: "wc", VOICE_WOMAN_CLEAR_TR: "wx", VOICE_MAN_CALM_TR: "mc", VOICE_MAN_CLEAR_TR: "mx" });
+  const path = (id: string): string => `/v1/text-to-speech/${id}/stream?output_format=pcm_24000`;
+  const wc: TtsRequest = { text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 };
+  const audio = Buffer.from([1, 0, 2, 0]);
+
+  test.each([404, 403])("a voice the vendor answers %i for is replaced by the next native voice, not the last resort", async status => {
+    const c = loadConfig({ ...SECRETS, ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}`, VOICE_WOMAN_CALM_TR: "tr-woman", VOICE_WOMAN_CLEAR_TR: "tr-woman2" });
+    mode = { kind: "byVoice", refuse: { "tr-woman": status }, chunks: [audio] };
+    const lines: [string, Record<string, unknown>][] = [];
+    const out = await drain(new ElevenLabsTts(c, fetch, (e, f) => lines.push([e, f])).synthesize(wc, sig()));
+    expect(Buffer.concat(out)).toEqual(audio);
+    expect(seen.map(s => s.url)).toEqual([path("tr-woman"), path("tr-woman2")]);
+    expect(seen[1]!.body).toEqual(seen[0]!.body);
+    expect(lines).toEqual([["tts_voice_fallback", { kind: "woman-calm", lang: "tr", status, tried: 2 }]]);
+  });
+
+  test("three refused in a row: the fourth is used and tried is 4; nothing but ids and numbers is logged", async () => {
+    mode = { kind: "byVoice", refuse: { wc: 404, wx: 403, mc: 404 }, chunks: [audio] };
+    const lines: [string, Record<string, unknown>][] = [];
+    const out = await drain(new ElevenLabsTts(trAll(), fetch, (e, f) => lines.push([e, f])).synthesize(wc, sig()));
+    expect(Buffer.concat(out)).toEqual(audio);
+    expect(seen.map(s => s.url)).toEqual([path("wc"), path("wx"), path("mc"), path("mx")]);
+    expect(lines).toEqual([["tts_voice_fallback", { kind: "woman-calm", lang: "tr", status: 404, tried: 4 }]]);
+    expect(JSON.stringify(lines)).not.toContain("secret");
+  });
+
+  test("every candidate refused: TtsError with the last status, one request per distinct id, one log line", async () => {
+    mode = { kind: "byVoice", refuse: { wc: 404, wx: 404, mc: 404, mx: 404, "calm-voice": 404, "clear-voice": 403 }, chunks: [audio] };
+    const lines: [string, Record<string, unknown>][] = [];
+    const e = await rejection(drain(new ElevenLabsTts(trAll(), fetch, (e, f) => lines.push([e, f])).synthesize(wc, sig())));
+    expect(e).toMatchObject({ name: "TtsError", status: 403, message: "tts http 403" });
+    expect(seen.map(s => s.url)).toEqual(["wc", "wx", "mc", "mx", "calm-voice", "clear-voice"].map(path));
+    expect(lines).toEqual([["tts_voice_fallback", { kind: "woman-calm", lang: "tr", status: 404, tried: 6 }]]);
+  });
+
+  test("a 404 for the only candidates of a language is not repeated beyond the list, and a first voice that answers logs nothing", async () => {
+    mode = { kind: "byVoice", refuse: { "calm-voice": 404, "clear-voice": 404 }, chunks: [] };
+    const e1 = await rejection(drain(new ElevenLabsTts(cfg).synthesize({ text: "مرحبا.", lang: "ar", voice: "woman-calm", rate: 1 }, sig())));
+    expect(e1).toMatchObject({ name: "TtsError", status: 404 });
+    expect(requests).toBe(2);
+    const lines: unknown[] = [];
+    mode = { kind: "byVoice", refuse: {}, chunks: [audio] };
+    await drain(new ElevenLabsTts(cfg, fetch, (e, f) => lines.push([e, f])).synthesize(req, sig()));
+    expect(lines).toEqual([]);
+  });
+
+  test.each([500, 429])("a %i on the first candidate ends the request: no second request, no log line", async status => {
+    mode = { kind: "byVoice", refuse: { wc: status }, chunks: [audio] };
+    const lines: unknown[] = [];
+    const e = await rejection(drain(new ElevenLabsTts(trAll(), fetch, (e, f) => lines.push([e, f])).synthesize(wc, sig())));
+    expect(e).toMatchObject({ name: "TtsError", status, message: `tts http ${status}` });
+    expect(requests).toBe(1);
+    expect(lines).toEqual([]);
+  });
+
+  test("a 500 after a refusal also ends the request at once, and the log line is still written", async () => {
+    mode = { kind: "byVoice", refuse: { wc: 404, wx: 500 }, chunks: [audio] };
+    const lines: [string, Record<string, unknown>][] = [];
+    const e = await rejection(drain(new ElevenLabsTts(trAll(), fetch, (e, f) => lines.push([e, f])).synthesize(wc, sig())));
+    expect(e).toMatchObject({ name: "TtsError", status: 500 });
+    expect(requests).toBe(2);
+    expect(lines).toEqual([["tts_voice_fallback", { kind: "woman-calm", lang: "tr", status: 404, tried: 2 }]]);
+  });
+
+  test("a log function that throws does not turn a fall-back into a failure", async () => {
+    mode = { kind: "byVoice", refuse: { wc: 404 }, chunks: [audio] };
+    const out = await drain(new ElevenLabsTts(trAll(), fetch, () => { throw new Error("log is down"); }).synthesize(wc, sig()));
+    expect(Buffer.concat(out)).toEqual(audio);
+    expect(seen.map(s => s.url)).toEqual([path("wc"), path("wx")]);
+  });
+
+  test("an abort while the fall-back request is on its way ends quietly", async () => {
+    // the per-language voice answers 404; the next candidate (the last resort here) is left hanging by the handler below
+    const hangId = cfg.voiceCalmId;
+    server.removeAllListeners("request");
+    const handler = (req: http.IncomingMessage, res: http.ServerResponse): void => {
+      requests++;
+      const entry: Seen = { method: req.method, url: req.url, headers: req.headers, body: undefined, closed: false };
+      seen.push(entry);
+      res.on("close", () => { entry.closed = true; });
+      req.resume();
+      req.on("end", () => {
+        if (entry.url?.includes("/tr-woman/")) { res.writeHead(404); res.end("{}"); return; }
+        if (entry.url?.includes(`/${hangId}/`)) { res.writeHead(200); res.flushHeaders(); } // never ends
+      });
+    };
+    server.on("request", handler);
+    const ctl = new AbortController();
+    const lines: unknown[] = [];
+    const done = drain(new ElevenLabsTts(cfg, fetch, (e, f) => lines.push([e, f])).synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, ctl.signal));
+    await until(() => seen.length === 2);
+    ctl.abort();
+    expect(await done).toEqual([]);
+    expect(lines).toEqual([["tts_voice_fallback", { kind: "woman-calm", lang: "tr", status: 404, tried: 2 }]]); // a voice had answered before the abort
+    expect(seen.map(s => s.url)).toEqual([
+      "/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000",
+      `/v1/text-to-speech/${hangId}/stream?output_format=pcm_24000`]);
+    await until(() => seen[0]!.closed && seen[1]!.closed);
+  });
+
+  test("an abort between two attempts: no further request, no log line, no error", async () => {
+    const ctl = new AbortController();
+    server.removeAllListeners("request");
+    server.on("request", (rq: http.IncomingMessage, res: http.ServerResponse) => {
+      requests++;
+      seen.push({ method: rq.method, url: rq.url, headers: rq.headers, body: undefined, closed: false });
+      rq.resume();
+      rq.on("end", () => { ctl.abort(); res.writeHead(404); res.end("{}"); }); // the caller gives up as the refusal arrives
+    });
+    const lines: unknown[] = [];
+    const out = await drain(new ElevenLabsTts(trAll(), fetch, (e, f) => lines.push([e, f])).synthesize(wc, ctl.signal));
+    expect(out).toEqual([]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(requests).toBe(1);
+    expect(lines).toEqual([]);
   });
 
   test("re-chunks odd-sized network chunks into even-length buffers, losing nothing", async () => {

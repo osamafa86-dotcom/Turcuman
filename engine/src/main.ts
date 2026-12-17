@@ -27,7 +27,7 @@ async function main(): Promise<void> {
   const stt = makeStt(cfg);
   // R79: only the chosen vendor's client is built (rule 12's timeout and retry live there).
   const { translator, alternatives } = makeTranslation(cfg);
-  const tts = new ElevenLabsTts(cfg);
+  const tts = new ElevenLabsTts(cfg, fetch, log);
   const limiter = new UsageLimiter({ dailyMinutes: cfg.dailyMinutes, now: Date.now });
 
   const server = createServer({

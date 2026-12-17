@@ -1,4 +1,5 @@
 import { inboundAudioCapacity } from "./limits/audio-rate.js";
+import { VOICE_KINDS, type Lang, type VoiceKind } from "./protocol.js";
 
 export type SttVendor = "elevenlabs" | "soniox";
 export type TranslationVendor = "gemini" | "claude";
@@ -54,6 +55,8 @@ export interface Config {
   appToken: string;
   voiceCalmId: string;
   voiceClearId: string;
+  /** Optional vendor voice ids by kind and language (VOICE_<KIND>_<LANG>); a missing entry is not set. */
+  voices: Record<VoiceKind, Partial<Record<Lang, string>>>;
 
   port: number;
   devPage: boolean;
@@ -89,6 +92,42 @@ const FALLBACKS: readonly TranslationFallbacks[] = ["default", "none"];
 const ELEVENLABS_IDLE_CLOSE_MS = 15_000;
 /** R95 (R60): the shortest APP_TOKEN the engine starts with. The owner set it to 6 (R98). */
 const MIN_APP_TOKEN = 6;
+
+const VOICE_LANGS: readonly Lang[] = ["ar", "tr", "en"];
+
+function readVoices(get: (name: string) => string | undefined): Config["voices"] {
+  const voices: Config["voices"] = { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} };
+  for (const kind of VOICE_KINDS) {
+    for (const lang of VOICE_LANGS) {
+      const v = get(`VOICE_${kind.replace("-", "_").toUpperCase()}_${lang.toUpperCase()}`);
+      if (v !== undefined) voices[kind][lang] = v.trim();
+    }
+  }
+  return voices;
+}
+
+/**
+ * The voices to try for a kind in a language, in order, each id once and unset ones skipped: the kind's own;
+ * the other kind of the same sex; the two kinds of the other sex (the one with the same word first); then
+ * the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear one) and
+ * the other last resort. Never empty: both last resorts are required.
+ */
+export function voiceFor(cfg: Config, kind: VoiceKind, lang: Lang): { candidates: string[] } {
+  const calm = kind.endsWith("-calm");
+  const sex = kind.startsWith("woman") ? "woman" : "man";
+  const otherSex = sex === "woman" ? "man" : "woman";
+  const word = calm ? "calm" : "clear";
+  const otherWord = calm ? "clear" : "calm";
+  const ordered: (string | undefined)[] = [
+    cfg.voices[kind][lang],
+    cfg.voices[`${sex}-${otherWord}`][lang],
+    cfg.voices[`${otherSex}-${word}`][lang],
+    cfg.voices[`${otherSex}-${otherWord}`][lang],
+    calm ? cfg.voiceCalmId : cfg.voiceClearId,
+    calm ? cfg.voiceClearId : cfg.voiceCalmId,
+  ];
+  return { candidates: [...new Set(ordered.filter((id): id is string => id !== undefined))] };
+}
 
 /**
  * Reads the engine's settings from the environment. A blank variable counts as unset.
@@ -179,8 +218,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     anthropicApiKey: secret("ANTHROPIC_API_KEY"),
     elevenLabsApiKey: secret("ELEVENLABS_API_KEY"),
     appToken: secret("APP_TOKEN"),
-    voiceCalmId: secret("VOICE_CALM_ID"),
-    voiceClearId: secret("VOICE_CLEAR_ID"),
+    voiceCalmId: secret("VOICE_CALM_ID").trim(),
+    voiceClearId: secret("VOICE_CLEAR_ID").trim(),
+    voices: readVoices(get),
 
     port: int("PORT", 8080, 1, 65535),
     devPage: env.DEV_PAGE === "1",

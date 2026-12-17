@@ -5,6 +5,15 @@ export type Who = "me" | "guest";
 export interface Flag { n: number; start: number; end: number }
 
 const lang = z.enum(["ar", "tr", "en"]);
+export const VOICE_KINDS = ["woman-calm", "woman-clear", "man-calm", "man-clear"] as const;
+export type VoiceKind = (typeof VOICE_KINDS)[number];
+/** What the apps send: the two values of builds 1–4 stay as aliases of a kind. */
+export type WireVoice = "calm" | "clear" | VoiceKind;
+/** `calm` means `man-calm` and `clear` means `woman-clear`, for good: the voices the installed apps already play. */
+export function voiceKind(v: WireVoice): VoiceKind {
+  return v === "calm" ? "man-calm" : v === "clear" ? "woman-clear" : v;
+}
+const wireVoice = z.enum(["calm", "clear", ...VOICE_KINDS]);
 const who = z.enum(["me", "guest"]);
 const id = z.string().min(1);
 const index = z.number().int().nonnegative();
@@ -21,7 +30,7 @@ export const clientMsgSchema = z.discriminatedUnion("type", [
     guest: lang,
     mode: z.enum(["auto", "ptt"]),
     speak: z.boolean(),
-    voice: z.enum(["calm", "clear"]),
+    voice: wireVoice,
     rate: z.union([z.literal(0.85), z.literal(1), z.literal(1.15)]),
   }).refine(m => m.mine !== m.guest, { message: "mine and guest must differ" }),
   z.object({
@@ -29,7 +38,7 @@ export const clientMsgSchema = z.discriminatedUnion("type", [
     guest: lang.optional(),
     mode: z.enum(["auto", "ptt"]).optional(),
     speak: z.boolean().optional(),
-    voice: z.enum(["calm", "clear"]).optional(),
+    voice: wireVoice.optional(),
     rate: z.union([z.literal(0.85), z.literal(1), z.literal(1.15)]).optional(),
   }),
   z.object({ type: z.literal("ptt"), who, down: z.boolean() }),
