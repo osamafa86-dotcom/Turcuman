@@ -12,9 +12,9 @@ class StringsTest {
     private val raw = File(System.getProperty("repo.root"), "design/strings.json").readText()
     private val design = Json.parseToJsonElement(raw).jsonObject
 
-    @Test fun `load returns the 75 keys of design strings json`() {
+    @Test fun `load returns the 80 keys of design strings json`() {
         val s = Strings.load()
-        assertEquals(75, s.keys.size)
+        assertEquals(80, s.keys.size)
         assertEquals(design.keys, s.keys)
         // the packed copy is the same bytes as the design file
         assertEquals(raw, Strings::class.java.getResourceAsStream("/strings.json")!!.readBytes().decodeToString())

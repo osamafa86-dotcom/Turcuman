@@ -3,7 +3,7 @@ import Testing
 @testable import TercumanCore
 
 private let pair = LanguagePair(mine: .ar, guest: .tr)
-private let hello = ClientMsg.hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1.0)
+private let hello = ClientMsg.hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .manCalm, rate: 1.0)
 private let helloText = Wire.encodeClient(hello)
 private let byeText = Wire.encodeClient(.bye)
 private let ready = #"{"type":"ready","v":1,"session":"s","maxSeconds":1800}"#

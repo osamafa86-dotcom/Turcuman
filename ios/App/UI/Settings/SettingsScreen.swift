@@ -30,7 +30,8 @@ enum SettingsChoice: Equatable {
 
     /// The voices, by their string keys.
     static let voices: [(value: Voice, key: String)] = [
-        (.calm, "settings.voice.calm"), (.clear, "settings.voice.clear"),
+        (.womanCalm, "settings.voice.womanCalm"), (.womanClear, "settings.voice.womanClear"),
+        (.manCalm, "settings.voice.manCalm"), (.manClear, "settings.voice.manClear"),
     ]
     /// The speech rates the engine takes (`Settings.rates`, slow to fast), by their string keys.
     static let rates: [(value: Double, key: String)] = zip(
@@ -50,7 +51,7 @@ enum SettingsChoice: Equatable {
     }
 
     var voiceKey: String {
-        Self.voices.first { $0.value == current.voice }?.key ?? "settings.voice.calm"
+        Self.voices.first { $0.value == current.voice }?.key ?? "settings.voice.manCalm"
     }
 
     func toggleSpeak() { write { $0.speak.toggle() } }

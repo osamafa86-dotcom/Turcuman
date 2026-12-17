@@ -13,7 +13,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public var onboarded: Bool
 
     public init(
-        speak: Bool = true, voice: Voice = .calm, rate: Double = 1.0, mode: ListenMode = .auto, guest: Lang = .tr,
+        speak: Bool = true, voice: Voice = .manCalm, rate: Double = 1.0, mode: ListenMode = .auto, guest: Lang = .tr,
         layoutHandheld: Bool = false, saveHistory: Bool = true, onboarded: Bool = false
     ) {
         self.speak = speak

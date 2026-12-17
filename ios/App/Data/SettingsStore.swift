@@ -64,7 +64,7 @@ import TercumanCore
         }
         return Settings(
             speak: bool(Key.speak) ?? base.speak,
-            voice: name(Key.voice).flatMap(Voice.init(rawValue:)) ?? base.voice,
+            voice: name(Key.voice).flatMap(Voice.init(name:)) ?? base.voice,
             rate: rate ?? base.rate,
             mode: name(Key.mode).flatMap(ListenMode.init(rawValue:)) ?? base.mode,
             guest: name(Key.guest).flatMap(Lang.init(rawValue:)).flatMap { $0 == .ar ? nil : $0 } ?? base.guest,

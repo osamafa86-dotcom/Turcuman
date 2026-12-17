@@ -115,12 +115,12 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
     // MARK: - Opening the session
 
     @Test func aTapTakesTheSlotAndOpensAPushToTalkSessionWithTheSavedPairAndTheSettings() {
-        let rig = Rig(pair: LanguagePair(mine: .ar, guest: .en), settings: Settings(voice: .clear, rate: 1.15, mode: .auto))
+        let rig = Rig(pair: LanguagePair(mine: .ar, guest: .en), settings: Settings(voice: .womanClear, rate: 1.15, mode: .auto))
         // The conversation's session holds the slot and is online.
         let conversationTransport = ScriptedTransport()
         let conversation = SessionClient(
             newTransport: { conversationTransport },
-            hello: { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1.0) }, pair: { arTr },
+            hello: { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .manCalm, rate: 1.0) }, pair: { arTr },
             scheduler: rig.scheduler
         )
         rig.slot.take(conversation)
@@ -134,7 +134,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(conversationTransport.sent.last == .bye)
         #expect(conversationTransport.closed)
         #expect(rig.transports.count == 1)
-        #expect(rig.last.sent == [.hello(mine: .ar, guest: .en, mode: .ptt, speak: true, voice: .clear, rate: 1.15)])
+        #expect(rig.last.sent == [.hello(mine: .ar, guest: .en, mode: .ptt, speak: true, voice: .womanClear, rate: 1.15)])
     }
 
     @Test func theReplayIsSentOnceTheSessionIsOnline() {
@@ -153,9 +153,9 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
 
     @Test func settingsAreReadWhenTheSessionIsBuilt() {
         let rig = Rig()
-        rig.settings.update { $0.voice = .clear; $0.rate = 0.85 }
+        rig.settings.update { $0.voice = .womanClear; $0.rate = 0.85 }
         rig.vm.replay(line: 0)
-        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .clear, rate: 0.85)])
+        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .womanClear, rate: 0.85)])
     }
 
     @Test func furtherTapsUseTheOpenSessionWithTheNextIds() {
@@ -388,7 +388,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(rig.route.acquired)
         rig.serve(ready)
         #expect(rig.last.sent == [
-            .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .calm, rate: 1.0),
+            .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .manCalm, rate: 1.0),
             .speak(id: "r2", text: rent[1].target, lang: .ar),
         ])
     }
@@ -579,7 +579,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         rig.last.emit(.closed(code: 4401))
         #expect(rig.ui.waiting == nil)
         #expect(rig.ui.caption == .ended)
-        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .calm, rate: 1.0)])
+        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .manCalm, rate: 1.0)])
         rig.scheduler.advance(by: .seconds(120))
         #expect(rig.transports.count == 2)
     }
@@ -708,7 +708,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
     }
 
     @Test func aTapOnASessionOlderThan30SecondsEndsItAndOpensAFreshOne() {
-        let rig = Rig(settings: Settings(voice: .clear, rate: 1.15, mode: .auto))
+        let rig = Rig(settings: Settings(voice: .womanClear, rate: 1.15, mode: .auto))
         rig.replayOnline(0)
         play(rig, "r1", for: .seconds(2))
         let first = rig.last
@@ -719,7 +719,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(first.sent.last == .bye)
         #expect(first.closed)
         #expect(rig.transports.count == 2)
-        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .clear, rate: 1.15)])
+        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .womanClear, rate: 1.15)])
         #expect(rig.route.releases == 1) // the ended session's acquisition, once
         #expect(rig.route.acquired) // the new session holds the route
         #expect(rig.ui.waiting == 1)
@@ -730,7 +730,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         // The slot is this controller's: when the conversation takes it, the new session ends and lets go of the route.
         let conversation = SessionClient(
             newTransport: { ScriptedTransport() },
-            hello: { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1.0) }, pair: { arTr },
+            hello: { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .manCalm, rate: 1.0) }, pair: { arTr },
             scheduler: rig.scheduler
         )
         rig.slot.take(conversation)

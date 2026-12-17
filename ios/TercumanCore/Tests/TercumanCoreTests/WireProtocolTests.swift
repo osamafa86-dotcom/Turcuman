@@ -24,7 +24,10 @@ private func fixtureServer(_ type: String, in file: String) throws -> ServerMsg 
         #expect(!clientLines.isEmpty)
         for line in clientLines {
             let msg = try #require(TestDecode.client(line.msg!))
-            #expect(try sameJSON(Wire.encodeClient(msg), line.msg!), "\(line.msg!)")
+            // The fixtures keep the two old names, which the engine still accepts; the app sends the new ones.
+            let sent = line.msg!.replacingOccurrences(of: #""voice":"calm""#, with: #""voice":"man-calm""#)
+                .replacingOccurrences(of: #""voice":"clear""#, with: #""voice":"woman-clear""#)
+            #expect(try sameJSON(Wire.encodeClient(msg), sent), "\(line.msg!)")
         }
     }
 
@@ -45,17 +48,24 @@ private func fixtureServer(_ type: String, in file: String) throws -> ServerMsg 
         #expect(Wire.decodeServer(#"{"id":"u1"}"#) == nil)
     }
 
+    @Test func voiceNamesOldAndNew() {
+        #expect(Voice(name: "calm") == .manCalm)
+        #expect(Voice(name: "clear") == .womanClear)
+        #expect(Voice(name: "woman-calm") == .womanCalm)
+        #expect(Voice(name: "loud") == nil)
+    }
+
     @Test func helloCarriesEveryFieldOfTheSpec() throws {
-        let json = Wire.encodeClient(.hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1))
-        #expect(try sameJSON(json, #"{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"calm","rate":1}"#))
+        let json = Wire.encodeClient(.hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .manCalm, rate: 1))
+        #expect(try sameJSON(json, #"{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"man-calm","rate":1}"#))
     }
 
     @Test func configOmitsAbsentFieldsAndNeverWritesNull() throws {
         #expect(try sameJSON(Wire.encodeClient(.config(guest: .en)), #"{"type":"config","guest":"en"}"#))
         #expect(Wire.encodeClient(.config(guest: .en)).contains("null") == false)
         #expect(try sameJSON(Wire.encodeClient(.config()), #"{"type":"config"}"#))
-        #expect(try sameJSON(Wire.encodeClient(.config(guest: .tr, mode: .ptt, speak: false, voice: .clear, rate: 0.85)),
-                             #"{"type":"config","guest":"tr","mode":"ptt","speak":false,"voice":"clear","rate":0.85}"#))
+        #expect(try sameJSON(Wire.encodeClient(.config(guest: .tr, mode: .ptt, speak: false, voice: .womanClear, rate: 0.85)),
+                             #"{"type":"config","guest":"tr","mode":"ptt","speak":false,"voice":"woman-clear","rate":0.85}"#))
     }
 
     @Test func timingDecodesWithAndWithoutFirstAudioMs() {

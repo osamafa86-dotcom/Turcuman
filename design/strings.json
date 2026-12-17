@@ -101,6 +101,23 @@
   "settings.voice.calm": {
     "ar": "هادئ"
   },
+  "settings.voice.womanCalm": {
+    "ar": "امرأة هادئة"
+  },
+  "settings.voice.womanClear": {
+    "ar": "امرأة واضحة"
+  },
+  "settings.voice.manCalm": {
+    "ar": "رجل هادئ"
+  },
+  "settings.voice.manClear": {
+    "ar": "رجل واضح"
+  },
+  "settings.voice.sample": {
+    "ar": "مرحباً، ستسمع الترجمة بهذا الصوت.",
+    "tr": "Merhaba, çeviriyi bu sesle duyacaksınız.",
+    "en": "Hello, you will hear the translation in this voice."
+  },
   "settings.rate": {
     "ar": "سرعة النطق"
   },

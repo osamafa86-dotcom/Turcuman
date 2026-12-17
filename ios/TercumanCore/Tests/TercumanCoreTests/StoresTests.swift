@@ -105,17 +105,17 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
 
     @Test func theDefaultsAreTheBriefs() {
         let s = Settings()
-        #expect(s.speak && s.voice == .calm && s.rate == 1.0 && s.mode == .auto && s.guest == .tr)
+        #expect(s.speak && s.voice == .manCalm && s.rate == 1.0 && s.mode == .auto && s.guest == .tr)
         #expect(!s.layoutHandheld && s.saveHistory && !s.onboarded)
     }
 
     @Test func settingsRoundTripThroughCodable() throws {
-        let s = Settings(speak: false, voice: .clear, rate: 0.85, mode: .ptt, guest: .en, layoutHandheld: true, saveHistory: false, onboarded: true)
+        let s = Settings(speak: false, voice: .womanClear, rate: 0.85, mode: .ptt, guest: .en, layoutHandheld: true, saveHistory: false, onboarded: true)
         #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(s)) == s)
     }
 }
 
-private let hello = ClientMsg.hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1.0)
+private let hello = ClientMsg.hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .manCalm, rate: 1.0)
 
 /// A connection that opens at once and records what it is sent.
 @MainActor private final class OpenTransport: Transport {

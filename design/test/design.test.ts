@@ -30,6 +30,11 @@ test("client copy added for the apps", () => {
     "status.ended": { ar: "انقطع الاتصال. المس للمحاولة من جديد.", tr: "Bağlantı kesildi. Yeniden denemek için dokunun.", en: "Disconnected. Tap to try again." },
     "status.limit": { ar: "انتهى وقت الترجمة المتاح لهذا اليوم.", tr: "Bugünkü çeviri süresi doldu.", en: "Today's translation time is used up." },
     "settings.voice.clear": { ar: "واضح" },
+    "settings.voice.womanCalm": { ar: "امرأة هادئة" },
+    "settings.voice.womanClear": { ar: "امرأة واضحة" },
+    "settings.voice.manCalm": { ar: "رجل هادئ" },
+    "settings.voice.manClear": { ar: "رجل واضح" },
+    "settings.voice.sample": { ar: "مرحباً، ستسمع الترجمة بهذا الصوت.", tr: "Merhaba, çeviriyi bu sesle duyacaksınız.", en: "Hello, you will hear the translation in this voice." },
     "settings.rate.slow": { ar: "بطيئة" },
     "settings.rate.fast": { ar: "سريعة" },
     "settings.deleteAll.title": { ar: "حذف كل المحادثات؟" },
@@ -53,7 +58,7 @@ test("client copy added for the apps", () => {
     "languages.guest.title": { tr: "Konuştuğunuz dil", en: "The language you speak" },
     "languages.more": { ar: "لغات أخرى تُضاف قريباً.", tr: "Yakında başka diller de eklenecek.", en: "More languages are coming soon." },
   };
-  expect(Object.keys(all)).toHaveLength(75);
+  expect(Object.keys(all)).toHaveLength(80);
   for (const [k, v] of Object.entries(added)) expect(all[k], k).toEqual(v);
   for (const [k, v] of Object.entries(all))
     for (const t of Object.values(v)) expect(t.includes("†"), k).toBe(false);

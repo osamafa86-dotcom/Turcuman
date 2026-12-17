@@ -303,6 +303,10 @@ In `*.expected.json`, object keys are sorted and `connection` is `online`.
 - **Replay:** `speak` with a client id `r1`, `r2`, …, the translation text and its language. Offered by the guest's
   speaker button, by every `Exchange` block in handheld mode, and by every line of a saved conversation.
   Replay is offered for the latest translated utterance whether or not it was voiced. Replay controls are disabled while the session is paused, while the connection is not online, and for a text longer than 2000 characters.
+- **Settings, voice:** four rows, as the voices design says: `settings.voice.womanCalm`, `settings.voice.womanClear`,
+  `settings.voice.manCalm`, `settings.voice.manClear`, in Arabic only. Choosing one writes the voice, keeps the list
+  open, and plays `settings.voice.sample` in the guest's language and then in Arabic, through the replay's kind of
+  session. Leaving the screen, or choosing again, stops it.
 - **Push-to-talk:** each half shows a talk button (`Button/Talk`, node `9:103`) with `ptt.hold` under it and
   `ptt.release` while it is held. A press on a talk button while the session is paused by an audio interruption or
   a missing microphone first resumes the session; if that works the press counts as a press.
@@ -469,7 +473,12 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 | `settings.voice` | الصوت | | |
 | `settings.speak` | نطق الترجمة بصوت | | |
 | `settings.voiceKind` | صوت الترجمة | | |
-| `settings.voice.calm` | هادئ | | |
+| `settings.voice.calm` | هادئ (Android only until its voices stage 2) | | |
+| `settings.voice.womanCalm` | امرأة هادئة | | |
+| `settings.voice.womanClear` | امرأة واضحة | | |
+| `settings.voice.manCalm` | رجل هادئ | | |
+| `settings.voice.manClear` | رجل واضح | | |
+| `settings.voice.sample` | مرحباً، ستسمع الترجمة بهذا الصوت. | Merhaba, çeviriyi bu sesle duyacaksınız. | Hello, you will hear the translation in this voice. |
 | `settings.rate` | سرعة النطق | | |
 | `settings.rate.normal` | عادية | | |
 | `settings.listening` | الاستماع | | |
@@ -481,7 +490,7 @@ Everything not listed is exported verbatim from the Figma screens into `design/s
 | `settings.deleteAll` | حذف كل المحادثات | | |
 | `status.ended` | انقطع الاتصال. المس للمحاولة من جديد. | Bağlantı kesildi. Yeniden denemek için dokunun.† | Disconnected. Tap to try again.† |
 | `status.limit` | انتهى وقت الترجمة المتاح لهذا اليوم. | Bugünkü çeviri süresi doldu.† | Today's translation time is used up.† |
-| `settings.voice.clear` | واضح | | |
+| `settings.voice.clear` | واضح (Android only until its voices stage 2) | | |
 | `settings.rate.slow` | بطيئة | | |
 | `settings.rate.fast` | سريعة | | |
 | `settings.deleteAll.title` | حذف كل المحادثات؟ | | |
