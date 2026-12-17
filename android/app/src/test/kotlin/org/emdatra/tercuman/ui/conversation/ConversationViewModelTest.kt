@@ -255,6 +255,39 @@ class ConversationViewModelTest {
     }
 
     @Test
+    fun `the ids kept for the player are only those still in it, however long the conversation runs`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        // Read through the test-visible count `idsInPlayer`.
+        repeat(200) { i ->
+            rig.serve(audioStart("u$i"))
+            rig.player.report(PlaybackEvent.Started("u$i"))
+            rig.player.report(PlaybackEvent.Ended("u$i"))
+        }
+        runCurrent()
+        assertEquals(0, rig.vm.idsInPlayer, "each id leaves at its end")
+
+        // Queued and never started, one playing; then the player is emptied by a hold (the screen is hidden).
+        repeat(50) { rig.serve(audioStart("q$it")) }
+        rig.serve(audioStart("p"))
+        rig.player.report(PlaybackEvent.Started("p"))
+        runCurrent()
+        assertEquals(51, rig.vm.idsInPlayer)
+        rig.vm.onHidden()
+        runCurrent()
+        assertEquals(0, rig.vm.idsInPlayer, "the queued ids are forgotten, the playing one ended")
+        assertEquals(wire(ClientMsg.Playback("p", PlaybackState.ended)), rig.sent().last { typeOf(it) == "playback" })
+
+        // The session ends for good with audio queued: those ids are forgotten too.
+        rig.vm.onVisible()
+        runCurrent()
+        repeat(5) { rig.serve(audioStart("e$it")) }
+        assertEquals(5, rig.vm.idsInPlayer)
+        rig.close(4401) // ended for good
+        assertEquals(0, rig.vm.idsInPlayer)
+    }
+
+    @Test
     fun `playback is reported only for ids whose audio this session gave the player`() = runTest {
         val rig = Rig(this)
         rig.online()

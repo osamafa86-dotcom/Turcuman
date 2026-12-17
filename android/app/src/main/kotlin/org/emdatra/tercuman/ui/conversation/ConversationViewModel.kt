@@ -122,11 +122,22 @@ class ConversationViewModel(
         var deleted = false
 
         /**
-         * The ids whose audio this conversation's session gave the player since it last took the session slot: the
-         * only ids it reports `playback` for (A66). Another holder's replays (`r1`, …) are never among them.
+         * The ids whose audio this conversation's session gave the player and whose end the player has not reported
+         * yet, each with whether it has started: the only ids it reports `playback` for (A66). Another holder's
+         * replays (`r1`, …) are never among them. An id leaves at its `Ended`; when the player is emptied or the
+         * session ends, the ids that never started leave too (the player reports nothing more for them, and an `Ended`
+         * comes once per `Started`), so the map holds only what is still in the player.
          */
-        val inPlayer = mutableSetOf<String>()
+        val inPlayer = mutableMapOf<String, Boolean>()
+
+        /** The player was emptied, or the session ended: the ids that never started will get no event. */
+        fun forgetUnstarted() {
+            inPlayer.values.removeAll { started -> !started }
+        }
     }
+
+    /** How many ids of the conversation's session the player still holds, as far as the view-model knows (tests). */
+    internal val idsInPlayer: Int get() = conversation?.inPlayer?.size ?: 0
 
     private val parentJob: Job? get() = scope.coroutineContext[Job]
 
@@ -379,7 +390,7 @@ class ConversationViewModel(
     private fun onPlayback(event: PlaybackEvent) {
         val c = conversation ?: return
         if (event.id !in c.inPlayer) return
-        if (event is PlaybackEvent.Ended) c.inPlayer.remove(event.id)
+        if (event is PlaybackEvent.Ended) c.inPlayer.remove(event.id) else c.inPlayer[event.id] = true
         if (!slot.holds(c.client)) return
         val state = if (event is PlaybackEvent.Started) PlaybackState.started else PlaybackState.ended
         c.client.send(ClientMsg.Playback(event.id, state))
@@ -423,6 +434,7 @@ class ConversationViewModel(
         c.scope.launch { c.client.state.collect { onState(c, it) } }
         c.scope.launch {
             c.client.ended.drop(1).collect {
+                if (it != null) c.forgetUnstarted()
                 if (conversation === c) {
                     reconcile()
                     refresh()
@@ -432,7 +444,7 @@ class ConversationViewModel(
         c.scope.launch {
             c.client.audio.collect {
                 if (conversation !== c) return@collect
-                if (it is AudioEvent.Start) c.inPlayer += it.id
+                if (it is AudioEvent.Start) c.inPlayer[it.id] = false
                 player.handle(it)
             }
         }
@@ -547,6 +559,7 @@ class ConversationViewModel(
                 if (!ended) c.client.send(ClientMsg.Pause)
                 mic.stop()
                 player.stopAll()
+                c.forgetUnstarted()
             }
             if (ownHold && acquired) {
                 acquired = false
