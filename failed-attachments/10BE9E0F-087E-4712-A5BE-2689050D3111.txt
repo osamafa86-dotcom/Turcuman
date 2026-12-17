@@ -1,0 +1,5 @@
+Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld.ink.png"
+
+Turn record mode off and re-run "handheld" to assert against the newly-recorded snapshot

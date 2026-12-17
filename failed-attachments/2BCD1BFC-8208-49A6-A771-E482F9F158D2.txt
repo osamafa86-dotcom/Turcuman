@@ -1,0 +1,5 @@
+Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_mixed.ink_xxxLarge.png"
+
+Turn record mode off and re-run "utterance_mixed" to assert against the newly-recorded snapshot

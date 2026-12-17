@@ -1,0 +1,1174 @@
+Building for debugging...
+[0/7] Write sources
+[2/7] /Users/runner/work/Turcuman/Turcuman/ios/TercumanCore/.build/arm64-apple-macosx/debug/TercumanCorePackageTests.derived/runner.swift
+[3/7] Write sources
+[4/7] Write swift-version-7974D3F7F03D5E95.txt
+[6/24] Compiling TercumanCore Model.swift
+[7/24] Compiling TercumanCore NumberDisplay.swift
+[8/24] Compiling TercumanCore PCMPlayer.swift
+[9/24] Compiling TercumanCore PlaybackLedger.swift
+[10/24] Compiling TercumanCore Reducer.swift
+[11/24] Compiling TercumanCore ReplayController.swift
+[12/24] Compiling TercumanCore RouteRules.swift
+[13/24] Compiling TercumanCore SavedText.swift
+[14/24] Emitting module TercumanCore
+[15/24] Compiling TercumanCore AppRouter.swift
+[16/24] Compiling TercumanCore Audio.swift
+[17/24] Compiling TercumanCore AudioEngineRules.swift
+[18/24] Compiling TercumanCore ConversationController.swift
+[19/24] Compiling TercumanCore FrameChunker.swift
+[20/24] Compiling TercumanCore HalfView.swift
+[21/24] Compiling TercumanCore Handheld.swift
+[22/24] Compiling TercumanCore History.swift
+[23/31] Compiling TercumanCore SearchKey.swift
+[24/31] Compiling TercumanCore SessionClient.swift
+[25/31] Compiling TercumanCore SessionSlot.swift
+[26/31] Compiling TercumanCore Settings.swift
+[27/31] Compiling TercumanCore Strings.swift
+[28/31] Compiling TercumanCore VoiceSample.swift
+[29/31] Compiling TercumanCore WireProtocol.swift
+[30/49] Emitting module TercumanCoreTests
+[31/49] Compiling TercumanCoreTests AppRouterTests.swift
+[32/49] Compiling TercumanCoreTests AudioEngineRulesTests.swift
+[33/49] Compiling TercumanCoreTests ConversationControllerTests.swift
+[34/49] Compiling TercumanCoreTests FakeMicTests.swift
+[35/49] Compiling TercumanCoreTests FixtureConformanceTests.swift
+[36/49] Compiling TercumanCoreTests FrameChunkerTests.swift
+[37/49] Compiling TercumanCoreTests HalfViewTests.swift
+[38/49] Compiling TercumanCoreTests HandheldTests.swift
+[39/49] Compiling TercumanCoreTests NumberDisplayTests.swift
+[40/49] Compiling TercumanCoreTests PCMPlayerTests.swift
+[41/49] Compiling TercumanCoreTests PlaybackLedgerTests.swift
+[42/49] Compiling TercumanCoreTests ReducerTests.swift
+[43/49] Compiling TercumanCoreTests ReplayControllerTests.swift
+[44/49] Compiling TercumanCoreTests RouteRulesTests.swift
+[45/49] Compiling TercumanCoreTests SavedTextTests.swift
+[46/49] Compiling TercumanCoreTests SearchKeyTests.swift
+[47/49] Compiling TercumanCoreTests SessionClientTests.swift
+[48/57] Compiling TercumanCoreTests SessionSlotLostTests.swift
+[49/57] Compiling TercumanCoreTests SharedAudioTests.swift
+[50/57] Compiling TercumanCoreTests SmokeTests.swift
+[51/57] Compiling TercumanCoreTests StoresTests.swift
+[52/57] Compiling TercumanCoreTests StringsTests.swift
+[53/57] Compiling TercumanCoreTests Support.swift
+[54/57] Compiling TercumanCoreTests VoiceSampleTests.swift
+[55/57] Compiling TercumanCoreTests WireProtocolTests.swift
+[56/59] Emitting module TercumanCorePackageTests
+[57/59] Compiling TercumanCorePackageTests runner.swift
+[57/59] Write Objects.LinkFileList
+[58/59] Linking TercumanCorePackageTests
+Build complete! (176.68s)
+Test Suite 'All tests' started at 2026-12-17 17:37:36.510.
+Test Suite 'All tests' passed at 2026-12-17 17:37:36.525.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.015) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite MemoryHistoryStoreTests started.
+◇ Suite SharedAudioTests started.
+◇ Suite HalfViewTests started.
+◇ Suite VoiceSampleTests started.
+◇ Suite FixtureConformanceTests started.
+◇ Suite AudioEngineRulesTests started.
+◇ Suite RouteRulesTests started.
+◇ Suite AppRouterTests started.
+◇ Suite WireProtocolTests started.
+◇ Suite HistorySectionsTests started.
+◇ Suite FakeMicTests started.
+◇ Suite SearchKeyTests started.
+◇ Suite ReplayControllerTests started.
+◇ Suite FrameChunkerTests started.
+◇ Suite ClockSchedulerTests started.
+◇ Suite PCMPlayerTests started.
+◇ Suite NumberDisplayTests started.
+◇ Suite FakeRouteTests started.
+◇ Suite ConversationControllerTests started.
+◇ Suite SessionSlotLostTests started.
+◇ Suite SpeechRateTests started.
+◇ Suite FakePlayerStopTests started.
+◇ Suite SavedCopyTextTests started.
+◇ Suite SeamStateTests started.
+◇ Suite SavedConversationTextTests started.
+◇ Suite SessionSlotTests started.
+◇ Suite CallLogTests started.
+◇ Suite SessionClientTests started.
+◇ Suite FakePlayerTests started.
+◇ Suite StringsTests started.
+◇ Suite ReducerTests started.
+◇ Suite HandheldTests started.
+◇ Suite PlaybackLedgerTests started.
+◇ Suite MemorySettingsTests started.
+◇ Test theTitleIsTheFirstSourceLine() started.
+◇ Test listMatchesSourceAndTargetByTheSearchRulesDeleteAndDeleteAllRemove() started.
+◇ Test aSaveUnderAnIdThatIsNotThereWritesNothingAndAnswersThatId() started.
+◇ Test saveWithNoIdInsertsAndReturnsANewIdSaveWithAnIdReplacesThatConversation() started.
+◇ Test theConversationShownBeforeTheReplayIsShutDownKeepsTheAudio() started.
+◇ Test aSecondReplayControllerClosesTheFirstWithoutItsShutDown() started.
+◇ Test endedConnectionShowsEndedOrLimitOnBothHalvesInEachHalfsLanguage() started.
+◇ Test noWhoGivesNoCaptionWhereTheWhoDecides() started.
+◇ Test theUsualOrderEndsTheSameWay() started.
+◇ Test aLineWithNoTextYetIsNotShownOnThatHalf() started.
+◇ Test offlineCaptionWinsOverThePhase() started.
+◇ Test levelsNewestLiveTwoBeforeRecentTheRestOld() started.
+◇ Test theSharedFixturesAreReachable() started.
+◇ Test aSingleLineIsLiveAndAnEmptyStateHasNoLines() started.
+◇ Test endedWinsOverThePhaseWhileOnlineOrConnectingToo() started.
+◇ Test levelsAreCountedOverTheLinesShownOnThatHalf() started.
+◇ Test flagsFollowTheSideSourceFlagsForTheSpeakersHalfTargetFlagsForTheOther() started.
+◇ Test endedForAnEnglishGuestOnBothSides() started.
+◇ Test shutDownSilencesAndCloses() started.
+◇ Test sampleUsesTheGuestLanguageAsSet() started.
+◇ Test phaseCaptionWhileConnecting() started.
+◇ Test aFailedUtteranceIsMarkedFailed() started.
+◇ Test captions() started.
+◇ Test pausedAndOfflineForAnEnglishGuest() started.
+◇ Test ownerHalfShowsArabicForBothSpeakersGuestHalfShowsTurkish() started.
+◇ Test everyCaptionNamesTheKeyOfItsTitle() started.
+◇ Test guestEnglishUsesTheEnglishStrings() started.
+◇ Test endedForATurkishGuestOnBothSides() started.
+◇ Test replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test aRebuildThatFailsCallsOnStoppedOnceForAStartedMicrophone() started.
+◇ Test theFourthRebuildWithoutAudioGivesUp() started.
+◇ Test foundStoppedInWriteReportsTheStoppedMicrophoneOnTheNextTurnOnly() started.
+◇ Test playsTheGuestLanguageThenArabic() started.
+◇ Test aConfigurationChangeOnItsOwnTurnReportsAtOnce() started.
+◇ Test playAgainReplacesTheSampleWithTheNewVoice() started.
+◇ Test stopThenStopAllInTheSameTurnBuildsNothing() started.
+◇ Test aSpeakerOnlyEngineBuiltForNewAudioStartsTheCountAgain() started.
+◇ Test aConfigurationChangeOfAnEngineLetGoOfIsIgnored() started.
+◇ Test framesFromTheRunningMicrophoneAreDelivered() started.
+◇ Test stopWithAudioWaitingBuildsASpeakerOnlyEngineOneTurnLaterIfAudioIsStillWaiting() started.
+◇ Test aSpeakerOnlyEngineThatCannotBeRebuiltGivesUpWithoutOnStopped() started.
+◇ Test anEngineFoundStoppedIsRebuiltAsAConfigurationChangeIs() started.
+◇ Test aRebuildAskedForByStartKeepsTheCount() started.
+◇ Test audioInBetweenStartsTheCountAgain() started.
+◇ Test aStartBeforeTheNextTurnDropsTheWaitingReport() started.
+◇ Test theTurnAfterStopBuildsNothingWhenAnEngineWasBuiltOrTheMicrophoneStartedMeanwhile() started.
+◇ Test onStoppedIsNeverDueAfterStop() started.
+◇ Test stopWithoutAudioWaitingRemovesTheEngine() started.
+◇ Test foundStoppedInOpenBeyondTheLimitAlsoReportsOnTheNextTurn() started.
+◇ Test noFrameIsDeliveredAfterStopEvenBeforeTheEngineIsTornDown() started.
+◇ Test aPlaybackReportCountsOnlyFromTheCurrentRunningEngine() started.
+◇ Test twoFailuresInOneTurnGiveOneReport() started.
+◇ Test noFrameIsDeliveredAfterStop() started.
+◇ Test noFrameIsDeliveredAfterTheMicrophoneIsGivenUp() started.
+◇ Test aStartWhoseEngineDoesNotStartLeavesTheMicrophoneOff() started.
+◇ Test startFindingTheMicrophonesEngineStoppedRebuildsItAndRefusesWhenThatKeepsHappening() started.
+◇ Test aNewStartStartsTheCountAgain() started.
+◇ Test noFrameIsDeliveredFromASpeakerOnlyEngineOrBeforeTheMicrophoneRuns() started.
+◇ Test startWhileRunningOnlyReplacesTheHandler() started.
+◇ Test acquiringAgainWhileAcquiredCountsNothingAndOneReleaseLetsGo() started.
+◇ Test noFrameFromTheEngineOfAnEarlierStartIsDelivered() started.
+◇ Test aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test aPermanentCauseGivesOneBeganLetsGoAndNoEndedFollows(cause:) started.
+◇ Test acquiredMeansAcquired() started.
+◇ Test releaseLetsGoOnceAndReleaseWhenNotAcquiredDoesNothing() started.
+◇ Test acquiringAgainDuringAnInterruptionStartsAfreshAndTheNextBeganIsANewOne() started.
+◇ Test anInterruptionThatEndsGivesOneEnded() started.
+◇ Test anInterruptionThatBeginsGivesOneBeganAndTheRouteStaysAcquired() started.
+◇ Test releaseDuringAPassingInterruptionLetsGoAndItsEndIsNotReported() started.
+◇ Test newRulesHaveNotAcquiredAndEveryInputButAcquiredGivesNothing() started.
+◇ Test acquiringAfterAPermanentCauseActivatesAgainAndTheNextCauseIsANewOne(cause:) started.
+◇ Test noCauseIsReportedWhileNotAcquired() started.
+◇ Test twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test anEndedWithNoBeganBeforeItGivesNothing() started.
+◇ Test aSecondAllowWhileTheSystemIsAskingDoesNothing() started.
+◇ Test startLeadsStraightToTheConversationWhenGrantedAndASecondStartDoesNothing() started.
+◇ Test theSceneGoingToTheBackgroundHidesTheConversationAndReturningShowsItAgain() started.
+◇ Test aSpeakerOnlyEngineFoundStoppedReportsNothing() started.
+◇ Test continueIsIgnoredWhenNoSavedScreenIsOpen() started.
+◇ Test startLeadsToTheMicrophoneScreenWhenThePermissionIsNotGranted(status:) started.
+◇ Test continuingASavedConversationReturnsToTheRootAndAsksTheControllerOnce() started.
+◇ Test theMainButtonWorksAgainOnceAnAnswerHasBeenHandled() started.
+◇ Test continuingWithoutThePermissionStillAsksOnceAndStaysOnTheMicrophoneScreen() started.
+◇ Test aScreenPushedBetweenTheRequestAndAGrantKeepsTheModelQuietUntilItCloses(pushed:) started.
+◇ Test aPermissionRevokedInTheBackgroundShowsTheMicrophoneScreenOnReturnAndANewGrantListensAgain() started.
+◇ Test theConversationIsNotToldItIsVisibleWhileThePermissionIsMissingAndIsToldOnceWhenItArrives() started.
+◇ Test aRefusalInTheConversationsPlaceThenAGrantAfterSettingsOpensTheConversationOnReturn() started.
+◇ Test aPermanentCauseDuringAPassingInterruptionLetsGoWithoutASecondBeganAndNoEndedFollows(cause:) started.
+◇ Test theSceneBecomingActiveAfterTheLaunchIsWhatTellsTheConversation() started.
+◇ Test theSceneInTheBackgroundOverAPushedScreenTellsTheConversationNothingMore() started.
+◇ Test laterAndStartAreIgnoredWhereTheyDoNotBelong() started.
+◇ Test aPermissionRevokedWhileTheSceneStaysActiveIsSeenWhenTheSceneBecomesActiveAgain() started.
+◇ Test grantedInSettingsWhileTheFirstMicrophoneScreenIsUpOpensTheConversationOnReturn() started.
+◇ Test aLaunchWithOnboardedAndDeniedShowsTheMicrophoneScreenInTheConversationsPlace() started.
+◇ Test aFirstLaunchStartsAtWelcomeAndTellsTheConversationNothing() started.
+◇ Test thereIsNoMainActionWhenThePermissionIsGranted() started.
+◇ Test theSceneLeavingWhileTheDialogIsUpThenTheAnswerThenTheSceneReturningTellsTheModelOnceAtTheEnd(granted:) started.
+◇ Test allowAsksWhenUndeterminedAndAGrantOpensTheConversationOnce() started.
+◇ Test aRefusalAnsweredWhileAScreenIsPushedLeavesTheMicrophoneScreenWhenItCloses() started.
+◇ Test aRefusalKeepsTheMicrophoneScreenAndTheNextPressOpensSettingsWithoutAsking() started.
+◇ Test theMainActionFollowsTheStatus() started.
+◇ Test notNowShowsTheMicrophoneScreenInPlaceAndHistoryAndSettingsStillOpenAndClose() started.
+◇ Test notNowWhenTheStatusHasBecomeGrantedGoesToTheConversation() started.
+◇ Test theSceneReturningBeforeTheAnswerReachesTheRouterTellsTheModelOnceNotTwice(granted:) started.
+◇ Test aPushedScreenHidesTheConversationAndClosingItShowsItAgain() started.
+◇ Test pushRulesHistoryAndSettingsOnlyFromTheConversationsPlaceSavedOnlyOverHistoryNoRepeats() started.
+◇ Test startAfterAGrantInSettingsWhileWelcomeWasUpReadsThePermissionAgain() started.
+◇ Test aLaterLaunchStartsAtTheConversationAndTellsItItIsVisibleOnce() started.
+◇ Test onChangeFiresForEachChangeOfWhatTheScreensShowAndNotForNoChange() started.
+◇ Test aFlagEdgeBetweenALetterAndItsCombiningMarkStaysThere() started.
+◇ Test closingAPushedScreenReadsThePermissionBeforeTheConversationIsToldItIsVisible() started.
+◇ Test optionsDecodeWithAnyNumberOfStrings() started.
+◇ Test voiceNamesOldAndNew() started.
+◇ Test timingDecodesWithAndWithoutFirstAudioMs() started.
+◇ Test everyClientLineReencodesToTheSameJSON() started.
+◇ Test anUnknownErrorCodeDecodesWithTheCodeKept() started.
+◇ Test everyServerLineOfEveryFixtureDecodes() started.
+◇ Test configOmitsAbsentFieldsAndNeverWritesNull() started.
+◇ Test whenDeniedTheMainActionOpensSettingsAndRequestIsNeverCalled() started.
+◇ Test substringOfAFlagNeverTraps() started.
+◇ Test serverMessagesDecodeToTheExpectedValues() started.
+◇ Test anUnknownEnumValueMakesTheMessageUndecodable() started.
+◇ Test translatedAndRevisedDecodeNonEmptyFlagLists() started.
+◇ Test unknownTypeUnknownFieldMalformed() started.
+◇ Test helloCarriesEveryFieldOfTheSpec() started.
+◇ Test fixtureLinesDecodeToTheirValues() started.
+◇ Test remainingClientMessagesEncodeToTheExactSpecJSON() started.
+◇ Test yesterdayIsFoundAroundAnAutumnChange() started.
+◇ Test noHistoryHasNoSection() started.
+◇ Test todayAndYesterdayUseTheirStrings() started.
+◇ Test theDayIsCountedInTheGivenTimeZone() started.
+◇ Test aDayOfAnotherYearHasItsDayMonthAndYear() started.
+◇ Test yesterdayIsFoundAfterASpringChangeThatSkipsMidnight() started.
+◇ Test yesterdayIsFoundAfterCairosSpringChange() started.
+◇ Test anOlderDayOfThisYearHasItsWeekdayDayAndMonth() started.
+◇ Test conversationsOfOneDayShareOneHeaderNewestFirst() started.
+◇ Test aRowShowsTheTitleAndTheGuestLanguagesArabicName() started.
+◇ Test midnightSeparatesDays() started.
+◇ Test digitsAreWesternAndNoDirectionMarkIsWritten() started.
+◇ Test noFrameArrivesAfterStopUntilTheNextStart() started.
+◇ Test framesReachTheCallerOnlyWhileStarted() started.
+◇ Test noFrameArrivesAfterOnStoppedUntilTheNextStart() started.
+◇ Test startWhileRunningReplacesTheHandlerAndAnswersTrueWithoutASecondEngine() started.
+◇ Test aMicThatIsNotAvailableRefusesToStart() started.
+◇ Test onStoppedIsCalledOnlyWhenAStartedMicStopsByItself() started.
+◇ Test stopWhenNotStartedDoesNothing() started.
+◇ Test unrelatedTextsAreNotFound() started.
+◇ Test spacedDigitsAreFound() started.
+◇ Test composedAndDecomposedLettersAreOne() started.
+◇ Test turkishQueriesFindKiralik(query:) started.
+◇ Test iVariantsEndAsPlainI() started.
+◇ Test dottedAndDotlessIAreOne() started.
+◇ Test searchKeyIsIdempotent(text:) started.
+◇ Test arabicAlefFormsFindIjar(query:) started.
+◇ Test queryCharactersHaveNoSpecialMeaning() started.
+◇ Test marksAreRemoved(mark:) started.
+◇ Test diacriticsAndTatweelAreIgnoredBothWays() started.
+◇ Test blankQueryFindsEverything(query:) started.
+◇ Test turkishDottedCapitalAndDotlessCapital() started.
+◇ Test noCaptionWhenNothingWaits() started.
+◇ Test aQueryWithAnEmptyKeyFindsEverything(query:) started.
+◇ Test skippedLinesAreNotSent() started.
+◇ Test playbackIsReportedOnlyForTheReplaysItSent() started.
+◇ Test playerEventsAreReportedAsPlaybackAndMarkThePlayingLine() started.
+◇ Test theEndedThatEmptyingThePlayerReportsAtTheIdleStopGoesNowhere() started.
+◇ Test audioReachesThePlayerOnlyAfterTheRouteIsAcquired() started.
+◇ Test theEndedThatEmptyingThePlayerReportsAfterAnEndedConnectionGoesNowhere() started.
+◇ Test aReplayLostToADropIsDroppedWhenTheConnectionThenEnds() started.
+◇ Test aReplayAfterTwoShutDownsOpensOneNewSession() started.
+◇ Test leavingIsIdempotentAndNothingLateChangesAnything() started.
+◇ Test aGuestLineIsReplayedInArabic() started.
+◇ Test theSessionIsStopped60SecondsAfterTheLastPlaybackEnded() started.
+◇ Test thePlayerIsEmptiedWhenASessionOpensAndTheListenersAreTheReplays() started.
+◇ Test leavingBeforeAnyReplayTouchesNothing() started.
+◇ Test aTapRestartsTheWaitSoAReplayIsNotCutBeforeItPlays() started.
+◇ Test aTapOnAnOldSessionWhileALinePlaysStopsItAndPlaysTheTappedLineOnAFreshSession() started.
+◇ Test leavingStopsTheClientSilencesThePlayerAndReleasesTheRoute() started.
+◇ Test aTapOnASession30SecondsOldOrYoungerUsesIt() started.
+◇ Test noStopIsDueWhileTheConnectionIsDown() started.
+◇ Test theWaitingMarkGoesWithAnEndedConnectionAndAtShutDown() started.
+◇ Test theEndedThatEmptyingThePlayerReportsAtShutDownGoesNowhere() started.
+◇ Test theSessionIsStopped60SecondsAfterComingOnlineWhenNothingPlayed() started.
+◇ Test aRouteRefusedAtOpenLeavesNoSessionAndNothingToRelease() started.
+◇ Test aReplayWaitingThroughADropGoesOutOnTheReconnectsFreshHello() started.
+◇ Test aReplaySentAndNotYetPlayingIsReplacedByANewerTap() started.
+◇ Test aDropKeepsTheRestOfTheListBehindTheLineThatWaitsAgain() started.
+◇ Test aWaitingReplayShowsTheOfflineCaptionWhileTheConnectionIsDown() started.
+◇ Test aTranslationOf2000CharactersCanBeReplayed() started.
+◇ Test aTapOnThePlayingLineStopsItAndPlaysItAgain() started.
+◇ Test aTapTakesTheSlotAndOpensAPushToTalkSessionWithTheSavedPairAndTheSettings() started.
+◇ Test theLineAskedForIsWaitingUntilItPlays() started.
+◇ Test anInterruptionEndsTheSequence() started.
+◇ Test replayLinesPlaysThemInOrder() started.
+◇ Test aReplaySentAndLostToADropIsSentAgainWithTheNextId() started.
+◇ Test theNextTapAfterTheStopOpensANewSession() started.
+◇ Test noReplayIsSentOnASessionWhoseHelloIsOlderThan30SecondsWhenLinesFollowEachOtherPast120Seconds() started.
+◇ Test aRouteThatCannotBeHadOpensNoSession() started.
+◇ Test aTapOnASessionOlderThan30SecondsEndsItAndOpensAFreshOne() started.
+◇ Test aTranslationOf2001CharactersHasItsButtonDisabledAndATapDoesNothing() started.
+◇ Test furtherTapsUseTheOpenSessionWithTheNextIds() started.
+◇ Test lateEventsOfTheClosedSessionAreIgnoredOnceANewOneIsOpen() started.
+◇ Test aTapOnAnotherLineReplacesTheOneThatPlaysAndItsLateAudioIsDropped() started.
+◇ Test aReplayAfterShutDownOpensANewSessionAndSpeaks() started.
+◇ Test aReplayWaitingThroughADropIsNotSentOnAReconnectWhoseHelloIsOlderThan30Seconds() started.
+◇ Test aNewReplayReplacesTheRestOfTheList() started.
+◇ Test theLimitCountsUTF16Units() started.
+◇ Test theEndedOldSessionsLateEventsChangeNothing() started.
+◇ Test theLinesCarryTheSavedTextsAndTheirArabicAndOtherText() started.
+◇ Test anEndedConnectionDropsTheWaitingReplayAndShowsTheEndedCaption() started.
+◇ Test aNewerTapMovesTheWaitingMark() started.
+◇ Test anInterruptionSilencesThePlayer() started.
+◇ Test aLineWithAGroupedNumberIsReplayedWithItsStoredText() started.
+◇ Test theDailyLimitDropsTheWaitingReplayAndShowsTheLimitCaption() started.
+◇ Test theReplayIsSentOnceTheSessionIsOnline() started.
+◇ Test aReplayThatStartedPlayingIsNotSentAgainAfterADrop() started.
+◇ Test aNewerTapDuringTheOutageReplacesTheLostReplay() started.
+◇ Test settingsAreReadWhenTheSessionIsBuilt() started.
+◇ Test shutDownMidListSendsNothingMore() started.
+◇ Test frames1280BytesAcrossUnevenReadsRemainderKept() started.
+◇ Test resetDropsTheRemainder() started.
+◇ Test aFrameReturnedToTheCallerIsNotChangedByLaterPushes() started.
+◇ Test aSliceThatDoesNotStartAtIndexZeroIsReadFromItsOwnStart() started.
+◇ Test framesKeepTheBytesInOrderAcrossReadsAndReadOnlyTheBytesGiven() started.
+◇ Test runsWorkAfterARealDelayAndCancelPreventsIt() started.
+◇ Test aStopAllFromInsideTheRewriteOfAStopWritesNothingMoreAndTheNextIdIsReported() started.
+◇ Test oneReplayWaitsAndANewerTapReplacesIt() started.
+◇ Test aStartWithNoEndWhileThePreviousIdPlaysCompletesThePreviousOne() started.
+◇ Test twoUtterancesQueueEndedU1ComesBeforeStartedOfTheNext() started.
+◇ Test aShortUtteranceStartsAtOnceWithNoStartThreshold() started.
+◇ Test aJumpOverAWholeUtteranceStillReportsItInOrder() started.
+◇ Test stopAllWithNothingOpenTouchesNothing() started.
+◇ Test anIdWhoseAudioIsOneByteIsNeverReported() started.
+◇ Test stopOfAnIdQueuedBehindThePlayingOneLeavesThePlayingOneWhereItWas() started.
+◇ Test chunksAndEndsForAnIdThatIsNotTheOneArrivingAreIgnored() started.
+◇ Test aRateChangeWhoseOpenFailsEndsThePlayingIdAndThenHoldsNothing() started.
+◇ Test thePlayerIsAPlayer() started.
+◇ Test aPositionThatCountsSilenceDuringAnUnderrunDoesNotEndAudioNotYetWritten() started.
+◇ Test stopOfAStartedIdOnASinkThatFailedBeforeThePlayerLookedReportsNoEnded() started.
+◇ Test aCallbackMayCallBackInAndEventsStayInOrder() started.
+◇ Test aSinkThatFailsMidUtteranceHoldsAndReportsNothingMoreAndTheNextStartPlaysAgain() started.
+◇ Test aStopAllFromInsideWriteLeavesNoStaleCountAndTheNextIdIsReported() started.
+◇ Test startedWhenTheFirstFrameOfAnIdHasPlayedEndedWhenAllOfItsFramesHave() started.
+◇ Test stopAllStopsTheWatcherAndHoldsNothing() started.
+◇ Test aPositionPastWhatWasWrittenMeansEverythingWrittenHasPlayedNeverMore() started.
+◇ Test chunksForAnIdThatWasStoppedAreDiscarded() started.
+◇ Test stopFlushesTheSinkAndReportsEndedForThePlayingIdOnlyOnce() started.
+◇ Test aFailureSeenWhileOnlyWatchingDropsEverythingQueuedAndStopsTheWatcher() started.
+◇ Test aSinkThatFailedIsNotReleasedAndItsStartedIdGetsNoEndedEvenOnStopAll() started.
+◇ Test anOddByteLeftWhenTheNextIdStartsWithoutAnEndIsDroppedToo() started.
+◇ Test aSinkThatCannotOpenKeepsNothingAndReportsNothingAndTheNextStartOpensItAgain() started.
+◇ Test anUtteranceWithoutAudioIsNeverReported() started.
+◇ Test aNewSampleRateReopensTheSink() started.
+◇ Test endedWaitsForTheEndOfTheIdEvenWhenEveryFrameReceivedSoFarHasPlayed() started.
+◇ Test aPositionThatCountsSilenceBetweenTwoIdsDoesNotStartTheSecondBeforeItsFirstSamplePlays() started.
+◇ Test stopWithoutAnIdSilencesEverythingReportsThePlayingIdOnceAndReleasesTheSink() started.
+◇ Test aSinkThatFailedIsOpenedAgainByTheNextStartAtTheSameRate() started.
+◇ Test stopOfThePlayingIdKeepsTheUtteranceQueuedBehindIt() started.
+◇ Test anOddByteWaitsForTheNextChunkOfTheSameIdTheSinkOnlyGetsWholeFrames() started.
+◇ Test anOddTrailingByteOfAnIdIsDroppedAndTheNextIdStartsOnAWholeFrame() started.
+◇ Test stopOfAQueuedIdWritesTheOthersAgainFromTheFrameTheSinkHadReached() started.
+◇ Test everyCaseOfTheSharedFileGivesItsDisplayTextAndFlags() started.
+◇ Test theWatcherRunsOnlyWhileSomethingIsQueuedAndPollsEvery20Ms() started.
+◇ Test drawnTextDiffersFromDisplayOnlyInSpacesInsideNumbers() started.
+◇ Test drawnTextMovesAFlagAsDisplayTextDoes() started.
+◇ Test removingTheIsolateMarksFromDisplayGivesTheOriginalText() started.
+◇ Test theSharedFileHoldsAtLeast37Cases() started.
+◇ Test anEmojiBeforeANumberShiftsByTwoUnitsAndAFlagStillCoversTheLastDigits() started.
+◇ Test aTextWithoutAFlagsArgumentReturnsAnEmptyFlagList() started.
+◇ Test flagOffsetsAreUTF16() started.
+◇ Test interruptionsReachTheCallerOnlyWhileAcquiredAndAPermanentOneLetsGo() started.
+◇ Test archivedLinesAreSavedButOneWhoseTranslationWasCutOffIsNot() started.
+◇ Test drawnTextMakesTheSpacesInsideTheNumberNoBreak() started.
+◇ Test pushToTalkSendsPttDownAndUpForThePressedSideOnlyInPttMode() started.
+◇ Test aConversationContinuedWhileVisibleFollowsThe30MinuteRuleFromWhenTheScreenIsHidden() started.
+◇ Test replayIsDisabledWhilePausedWhileNotOnlineAndForATextOver2000Characters() started.
+◇ Test whenTheConnectionHasEndedTheSeamIsOffTheMicrophoneStopsAndATapStartsANewSession() started.
+◇ Test pushToTalkAPressDoesNotResumeAMicrophoneHoldWhileTheScreenIsHidden() started.
+◇ Test onVisibleWhileVisibleAndOnHiddenWhileHiddenDoNothing() started.
+◇ Test anAudioInterruptionPausesTheSessionAndKeepsTheRouteItsEndResumes() started.
+◇ Test aMicrophoneThatStopsByItselfHoldsTheSessionUntilTheUsersTapOrTheNextOnVisible() started.
+◇ Test canReplayForGuestIsFalseUntilAnUtteranceOfMeIsTranslated() started.
+◇ Test pushToTalkAPressAfterAnInterruptionWithNoEndResumesTheSessionThenCountsAsAPress() started.
+◇ Test whileNotOnlineChooseFixAndKeepWordSendNothingAndTheSheetStaysOpen() started.
+◇ Test framesFlowInPushToTalkModeWithNoButtonDown() started.
+◇ Test replayForGuestSendsSpeakR1WithTheLatestTranslationForTheGuestTheNextReplayIsR2() started.
+◇ Test onChangeReportsTheUiOnceForEachChangeAndNotWhenNothingChanged() started.
+◇ Test changingTheModeToPushToTalkClearsTheUsersPause() started.
+◇ Test aCountOfUndecodableMessagesIsReportedWhenItGrows() started.
+◇ Test pushToTalkAPressWhileTheMicrophoneCannotStartSendsNoPttALaterPressResumes() started.
+◇ Test afterShutDownNothingReachesTheControllerAnyMore() started.
+◇ Test onVisibleStartsSessionAndMicrophoneOnHiddenSendsPauseStopsMicrophoneAndPlayerAndKeepsTheConnection() started.
+◇ Test pushToTalkAPressIsForgottenWhenTheSessionBecomesHeld() started.
+◇ Test aChangeOfModeSpeakVoiceOrRateWhileOnlineIsSentAsOneConfigWithOnlyTheChangedFields() started.
+◇ Test aTapWhileReconnectingChangesNothingAndTheSessionIsListeningWhenTheConnectionReturns() started.
+◇ Test theSaveAskedForInOnHiddenHasFinishedWhenItReturnsAndShutDownLosesNothing() started.
+◇ Test microphoneFramesGoToTheSessionOnlyWhileNotPaused() started.
+◇ Test theScreenHiddenDuringAnInterruptionReleasesTheRouteAndALateEndChangesNothing() started.
+◇ Test aDeletedConversationIsNotWrittenBackByAChangeOfGuestLanguage(savingSwitchedOffAndOn:) started.
+◇ Test fixSheetShowsTheHeardWordAndTheTwoOptionsOnceTheyArrive() started.
+◇ Test afterAnInterruptionWithNoEndTheUsersTapOrTheNextOnVisibleResumes() started.
+◇ Test shutDownEndsTheSessionAndLetsGoOfTheMicrophoneAndRoute() started.
+◇ Test aDeletedConversationIsNotWrittenBackWhenAnotherIsContinued(savingSwitchedOffAndOn:) started.
+◇ Test seamStateIdleMeAndGuestFollowWhoPausedOffInPushToTalkModeAndWhenNotOnline() started.
+◇ Test aConversationContinuedWhileTheScreenWasHiddenIsShownEvenAfter30Minutes() started.
+◇ Test aLineWithoutTranslationOffersNoReplay() started.
+◇ Test pauseIsSentAgainWhenASessionHeldOnlyByAnInterruptionGetsANewConnection() started.
+◇ Test aDeletedConversationIsNotWrittenBackByATranslationThatArrivesWhileHidden(savingSwitchedOffAndOn:) started.
+◇ Test continueSavedOfAConversationThatIsNotThereChangesNothing() started.
+◇ Test aConversationWithNoTranslatedUtteranceIsNotSavedAndNothingIsSavedWhenTheSettingIsOff() started.
+◇ Test refusedAudioFocusHoldsTheSessionUntilTheNextOnVisible() started.
+◇ Test theConversationIsSavedWhenTheScreenIsHiddenAndAfterEachTranslatedUtterance() started.
+◇ Test aSessionPausedBeforeADropIsStillPausedAfterItAndATapDuringTheDropDidNotResumeIt() started.
+◇ Test chooseFixSendsFixAndClosesTheSheetKeepWordSendsKeep() started.
+◇ Test continueSavedShowsTheSavedLinesFirstUsesTheSavedPairAndSavesIntoTheSameConversation() started.
+◇ Test aGuestLanguageChangedInTheSettingsBeginsANewConversationToo() started.
+◇ Test pushToTalkAPressDuringAPassingInterruptionWhoseFocusIsRefusedIsIgnored() started.
+◇ Test pushToTalkAPressDoesNotResumeAMicrophoneHoldWhileTheConnectionIsAway() started.
+◇ Test aSaveThatFailsLeavesTheConversationAsItWas() started.
+◇ Test theSpeakerFollowsWhoWhileHearingTranslatingOrSpeakingAndIsNilWhenIdleOrPaused(mode:) started.
+◇ Test aReplacedConversationIsSavedUnderItsOwnIdAndTheNewOneGetsAnother() started.
+◇ Test theEndedThatStopAllReportsIsSentOnceAsPlaybackAndIsNothingElse() started.
+◇ Test choosingTheGuestLanguageThatIsAlreadyInUseOrArabicChangesNothing() started.
+◇ Test aConversationDeletedWhileTheScreenWasHiddenIsClearedAndNotSavedAgain() started.
+◇ Test aMicrophoneThatCannotStartHoldsTheSessionUntilTheUsersTap() started.
+◇ Test inPushToTalkModeToggleListeningDoesNothingUnlessTheConnectionHasEnded() started.
+◇ Test theSessionResumesOnReturnOnlyWhenTheUserHadNotPaused() started.
+◇ Test pauseIsSentAgainWhenAHeldSessionGetsANewConnectionAndOnlyThen() started.
+◇ Test fixLimitsBlankOrOver200CharactersIsNotSentOnlyLiveFlagsOpen() started.
+◇ Test theScreenShownAgain30MinutesOrMoreAfterItWasHiddenBeginsANewConversation() started.
+◇ Test aConversationContinuedWhileHiddenAndLeftUnseenFor30MinutesIsClearedAtTheNextShowing() started.
+◇ Test replayIdsRunOnForTheLifeOfTheControllerAcrossConversations() started.
+◇ Test changingTheGuestLanguageUpdatesSettingsSavesAndClearsTheScreenAndTheNextHelloCarriesIt() started.
+◇ Test onVisibleTakesTheSlotFromTheSessionThatHeldIt() started.
+◇ Test aReleasedHolderIsNeitherStoppedNorTold() started.
+◇ Test playerStartedAndEndedAreReportedAsPlaybackMessagesAndTheSessionsAudioGoesToThePlayer() started.
+◇ Test theHolderIsStoppedAndThenToldOnceWhenAnotherClientTakesTheSlot() started.
+◇ Test takingTheSlotAgainWithTheHolderCallsNothing() started.
+◇ Test releasingAClientThatDoesNotHoldTheSlotChangesNothing() started.
+◇ Test aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test aRateHalfwayBetweenTwoGoesToNormal(rate:) started.
+◇ Test theEngineTakesThreeRates() started.
+◇ Test anAcceptedRateIsKept(rate:snapped:) started.
+◇ Test anExchangeWithoutTranslationGivesItsSourceAndTheEmptyLine() started.
+◇ Test theStoredTextIsCopiedAsItIs() started.
+◇ Test eachExchangeGivesSourceTranslationAndAnEmptyLine() started.
+◇ Test noExchangeGivesNoText() started.
+◇ Test allCasesAreTheFiveStatesInOrder() started.
+◇ Test theSeparatorIsASpacedMiddleDot() started.
+◇ Test theTitleIsTheDayTextAndTheTime() started.
+◇ Test theMetaLineNamesBothLanguagesMineFirst() started.
+◇ Test takingTheSlotStopsThePreviousHolderExactlyOnceAndNotTheNewOne() started.
+◇ Test theFakesLogEveryCallInOrderEvenOnesThatChangeNothing() started.
+◇ Test close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test sendReturnsFalseAndSendAudioIsIgnoredWhileOffline() started.
+◇ Test reconnectsAfter500To8000MsAndSendsHelloEachTime() started.
+◇ Test close4408DoesNotMoveThePositionInTheDelaySequence() started.
+◇ Test close4408WhileHiddenWaitsForVisible() started.
+◇ Test close4408ReconnectsAtOnceAndArchivesTheScreen() started.
+◇ Test aDropWhileHiddenDoesNotMoveThePositionInTheDelaySequence() started.
+◇ Test hidingCancelsAPendingRetryAndKeepsThePositionInTheDelaySequence() started.
+◇ Test sendingPauseEmitsStopNilAtOnce() started.
+◇ Test aDropWhileHiddenIsArchivedAndMakesNoTransportUntilVisibleThenOneAtOnce() started.
+◇ Test timingGoesToOnTimingAndLeavesTheStateUnchanged() started.
+◇ Test onStateIsCalledOncePerChangeAndNeverWhenNothingChanged() started.
+◇ Test aNetworkFailureAndOtherRefusedUpgradesAreDrops(status:) started.
+◇ Test onEndedThatStartsAgainOnALimitEnd() started.
+◇ Test startOnAClientThatIsStartedAndNotEndedDoesNothing() started.
+◇ Test aCloseEventFromASocketTheClientAlreadyAbandonedIsIgnored() started.
+◇ Test anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) started.
+◇ Test aCloseReportedFromInsideCloseDoesNotReconnectAStoppedClient() started.
+◇ Test sendReturnsFalseWhenTheTransportDoesNotAcceptTheText() started.
+◇ Test startAfterTheConnectionEndedOpensTheNextConnectionAndClearsEnded() started.
+◇ Test timeAfterAFatalErrorDoesNotCountAsOnlineForTheBackOff() started.
+◇ Test closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test nCountsOnlyConnectionsThatOpened() started.
+◇ Test startWhileHiddenConnectsWhenTheScreenIsVisible() started.
+◇ Test startAfterStopOpensTheNextConnection() started.
+◇ Test handleStopReportsEndedForTheIdThatHadStartedAndNotEndedAsTheRealPlayerDoes() started.
+◇ Test stopBeforeReadySendsNoByeAndCancelsAPendingRetry() started.
+◇ Test whileHiddenAnOpenSocketStaysOpen() started.
+◇ Test closeCodesThatEndTheSessionEndInOfflineWithNoRetry(code:reason:) started.
+◇ Test theOnlineTimerOfAConnectionThatDroppedDoesNotResetTheBackOffLater() started.
+◇ Test aDropSoonerThan10SecondsAfterReadyTakesTheNextDelay() started.
+◇ Test endedIsNilWhileConnectingOnlineAndReconnecting() started.
+◇ Test aFailureReportedFromInsideSendingByeDoesNotReconnectAStoppedClient() started.
+◇ Test archivingLeavesIdsThatAlreadyContainASlashExactlyAsTheyAre() started.
+◇ Test aDrop10SecondsOrMoreAfterReadyStartsTheBackOffAgainFrom500Ms() started.
+◇ Test onDisconnectTheScreenIsArchived() started.
+◇ Test onAudioThatStopsOnAStopEvent() started.
+◇ Test anUndecodableTextIsIgnoredAndCounted() started.
+◇ Test startSetsTheBackOffBackToItsBeginning() started.
+◇ Test close1011AfterAFatalErrorMovesTheClientToReconnecting() started.
+◇ Test binaryFramesBecomeChunksForTheIdOfTheLastAudioStart() started.
+◇ Test stopSendsByeArchivesClosesTheTransportAndNeverReconnects() started.
+◇ Test initialUtterancesAreOnScreenBeforeTheFirstConnectionAndStayFirst() started.
+◇ Test aFailureAfterTheSocketOpenedIsADropAndArchivesTheScreen() started.
+◇ Test revisedForThePlayingIdEmitsStop() started.
+◇ Test onStateThatPausesTheMomentTheStateBecomesOnline() started.
+◇ Test visibleAgainDoesNotConnectAClientThatIsStoppedOrEnded() started.
+◇ Test close4429AfterItsFatalErrorEndsWithLimit() started.
+◇ Test afterReconnectTheNewSessionsU1IsANewLineAfterTheArchivedOne() started.
+◇ Test sendsHelloOnOpenAndBecomesOnlineOnReady() started.
+◇ Test loadingTheDesignFileGivesItsKeys() started.
+◇ Test jitterScalesTheDelay() started.
+◇ Test lookupIsNilForAMissingKeyAndForAMissingLanguage() started.
+◇ Test malformedJSONThrows() started.
+◇ Test everyTextOfTheDesignFileIsReturnedUnchanged() started.
+◇ Test argumentsAreFilledIn() started.
+◇ Test languageNamesAllNinePairs(of:in:name:) started.
+◇ Test deltaForAnUnknownIdIsIgnored() started.
+◇ Test optionsAreStoredPerFlag() started.
+◇ Test unflaggedDroppedAudioAndState() started.
+◇ Test stopAllReportsEndedForTheIdThatHadStartedAndNotEndedOnce() started.
+◇ Test recordsWhatItIsGivenAndReportsOnlyWhatTheTestSays() started.
+◇ Test snapshotJsonHasSortedKeysStringOptionKeysAndExplicitNulls() started.
+◇ Test partialCreatesAtTheEndAndFinalAddsFlags() started.
+◇ Test targetLangIsTheOtherLanguageOfThePair() started.
+◇ Test revisedClearsTheTranslationAndStopsNothingElse() started.
+◇ Test fatalErrorSetsOfflineNonFatalMarksTheUtterance() started.
+◇ Test snapshotJsonEscapesQuotesAndControlCharacters() started.
+◇ Test messagesForAnUnknownIdAreIgnoredExceptPartialAndFinal() started.
+◇ Test aFinalThatReAttributesTheUtteranceRecomputesTargetLang() started.
+◇ Test revisedClearsAnEarlierFailure() started.
+◇ Test droppedForTheIdThatIsPlayingRemovesTheLineAndLeavesPlaying() started.
+◇ Test partialAfterFinalOnTheSameIdReopensTheLineAndKeepsItsFlags() started.
+◇ Test aLaterPartialThatReAttributesTheUtteranceRecomputesTargetLang() started.
+◇ Test theWaveformShowsTheSpeakerOnlyWhileAVoiceIsHeardOrSpoken() started.
+◇ Test replayIsEnabledForATranslationOfAtMost2000UnitsWhileReplayIsPossible() started.
+◇ Test aLineOnOneHalfOnlyKeepsItsPlaceAndIsTheHeadlineAlone() started.
+◇ Test aBlankWordCannotBeConfirmed() started.
+◇ Test guestOnlyLinesAfterTheLastSharedOneComeLast() started.
+◇ Test eachUtteranceIsOneExchangeWithTheArabicAsItsHeadline() started.
+◇ Test theTypedWordKeepsAtMost200UnitsOfWholeCharacters() started.
+◇ Test aReportCountsEveryPendingSliceBeforeIt() started.
+◇ Test aSliceThatConvertsToNothingWithASlicePendingBeforeItWaitsForThatSlicesReport() started.
+◇ Test aTailThatConvertsToNothingIsCountedWithTheSliceBeforeIt() started.
+◇ Test aResetForgetsEverythingAndALateReportFromBeforeItMovesNothing() started.
+◇ Test aSliceThatConvertsToNothingIsCountedOnceOnly() started.
+◇ Test thePositionNeverPassesWhatWasWritten() started.
+◇ Test aTrailingOddByteIsIgnored() started.
+◇ Test aSliceThatConvertsToNothingAfterAFlushIsCountedInTheNewPositionOnly() started.
+◇ Test severalSlicesInARowThatConvertToNothingAllJoinTheSliceBeforeThem() started.
+◇ Test slicesKeepTheBytesInOrder() started.
+◇ Test thePositionMovesOnlyWhenASliceHasPlayedBack() started.
+◇ Test aSliceThatConvertsToNothingWithNothingPendingIsPresentedAtOnce() started.
+◇ Test writtenAudioIsCutIntoSlicesOfAtMostTheGivenFrames() started.
+◇ Test theDefaultsAreTheBriefs() started.
+◇ Test settingsRoundTripThroughCodable() started.
+◇ Test updateChangesCurrentAndReportsEachChangeOnce() started.
+◇ Test acquireAnswersWhatTheTestSetsAndReleaseWhenNotAcquiredDoesNothing() started.
+◇ Test case passing 1 argument name → "rent-dialogue" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument name → "fix-a-word" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument name → "keep-a-word" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument name → "ptt" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument name → "pause-resume" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument name → "echo-and-noise" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument name → "failures" to replayingServerLinesGivesTheExpectedSnapshot(name:) started.
+◇ Test case passing 1 argument reason → .unknown to aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test case passing 1 argument reason → .categoryChange to aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test case passing 1 argument reason → .override to aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test case passing 1 argument reason → .wakeFromSleep to aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test case passing 1 argument reason → .noSuitableRouteForCategory to aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test case passing 1 argument reason → .routeConfigurationChange to aRouteChangeWithAnotherReasonGivesNothing(reason:) started.
+◇ Test case passing 1 argument cause → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable) to aPermanentCauseGivesOneBeganLetsGoAndNoEndedFollows(cause:) started.
+◇ Test case passing 1 argument cause → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable) to aPermanentCauseGivesOneBeganLetsGoAndNoEndedFollows(cause:) started.
+◇ Test case passing 1 argument cause → .mediaServicesReset to aPermanentCauseGivesOneBeganLetsGoAndNoEndedFollows(cause:) started.
+◇ Test case passing 1 argument cause → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable) to acquiringAfterAPermanentCauseActivatesAgainAndTheNextCauseIsANewOne(cause:) started.
+◇ Test case passing 1 argument cause → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable) to acquiringAfterAPermanentCauseActivatesAgainAndTheNextCauseIsANewOne(cause:) started.
+◇ Test case passing 1 argument cause → .mediaServicesReset to acquiringAfterAPermanentCauseActivatesAgainAndTheNextCauseIsANewOne(cause:) started.
+◇ Test case passing 1 argument status → .undetermined to startLeadsToTheMicrophoneScreenWhenThePermissionIsNotGranted(status:) started.
+◇ Test case passing 1 argument status → .denied to startLeadsToTheMicrophoneScreenWhenThePermissionIsNotGranted(status:) started.
+◇ Test case passing 2 arguments first → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable), second → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable) to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 2 arguments first → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable), second → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable) to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 2 arguments first → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable), second → .mediaServicesReset to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 2 arguments first → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable), second → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable) to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 2 arguments first → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable), second → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable) to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 2 arguments first → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable), second → .mediaServicesReset to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 2 arguments first → .mediaServicesReset, second → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable) to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 1 argument pushed → .history to aScreenPushedBetweenTheRequestAndAGrantKeepsTheModelQuietUntilItCloses(pushed:) started.
+◇ Test case passing 2 arguments first → .mediaServicesReset, second → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable) to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 1 argument pushed → .settings to aScreenPushedBetweenTheRequestAndAGrantKeepsTheModelQuietUntilItCloses(pushed:) started.
+◇ Test case passing 2 arguments first → .mediaServicesReset, second → .mediaServicesReset to twoInputsForOneCauseGiveOneBegan(first:second:) started.
+◇ Test case passing 1 argument cause → .routeChanged(TercumanCore.RouteChangeReason.oldDeviceUnavailable) to aPermanentCauseDuringAPassingInterruptionLetsGoWithoutASecondBeganAndNoEndedFollows(cause:) started.
+◇ Test case passing 1 argument cause → .routeChanged(TercumanCore.RouteChangeReason.newDeviceAvailable) to aPermanentCauseDuringAPassingInterruptionLetsGoWithoutASecondBeganAndNoEndedFollows(cause:) started.
+◇ Test case passing 1 argument cause → .mediaServicesReset to aPermanentCauseDuringAPassingInterruptionLetsGoWithoutASecondBeganAndNoEndedFollows(cause:) started.
+◇ Test case passing 1 argument granted → false to theSceneLeavingWhileTheDialogIsUpThenTheAnswerThenTheSceneReturningTellsTheModelOnceAtTheEnd(granted:) started.
+◇ Test case passing 1 argument granted → true to theSceneLeavingWhileTheDialogIsUpThenTheAnswerThenTheSceneReturningTellsTheModelOnceAtTheEnd(granted:) started.
+◇ Test case passing 1 argument granted → false to theSceneReturningBeforeTheAnswerReachesTheRouterTellsTheModelOnceNotTwice(granted:) started.
+◇ Test case passing 1 argument granted → true to theSceneReturningBeforeTheAnswerReachesTheRouterTellsTheModelOnceNotTwice(granted:) started.
+◇ Test case passing 1 argument query → "kiralik" to turkishQueriesFindKiralik(query:) started.
+◇ Test case passing 1 argument query → "KİRALIK" to turkishQueriesFindKiralik(query:) started.
+◇ Test case passing 1 argument query → "KIRALIK" to turkishQueriesFindKiralik(query:) started.
+◇ Test case passing 1 argument query → "kiralık" to turkishQueriesFindKiralik(query:) started.
+◇ Test case passing 1 argument text → "Merhaba, ev hâlâ kiralık mı?" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument query → "ايجار" to arabicAlefFormsFindIjar(query:) started.
+◇ Test case passing 1 argument text → "Is it far?" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "this" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument query → "إيجار" to arabicAlefFormsFindIjar(query:) started.
+◇ Test case passing 1 argument text → "مرحبا، البيت لسّا للإيجار؟" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument query → "أيجار" to arabicAlefFormsFindIjar(query:) started.
+◇ Test case passing 1 argument text → "مَرْحَبـــاً" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "مرحبا" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "%100 indirim, 100% off" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "100 lira" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "abc" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "Numaram 0532 555 12 34." to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "İstanbul" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "ISPARTA" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument text → "" to searchKeyIsIdempotent(text:) started.
+◇ Test case passing 1 argument mark → "ً" to marksAreRemoved(mark:) started.
+◇ Test case passing 1 argument mark → "ْ" to marksAreRemoved(mark:) started.
+◇ Test case passing 1 argument mark → "ٰ" to marksAreRemoved(mark:) started.
+◇ Test case passing 1 argument mark → "ـ" to marksAreRemoved(mark:) started.
+◇ Test case passing 1 argument query → "" to blankQueryFindsEverything(query:) started.
+◇ Test case passing 1 argument query → "   " to blankQueryFindsEverything(query:) started.
+◇ Test case passing 1 argument query → "	" to blankQueryFindsEverything(query:) started.
+◇ Test case passing 1 argument query → "ـ" to aQueryWithAnEmptyKeyFindsEverything(query:) started.
+◇ Test case passing 1 argument query → "َ" to aQueryWithAnEmptyKeyFindsEverything(query:) started.
+◇ Test case passing 1 argument query → "̇" to aQueryWithAnEmptyKeyFindsEverything(query:) started.
+◇ Test case passing 1 argument query → " ـ " to aQueryWithAnEmptyKeyFindsEverything(query:) started.
+cases skipped for holding U+00A0: 0
+◇ Test case passing 1 argument savingSwitchedOffAndOn → false to aDeletedConversationIsNotWrittenBackByAChangeOfGuestLanguage(savingSwitchedOffAndOn:) started.
+◇ Test case passing 1 argument savingSwitchedOffAndOn → true to aDeletedConversationIsNotWrittenBackByAChangeOfGuestLanguage(savingSwitchedOffAndOn:) started.
+◇ Test case passing 1 argument savingSwitchedOffAndOn → false to aDeletedConversationIsNotWrittenBackWhenAnotherIsContinued(savingSwitchedOffAndOn:) started.
+◇ Test case passing 1 argument savingSwitchedOffAndOn → true to aDeletedConversationIsNotWrittenBackWhenAnotherIsContinued(savingSwitchedOffAndOn:) started.
+◇ Test case passing 1 argument savingSwitchedOffAndOn → false to aDeletedConversationIsNotWrittenBackByATranslationThatArrivesWhileHidden(savingSwitchedOffAndOn:) started.
+◇ Test case passing 1 argument savingSwitchedOffAndOn → true to aDeletedConversationIsNotWrittenBackByATranslationThatArrivesWhileHidden(savingSwitchedOffAndOn:) started.
+◇ Test case passing 1 argument mode → .auto to theSpeakerFollowsWhoWhileHearingTranslatingOrSpeakingAndIsNilWhenIdleOrPaused(mode:) started.
+◇ Test case passing 1 argument mode → .ptt to theSpeakerFollowsWhoWhileHearingTranslatingOrSpeakingAndIsNilWhenIdleOrPaused(mode:) started.
+◇ Test case passing 1 argument rate → 0.0 to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 1 argument rate → -0.0 to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 1 argument rate → -1.0 to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 1 argument rate → -1.15 to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 2 arguments rate → 0.9, snapped → 0.85 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 1 argument rate → 0.925 to aRateHalfwayBetweenTwoGoesToNormal(rate:) started.
+◇ Test case passing 1 argument rate → 1.075 to aRateHalfwayBetweenTwoGoesToNormal(rate:) started.
+◇ Test case passing 2 arguments rate → 0.95, snapped → 1.0 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 1.07, snapped → 1.0 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 1.1, snapped → 1.15 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 0.5, snapped → 0.85 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 0.01, snapped → 0.85 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 1.25, snapped → 1.15 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 3.0, snapped → 1.15 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 1e+300, snapped → 1.15 to anyOtherPositiveRateGoesToTheNearest(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 0.85, snapped → 0.85 to anAcceptedRateIsKept(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 1.0, snapped → 1.0 to anAcceptedRateIsKept(rate:snapped:) started.
+◇ Test case passing 2 arguments rate → 1.15, snapped → 1.15 to anAcceptedRateIsKept(rate:snapped:) started.
+◇ Test case passing 1 argument rate → nan to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 1 argument rate → inf to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 1 argument rate → -inf to aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) started.
+◇ Test case passing 1 argument code → 1011 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 1000 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 1001 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 1005 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 1006 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 1012 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 1013 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 4000 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument code → 4999 to close1011AndEveryCloseCodeNotNamedAreDrops(code:) started.
+◇ Test case passing 1 argument status → nil to aNetworkFailureAndOtherRefusedUpgradesAreDrops(status:) started.
+◇ Test case passing 1 argument status → 503 to aNetworkFailureAndOtherRefusedUpgradesAreDrops(status:) started.
+◇ Test case passing 1 argument status → 429 to aNetworkFailureAndOtherRefusedUpgradesAreDrops(status:) started.
+◇ Test case passing 1 argument status → 500 to aNetworkFailureAndOtherRefusedUpgradesAreDrops(status:) started.
+◇ Test case passing 1 argument status → 400 to anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) started.
+◇ Test case passing 1 argument status → 401 to anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) started.
+◇ Test case passing 1 argument status → 403 to anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) started.
+◇ Test case passing 1 argument status → 404 to anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) started.
+◇ Test case passing 1 argument status → 426 to anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) started.
+◇ Test case passing 1 argument code → 1002 to closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test case passing 1 argument code → 1003 to closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test case passing 1 argument code → 1007 to closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test case passing 1 argument code → 1008 to closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test case passing 1 argument code → 1009 to closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test case passing 1 argument code → 1010 to closeCodesForAFaultInTheClientEndTheConnection(code:) started.
+◇ Test case passing 2 arguments code → 4400, reason → .other to closeCodesThatEndTheSessionEndInOfflineWithNoRetry(code:reason:) started.
+◇ Test case passing 2 arguments code → 4401, reason → .other to closeCodesThatEndTheSessionEndInOfflineWithNoRetry(code:reason:) started.
+◇ Test case passing 2 arguments code → 4409, reason → .other to closeCodesThatEndTheSessionEndInOfflineWithNoRetry(code:reason:) started.
+◇ Test case passing 2 arguments code → 4429, reason → .limit to closeCodesThatEndTheSessionEndInOfflineWithNoRetry(code:reason:) started.
+◇ Test case passing 3 arguments of → .ar, lang → .ar, name → "العربية" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .ar, lang → .tr, name → "العربية" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .ar, lang → .en, name → "العربية" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .tr, lang → .ar, name → "التركية" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .tr, lang → .tr, name → "Türkçe" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .tr, lang → .en, name → "Türkçe" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .en, lang → .ar, name → "الإنجليزية" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .en, lang → .tr, name → "English" to languageNamesAllNinePairs(of:in:name:) started.
+◇ Test case passing 3 arguments of → .en, lang → .en, name → "English" to languageNamesAllNinePairs(of:in:name:) started.
+✔ Test noWhoGivesNoCaptionWhereTheWhoDecides() passed after 0.744 seconds.
+✔ Test endedConnectionShowsEndedOrLimitOnBothHalvesInEachHalfsLanguage() passed after 0.744 seconds.
+✔ Test offlineCaptionWinsOverThePhase() passed after 0.744 seconds.
+✔ Test theSharedFixturesAreReachable() passed after 0.744 seconds.
+✔ Test aLineWithNoTextYetIsNotShownOnThatHalf() passed after 0.744 seconds.
+✔ Test aSingleLineIsLiveAndAnEmptyStateHasNoLines() passed after 0.744 seconds.
+✔ Test levelsNewestLiveTwoBeforeRecentTheRestOld() passed after 0.744 seconds.
+✔ Test endedWinsOverThePhaseWhileOnlineOrConnectingToo() passed after 0.744 seconds.
+✔ Test levelsAreCountedOverTheLinesShownOnThatHalf() passed after 0.744 seconds.
+✔ Test endedForAnEnglishGuestOnBothSides() passed after 0.744 seconds.
+✔ Test phaseCaptionWhileConnecting() passed after 0.744 seconds.
+✔ Test flagsFollowTheSideSourceFlagsForTheSpeakersHalfTargetFlagsForTheOther() passed after 0.744 seconds.
+✔ Test aFailedUtteranceIsMarkedFailed() passed after 0.744 seconds.
+✔ Test captions() passed after 0.744 seconds.
+✔ Test pausedAndOfflineForAnEnglishGuest() passed after 0.744 seconds.
+✔ Test ownerHalfShowsArabicForBothSpeakersGuestHalfShowsTurkish() passed after 0.744 seconds.
+✔ Test guestEnglishUsesTheEnglishStrings() passed after 0.744 seconds.
+✔ Test aRebuildThatFailsCallsOnStoppedOnceForAStartedMicrophone() passed after 0.744 seconds.
+✔ Test endedForATurkishGuestOnBothSides() passed after 0.744 seconds.
+✔ Test theFourthRebuildWithoutAudioGivesUp() passed after 0.744 seconds.
+✔ Test everyCaptionNamesTheKeyOfItsTitle() passed after 0.744 seconds.
+✔ Test replayingServerLinesGivesTheExpectedSnapshot(name:) with 7 test cases passed after 0.744 seconds.
+✔ Test foundStoppedInWriteReportsTheStoppedMicrophoneOnTheNextTurnOnly() passed after 0.744 seconds.
+✔ Test aConfigurationChangeOnItsOwnTurnReportsAtOnce() passed after 0.744 seconds.
+✔ Test stopThenStopAllInTheSameTurnBuildsNothing() passed after 0.744 seconds.
+✔ Test aSpeakerOnlyEngineBuiltForNewAudioStartsTheCountAgain() passed after 0.744 seconds.
+✔ Test aConfigurationChangeOfAnEngineLetGoOfIsIgnored() passed after 0.744 seconds.
+✔ Test framesFromTheRunningMicrophoneAreDelivered() passed after 0.744 seconds.
+✔ Test stopWithAudioWaitingBuildsASpeakerOnlyEngineOneTurnLaterIfAudioIsStillWaiting() passed after 0.744 seconds.
+✔ Test aSpeakerOnlyEngineThatCannotBeRebuiltGivesUpWithoutOnStopped() passed after 0.744 seconds.
+✔ Test anEngineFoundStoppedIsRebuiltAsAConfigurationChangeIs() passed after 0.744 seconds.
+✔ Test aRebuildAskedForByStartKeepsTheCount() passed after 0.744 seconds.
+✔ Test audioInBetweenStartsTheCountAgain() passed after 0.744 seconds.
+✔ Test theTurnAfterStopBuildsNothingWhenAnEngineWasBuiltOrTheMicrophoneStartedMeanwhile() passed after 0.744 seconds.
+✔ Test aStartBeforeTheNextTurnDropsTheWaitingReport() passed after 0.744 seconds.
+✔ Test onStoppedIsNeverDueAfterStop() passed after 0.744 seconds.
+✔ Test stopWithoutAudioWaitingRemovesTheEngine() passed after 0.744 seconds.
+✔ Test foundStoppedInOpenBeyondTheLimitAlsoReportsOnTheNextTurn() passed after 0.744 seconds.
+✔ Test noFrameIsDeliveredAfterStopEvenBeforeTheEngineIsTornDown() passed after 0.744 seconds.
+✔ Test aPlaybackReportCountsOnlyFromTheCurrentRunningEngine() passed after 0.744 seconds.
+✔ Test twoFailuresInOneTurnGiveOneReport() passed after 0.744 seconds.
+✔ Test noFrameIsDeliveredAfterStop() passed after 0.744 seconds.
+✔ Test noFrameIsDeliveredAfterTheMicrophoneIsGivenUp() passed after 0.744 seconds.
+✔ Test aStartWhoseEngineDoesNotStartLeavesTheMicrophoneOff() passed after 0.744 seconds.
+✔ Test startFindingTheMicrophonesEngineStoppedRebuildsItAndRefusesWhenThatKeepsHappening() passed after 0.744 seconds.
+✔ Test aNewStartStartsTheCountAgain() passed after 0.744 seconds.
+✔ Test noFrameIsDeliveredFromASpeakerOnlyEngineOrBeforeTheMicrophoneRuns() passed after 0.744 seconds.
+✔ Test startWhileRunningOnlyReplacesTheHandler() passed after 0.744 seconds.
+✔ Test acquiringAgainWhileAcquiredCountsNothingAndOneReleaseLetsGo() passed after 0.744 seconds.
+✔ Test noFrameFromTheEngineOfAnEarlierStartIsDelivered() passed after 0.744 seconds.
+✔ Test aRouteChangeWithAnotherReasonGivesNothing(reason:) with 6 test cases passed after 0.744 seconds.
+✔ Test aPermanentCauseGivesOneBeganLetsGoAndNoEndedFollows(cause:) with 3 test cases passed after 0.744 seconds.
+✔ Test acquiredMeansAcquired() passed after 0.744 seconds.
+✔ Test releaseLetsGoOnceAndReleaseWhenNotAcquiredDoesNothing() passed after 0.744 seconds.
+✔ Test acquiringAgainDuringAnInterruptionStartsAfreshAndTheNextBeganIsANewOne() passed after 0.744 seconds.
+✔ Test anInterruptionThatEndsGivesOneEnded() passed after 0.744 seconds.
+✔ Test anInterruptionThatBeginsGivesOneBeganAndTheRouteStaysAcquired() passed after 0.744 seconds.
+✔ Test releaseDuringAPassingInterruptionLetsGoAndItsEndIsNotReported() passed after 0.744 seconds.
+✔ Test newRulesHaveNotAcquiredAndEveryInputButAcquiredGivesNothing() passed after 0.744 seconds.
+✔ Test acquiringAfterAPermanentCauseActivatesAgainAndTheNextCauseIsANewOne(cause:) with 3 test cases passed after 0.744 seconds.
+✔ Test noCauseIsReportedWhileNotAcquired() passed after 0.744 seconds.
+✔ Test anEndedWithNoBeganBeforeItGivesNothing() passed after 0.744 seconds.
+✔ Test aSpeakerOnlyEngineFoundStoppedReportsNothing() passed after 0.744 seconds.
+✔ Test twoInputsForOneCauseGiveOneBegan(first:second:) with 9 test cases passed after 0.744 seconds.
+✔ Test aPermanentCauseDuringAPassingInterruptionLetsGoWithoutASecondBeganAndNoEndedFollows(cause:) with 3 test cases passed after 0.744 seconds.
+✔ Test aFlagEdgeBetweenALetterAndItsCombiningMarkStaysThere() passed after 0.743 seconds.
+✔ Test optionsDecodeWithAnyNumberOfStrings() passed after 0.742 seconds.
+✔ Test voiceNamesOldAndNew() passed after 0.742 seconds.
+✔ Test timingDecodesWithAndWithoutFirstAudioMs() passed after 0.742 seconds.
+✔ Test anUnknownErrorCodeDecodesWithTheCodeKept() passed after 0.742 seconds.
+✔ Test configOmitsAbsentFieldsAndNeverWritesNull() passed after 0.742 seconds.
+✔ Test substringOfAFlagNeverTraps() passed after 0.742 seconds.
+✔ Test anUnknownEnumValueMakesTheMessageUndecodable() passed after 0.742 seconds.
+✔ Test serverMessagesDecodeToTheExpectedValues() passed after 0.742 seconds.
+✔ Test unknownTypeUnknownFieldMalformed() passed after 0.742 seconds.
+✔ Test helloCarriesEveryFieldOfTheSpec() passed after 0.741 seconds.
+✔ Test translatedAndRevisedDecodeNonEmptyFlagLists() passed after 0.742 seconds.
+✔ Test everyClientLineReencodesToTheSameJSON() passed after 0.743 seconds.
+✔ Test everyServerLineOfEveryFixtureDecodes() passed after 0.742 seconds.
+✔ Test remainingClientMessagesEncodeToTheExactSpecJSON() passed after 0.742 seconds.
+✔ Test noHistoryHasNoSection() passed after 0.741 seconds.
+✔ Test todayAndYesterdayUseTheirStrings() passed after 0.741 seconds.
+✔ Test yesterdayIsFoundAroundAnAutumnChange() passed after 0.742 seconds.
+✔ Test theDayIsCountedInTheGivenTimeZone() passed after 0.741 seconds.
+✔ Test yesterdayIsFoundAfterASpringChangeThatSkipsMidnight() passed after 0.741 seconds.
+✔ Test yesterdayIsFoundAfterCairosSpringChange() passed after 0.741 seconds.
+✔ Test anOlderDayOfThisYearHasItsWeekdayDayAndMonth() passed after 0.742 seconds.
+✔ Test conversationsOfOneDayShareOneHeaderNewestFirst() passed after 0.742 seconds.
+✔ Test aRowShowsTheTitleAndTheGuestLanguagesArabicName() passed after 0.742 seconds.
+✔ Test digitsAreWesternAndNoDirectionMarkIsWritten() passed after 0.742 seconds.
+✔ Test midnightSeparatesDays() passed after 0.742 seconds.
+✔ Test unrelatedTextsAreNotFound() passed after 0.741 seconds.
+✔ Test spacedDigitsAreFound() passed after 0.741 seconds.
+✔ Test composedAndDecomposedLettersAreOne() passed after 0.741 seconds.
+✔ Test turkishQueriesFindKiralik(query:) with 4 test cases passed after 0.741 seconds.
+✔ Test iVariantsEndAsPlainI() passed after 0.741 seconds.
+✔ Test dottedAndDotlessIAreOne() passed after 0.741 seconds.
+✔ Test searchKeyIsIdempotent(text:) with 13 test cases passed after 0.741 seconds.
+✔ Test arabicAlefFormsFindIjar(query:) with 3 test cases passed after 0.741 seconds.
+✔ Test queryCharactersHaveNoSpecialMeaning() passed after 0.741 seconds.
+✔ Test marksAreRemoved(mark:) with 4 test cases passed after 0.741 seconds.
+✔ Test diacriticsAndTatweelAreIgnoredBothWays() passed after 0.741 seconds.
+✔ Test blankQueryFindsEverything(query:) with 3 test cases passed after 0.741 seconds.
+✔ Test turkishDottedCapitalAndDotlessCapital() passed after 0.741 seconds.
+✔ Test aQueryWithAnEmptyKeyFindsEverything(query:) with 4 test cases passed after 0.741 seconds.
+✔ Test frames1280BytesAcrossUnevenReadsRemainderKept() passed after 0.739 seconds.
+✔ Test resetDropsTheRemainder() passed after 0.739 seconds.
+✔ Test aFrameReturnedToTheCallerIsNotChangedByLaterPushes() passed after 0.739 seconds.
+✔ Test aSliceThatDoesNotStartAtIndexZeroIsReadFromItsOwnStart() passed after 0.739 seconds.
+✔ Test framesKeepTheBytesInOrderAcrossReadsAndReadOnlyTheBytesGiven() passed after 0.739 seconds.
+✔ Test aDayOfAnotherYearHasItsDayMonthAndYear() passed after 0.743 seconds.
+✔ Test drawnTextDiffersFromDisplayOnlyInSpacesInsideNumbers() passed after 0.739 seconds.
+✔ Test drawnTextMovesAFlagAsDisplayTextDoes() passed after 0.739 seconds.
+✔ Test removingTheIsolateMarksFromDisplayGivesTheOriginalText() passed after 0.739 seconds.
+✔ Test theSharedFileHoldsAtLeast37Cases() passed after 0.739 seconds.
+✔ Test anEmojiBeforeANumberShiftsByTwoUnitsAndAFlagStillCoversTheLastDigits() passed after 0.739 seconds.
+✔ Test aTextWithoutAFlagsArgumentReturnsAnEmptyFlagList() passed after 0.739 seconds.
+✔ Test flagOffsetsAreUTF16() passed after 0.739 seconds.
+✔ Test drawnTextMakesTheSpacesInsideTheNumberNoBreak() passed after 0.739 seconds.
+✔ Test everyCaseOfTheSharedFileGivesItsDisplayTextAndFlags() passed after 0.739 seconds.
+✔ Test aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate:) with 7 test cases passed after 0.737 seconds.
+✔ Test anyOtherPositiveRateGoesToTheNearest(rate:snapped:) with 9 test cases passed after 0.737 seconds.
+✔ Test aRateHalfwayBetweenTwoGoesToNormal(rate:) with 2 test cases passed after 0.737 seconds.
+✔ Test theEngineTakesThreeRates() passed after 0.737 seconds.
+✔ Test anAcceptedRateIsKept(rate:snapped:) with 3 test cases passed after 0.737 seconds.
+✔ Test anExchangeWithoutTranslationGivesItsSourceAndTheEmptyLine() passed after 0.737 seconds.
+✔ Test theStoredTextIsCopiedAsItIs() passed after 0.737 seconds.
+✔ Test noExchangeGivesNoText() passed after 0.737 seconds.
+✔ Test allCasesAreTheFiveStatesInOrder() passed after 0.737 seconds.
+✔ Test theSeparatorIsASpacedMiddleDot() passed after 0.737 seconds.
+✔ Test theTitleIsTheDayTextAndTheTime() passed after 0.737 seconds.
+✔ Test theMetaLineNamesBothLanguagesMineFirst() passed after 0.737 seconds.
+✔ Test loadingTheDesignFileGivesItsKeys() passed after 0.736 seconds.
+✔ Test lookupIsNilForAMissingKeyAndForAMissingLanguage() passed after 0.736 seconds.
+✔ Test malformedJSONThrows() passed after 0.736 seconds.
+✔ Test everyTextOfTheDesignFileIsReturnedUnchanged() passed after 0.736 seconds.
+✔ Test argumentsAreFilledIn() passed after 0.736 seconds.
+✔ Test optionsAreStoredPerFlag() passed after 0.736 seconds.
+✔ Test deltaForAnUnknownIdIsIgnored() passed after 0.736 seconds.
+✔ Test languageNamesAllNinePairs(of:in:name:) with 9 test cases passed after 0.737 seconds.
+✔ Test unflaggedDroppedAudioAndState() passed after 0.736 seconds.
+✔ Test snapshotJsonHasSortedKeysStringOptionKeysAndExplicitNulls() passed after 0.736 seconds.
+✔ Test partialCreatesAtTheEndAndFinalAddsFlags() passed after 0.736 seconds.
+✔ Test targetLangIsTheOtherLanguageOfThePair() passed after 0.736 seconds.
+✔ Test revisedClearsTheTranslationAndStopsNothingElse() passed after 0.736 seconds.
+✔ Test fatalErrorSetsOfflineNonFatalMarksTheUtterance() passed after 0.736 seconds.
+✔ Test snapshotJsonEscapesQuotesAndControlCharacters() passed after 0.737 seconds.
+✔ Test aFinalThatReAttributesTheUtteranceRecomputesTargetLang() passed after 0.737 seconds.
+✔ Test messagesForAnUnknownIdAreIgnoredExceptPartialAndFinal() passed after 0.737 seconds.
+✔ Test revisedClearsAnEarlierFailure() passed after 0.737 seconds.
+✔ Test droppedForTheIdThatIsPlayingRemovesTheLineAndLeavesPlaying() passed after 0.737 seconds.
+✔ Test partialAfterFinalOnTheSameIdReopensTheLineAndKeepsItsFlags() passed after 0.737 seconds.
+✔ Test aLaterPartialThatReAttributesTheUtteranceRecomputesTargetLang() passed after 0.737 seconds.
+✔ Test theWaveformShowsTheSpeakerOnlyWhileAVoiceIsHeardOrSpoken() passed after 0.737 seconds.
+✔ Test replayIsEnabledForATranslationOfAtMost2000UnitsWhileReplayIsPossible() passed after 0.737 seconds.
+✔ Test aLineOnOneHalfOnlyKeepsItsPlaceAndIsTheHeadlineAlone() passed after 0.737 seconds.
+✔ Test aBlankWordCannotBeConfirmed() passed after 0.737 seconds.
+✔ Test guestOnlyLinesAfterTheLastSharedOneComeLast() passed after 0.737 seconds.
+✔ Test eachExchangeGivesSourceTranslationAndAnEmptyLine() passed after 0.738 seconds.
+✔ Test theTypedWordKeepsAtMost200UnitsOfWholeCharacters() passed after 0.737 seconds.
+✔ Test aReportCountsEveryPendingSliceBeforeIt() passed after 0.737 seconds.
+✔ Test aSliceThatConvertsToNothingWithASlicePendingBeforeItWaitsForThatSlicesReport() passed after 0.737 seconds.
+✔ Test aTailThatConvertsToNothingIsCountedWithTheSliceBeforeIt() passed after 0.737 seconds.
+✔ Test aResetForgetsEverythingAndALateReportFromBeforeItMovesNothing() passed after 0.737 seconds.
+✔ Test aSliceThatConvertsToNothingIsCountedOnceOnly() passed after 0.737 seconds.
+✔ Test thePositionNeverPassesWhatWasWritten() passed after 0.737 seconds.
+✔ Test aTrailingOddByteIsIgnored() passed after 0.737 seconds.
+✔ Test aSliceThatConvertsToNothingAfterAFlushIsCountedInTheNewPositionOnly() passed after 0.737 seconds.
+✔ Test severalSlicesInARowThatConvertToNothingAllJoinTheSliceBeforeThem() passed after 0.737 seconds.
+✔ Test slicesKeepTheBytesInOrder() passed after 0.737 seconds.
+✔ Test thePositionMovesOnlyWhenASliceHasPlayedBack() passed after 0.737 seconds.
+✔ Test aSliceThatConvertsToNothingWithNothingPendingIsPresentedAtOnce() passed after 0.737 seconds.
+✔ Test writtenAudioIsCutIntoSlicesOfAtMostTheGivenFrames() passed after 0.737 seconds.
+✔ Test theConversationIsNotToldItIsVisibleWhileThePermissionIsMissingAndIsToldOnceWhenItArrives() passed after 0.748 seconds.
+✔ Test aRefusalInTheConversationsPlaceThenAGrantAfterSettingsOpensTheConversationOnReturn() passed after 0.748 seconds.
+✔ Test allowAsksWhenUndeterminedAndAGrantOpensTheConversationOnce() passed after 0.748 seconds.
+✔ Test aRefusalKeepsTheMicrophoneScreenAndTheNextPressOpensSettingsWithoutAsking() passed after 0.748 seconds.
+✔ Test onChangeFiresForEachChangeOfWhatTheScreensShowAndNotForNoChange() passed after 0.747 seconds.
+✔ Test whenDeniedTheMainActionOpensSettingsAndRequestIsNeverCalled() passed after 0.748 seconds.
+✔ Suite HalfViewTests passed after 0.796 seconds.
+✔ Suite AudioEngineRulesTests passed after 0.796 seconds.
+✔ Suite FixtureConformanceTests passed after 0.796 seconds.
+✔ Suite RouteRulesTests passed after 0.796 seconds.
+✔ Suite HistorySectionsTests passed after 0.794 seconds.
+✔ Suite SearchKeyTests passed after 0.794 seconds.
+✔ Suite FrameChunkerTests passed after 0.794 seconds.
+✔ Suite NumberDisplayTests passed after 0.794 seconds.
+✔ Suite SpeechRateTests passed after 0.793 seconds.
+✔ Suite SavedCopyTextTests passed after 0.793 seconds.
+✔ Suite SeamStateTests passed after 0.793 seconds.
+✔ Suite SavedConversationTextTests passed after 0.793 seconds.
+✔ Suite StringsTests passed after 0.793 seconds.
+✔ Suite ReducerTests passed after 0.793 seconds.
+✔ Suite PlaybackLedgerTests passed after 0.793 seconds.
+✔ Test eachUtteranceIsOneExchangeWithTheArabicAsItsHeadline() passed after 0.859 seconds.
+✔ Suite HandheldTests passed after 0.898 seconds.
+✔ Test fixtureLinesDecodeToTheirValues() passed after 0.924 seconds.
+✔ Suite WireProtocolTests passed after 0.952 seconds.
+✔ Test theTitleIsTheFirstSourceLine() passed after 1.042 seconds.
+✔ Test saveWithNoIdInsertsAndReturnsANewIdSaveWithAnIdReplacesThatConversation() passed after 1.043 seconds.
+✔ Test aSaveUnderAnIdThatIsNotThereWritesNothingAndAnswersThatId() passed after 1.043 seconds.
+✔ Test theConversationShownBeforeTheReplayIsShutDownKeepsTheAudio() passed after 1.043 seconds.
+✔ Test listMatchesSourceAndTargetByTheSearchRulesDeleteAndDeleteAllRemove() passed after 1.043 seconds.
+✔ Test aSecondReplayControllerClosesTheFirstWithoutItsShutDown() passed after 1.043 seconds.
+✔ Test theUsualOrderEndsTheSameWay() passed after 1.042 seconds.
+✔ Test shutDownSilencesAndCloses() passed after 1.042 seconds.
+✔ Test sampleUsesTheGuestLanguageAsSet() passed after 1.042 seconds.
+✔ Test playsTheGuestLanguageThenArabic() passed after 1.042 seconds.
+✔ Test playAgainReplacesTheSampleWithTheNewVoice() passed after 1.042 seconds.
+✔ Test startLeadsStraightToTheConversationWhenGrantedAndASecondStartDoesNothing() passed after 1.041 seconds.
+✔ Test theSceneGoingToTheBackgroundHidesTheConversationAndReturningShowsItAgain() passed after 1.041 seconds.
+✔ Test continueIsIgnoredWhenNoSavedScreenIsOpen() passed after 1.041 seconds.
+✔ Test startLeadsToTheMicrophoneScreenWhenThePermissionIsNotGranted(status:) with 2 test cases passed after 1.041 seconds.
+✔ Test continuingWithoutThePermissionStillAsksOnceAndStaysOnTheMicrophoneScreen() passed after 1.041 seconds.
+✔ Test aPermissionRevokedInTheBackgroundShowsTheMicrophoneScreenOnReturnAndANewGrantListensAgain() passed after 1.041 seconds.
+✔ Test theSceneInTheBackgroundOverAPushedScreenTellsTheConversationNothingMore() passed after 1.041 seconds.
+✔ Test aPermissionRevokedWhileTheSceneStaysActiveIsSeenWhenTheSceneBecomesActiveAgain() passed after 1.041 seconds.
+✔ Test grantedInSettingsWhileTheFirstMicrophoneScreenIsUpOpensTheConversationOnReturn() passed after 1.041 seconds.
+✔ Test aLaunchWithOnboardedAndDeniedShowsTheMicrophoneScreenInTheConversationsPlace() passed after 1.041 seconds.
+✔ Test aFirstLaunchStartsAtWelcomeAndTellsTheConversationNothing() passed after 1.041 seconds.
+✔ Test thereIsNoMainActionWhenThePermissionIsGranted() passed after 1.041 seconds.
+✔ Test theMainActionFollowsTheStatus() passed after 1.041 seconds.
+✔ Test notNowShowsTheMicrophoneScreenInPlaceAndHistoryAndSettingsStillOpenAndClose() passed after 1.041 seconds.
+✔ Test notNowWhenTheStatusHasBecomeGrantedGoesToTheConversation() passed after 1.041 seconds.
+✔ Test aPushedScreenHidesTheConversationAndClosingItShowsItAgain() passed after 1.041 seconds.
+✔ Test pushRulesHistoryAndSettingsOnlyFromTheConversationsPlaceSavedOnlyOverHistoryNoRepeats() passed after 1.041 seconds.
+✔ Test startAfterAGrantInSettingsWhileWelcomeWasUpReadsThePermissionAgain() passed after 1.041 seconds.
+✔ Test laterAndStartAreIgnoredWhereTheyDoNotBelong() passed after 1.041 seconds.
+✔ Test aLaterLaunchStartsAtTheConversationAndTellsItItIsVisibleOnce() passed after 1.041 seconds.
+✔ Test closingAPushedScreenReadsThePermissionBeforeTheConversationIsToldItIsVisible() passed after 1.040 seconds.
+✔ Test framesReachTheCallerOnlyWhileStarted() passed after 1.038 seconds.
+✔ Test noFrameArrivesAfterOnStoppedUntilTheNextStart() passed after 1.038 seconds.
+✔ Test noFrameArrivesAfterStopUntilTheNextStart() passed after 1.038 seconds.
+✔ Test startWhileRunningReplacesTheHandlerAndAnswersTrueWithoutASecondEngine() passed after 1.038 seconds.
+✔ Test aMicThatIsNotAvailableRefusesToStart() passed after 1.038 seconds.
+✔ Test stopWhenNotStartedDoesNothing() passed after 1.038 seconds.
+✔ Test onStoppedIsCalledOnlyWhenAStartedMicStopsByItself() passed after 1.038 seconds.
+✔ Test noCaptionWhenNothingWaits() passed after 1.037 seconds.
+✔ Test playerEventsAreReportedAsPlaybackAndMarkThePlayingLine() passed after 1.037 seconds.
+✔ Test playbackIsReportedOnlyForTheReplaysItSent() passed after 1.037 seconds.
+✔ Test skippedLinesAreNotSent() passed after 1.037 seconds.
+✔ Test theEndedThatEmptyingThePlayerReportsAtTheIdleStopGoesNowhere() passed after 1.037 seconds.
+✔ Test theEndedThatEmptyingThePlayerReportsAfterAnEndedConnectionGoesNowhere() passed after 1.037 seconds.
+✔ Test aReplayLostToADropIsDroppedWhenTheConnectionThenEnds() passed after 1.037 seconds.
+✔ Test audioReachesThePlayerOnlyAfterTheRouteIsAcquired() passed after 1.037 seconds.
+✔ Test aGuestLineIsReplayedInArabic() passed after 1.037 seconds.
+✔ Test leavingIsIdempotentAndNothingLateChangesAnything() passed after 1.037 seconds.
+✔ Test theSessionIsStopped60SecondsAfterTheLastPlaybackEnded() passed after 1.037 seconds.
+✔ Test thePlayerIsEmptiedWhenASessionOpensAndTheListenersAreTheReplays() passed after 1.037 seconds.
+✔ Test aReplayAfterTwoShutDownsOpensOneNewSession() passed after 1.037 seconds.
+✔ Test leavingBeforeAnyReplayTouchesNothing() passed after 1.037 seconds.
+✔ Test aTapOnAnOldSessionWhileALinePlaysStopsItAndPlaysTheTappedLineOnAFreshSession() passed after 1.037 seconds.
+✔ Test leavingStopsTheClientSilencesThePlayerAndReleasesTheRoute() passed after 1.037 seconds.
+✔ Test noStopIsDueWhileTheConnectionIsDown() passed after 1.037 seconds.
+✔ Test aTapRestartsTheWaitSoAReplayIsNotCutBeforeItPlays() passed after 1.037 seconds.
+✔ Test aTapOnASession30SecondsOldOrYoungerUsesIt() passed after 1.037 seconds.
+✔ Test theWaitingMarkGoesWithAnEndedConnectionAndAtShutDown() passed after 1.037 seconds.
+✔ Test theSessionIsStopped60SecondsAfterComingOnlineWhenNothingPlayed() passed after 1.037 seconds.
+✔ Test aRouteRefusedAtOpenLeavesNoSessionAndNothingToRelease() passed after 1.037 seconds.
+✔ Test theEndedThatEmptyingThePlayerReportsAtShutDownGoesNowhere() passed after 1.037 seconds.
+✔ Test aReplaySentAndNotYetPlayingIsReplacedByANewerTap() passed after 1.037 seconds.
+✔ Test aWaitingReplayShowsTheOfflineCaptionWhileTheConnectionIsDown() passed after 1.037 seconds.
+✔ Test aDropKeepsTheRestOfTheListBehindTheLineThatWaitsAgain() passed after 1.037 seconds.
+✔ Test aReplayWaitingThroughADropGoesOutOnTheReconnectsFreshHello() passed after 1.037 seconds.
+✔ Test aTranslationOf2000CharactersCanBeReplayed() passed after 1.037 seconds.
+✔ Test aTapTakesTheSlotAndOpensAPushToTalkSessionWithTheSavedPairAndTheSettings() passed after 1.037 seconds.
+✔ Test theLineAskedForIsWaitingUntilItPlays() passed after 1.037 seconds.
+✔ Test aTapOnThePlayingLineStopsItAndPlaysItAgain() passed after 1.037 seconds.
+✔ Test replayLinesPlaysThemInOrder() passed after 1.037 seconds.
+✔ Test aReplaySentAndLostToADropIsSentAgainWithTheNextId() passed after 1.037 seconds.
+✔ Test theNextTapAfterTheStopOpensANewSession() passed after 1.037 seconds.
+✔ Test anInterruptionEndsTheSequence() passed after 1.037 seconds.
+✔ Test noReplayIsSentOnASessionWhoseHelloIsOlderThan30SecondsWhenLinesFollowEachOtherPast120Seconds() passed after 1.037 seconds.
+✔ Test aTapOnASessionOlderThan30SecondsEndsItAndOpensAFreshOne() passed after 1.037 seconds.
+✔ Test furtherTapsUseTheOpenSessionWithTheNextIds() passed after 1.037 seconds.
+✔ Test aRouteThatCannotBeHadOpensNoSession() passed after 1.037 seconds.
+✔ Test aTranslationOf2001CharactersHasItsButtonDisabledAndATapDoesNothing() passed after 1.037 seconds.
+✔ Test lateEventsOfTheClosedSessionAreIgnoredOnceANewOneIsOpen() passed after 1.037 seconds.
+✔ Test aReplayAfterShutDownOpensANewSessionAndSpeaks() passed after 1.037 seconds.
+✔ Test aReplayWaitingThroughADropIsNotSentOnAReconnectWhoseHelloIsOlderThan30Seconds() passed after 1.037 seconds.
+✔ Test aTapOnAnotherLineReplacesTheOneThatPlaysAndItsLateAudioIsDropped() passed after 1.037 seconds.
+✔ Test aNewReplayReplacesTheRestOfTheList() passed after 1.037 seconds.
+✔ Test theLimitCountsUTF16Units() passed after 1.037 seconds.
+✔ Test theLinesCarryTheSavedTextsAndTheirArabicAndOtherText() passed after 1.037 seconds.
+✔ Test theEndedOldSessionsLateEventsChangeNothing() passed after 1.037 seconds.
+✔ Test anEndedConnectionDropsTheWaitingReplayAndShowsTheEndedCaption() passed after 1.037 seconds.
+✔ Test anInterruptionSilencesThePlayer() passed after 1.037 seconds.
+✔ Test aLineWithAGroupedNumberIsReplayedWithItsStoredText() passed after 1.037 seconds.
+✔ Test aNewerTapMovesTheWaitingMark() passed after 1.037 seconds.
+✔ Test theDailyLimitDropsTheWaitingReplayAndShowsTheLimitCaption() passed after 1.037 seconds.
+✔ Test aReplayThatStartedPlayingIsNotSentAgainAfterADrop() passed after 1.037 seconds.
+✔ Test aNewerTapDuringTheOutageReplacesTheLostReplay() passed after 1.037 seconds.
+✔ Test theReplayIsSentOnceTheSessionIsOnline() passed after 1.037 seconds.
+✔ Test settingsAreReadWhenTheSessionIsBuilt() passed after 1.037 seconds.
+✔ Test aStopAllFromInsideTheRewriteOfAStopWritesNothingMoreAndTheNextIdIsReported() passed after 1.037 seconds.
+✔ Test oneReplayWaitsAndANewerTapReplacesIt() passed after 1.037 seconds.
+✔ Test shutDownMidListSendsNothingMore() passed after 1.037 seconds.
+✔ Test aStartWithNoEndWhileThePreviousIdPlaysCompletesThePreviousOne() passed after 1.037 seconds.
+✔ Test aShortUtteranceStartsAtOnceWithNoStartThreshold() passed after 1.037 seconds.
+✔ Test aJumpOverAWholeUtteranceStillReportsItInOrder() passed after 1.037 seconds.
+✔ Test twoUtterancesQueueEndedU1ComesBeforeStartedOfTheNext() passed after 1.037 seconds.
+✔ Test stopAllWithNothingOpenTouchesNothing() passed after 1.037 seconds.
+✔ Test stopOfAnIdQueuedBehindThePlayingOneLeavesThePlayingOneWhereItWas() passed after 1.037 seconds.
+✔ Test anIdWhoseAudioIsOneByteIsNeverReported() passed after 1.037 seconds.
+✔ Test aRateChangeWhoseOpenFailsEndsThePlayingIdAndThenHoldsNothing() passed after 1.037 seconds.
+✔ Test thePlayerIsAPlayer() passed after 1.037 seconds.
+✔ Test aPositionThatCountsSilenceDuringAnUnderrunDoesNotEndAudioNotYetWritten() passed after 1.037 seconds.
+✔ Test chunksAndEndsForAnIdThatIsNotTheOneArrivingAreIgnored() passed after 1.037 seconds.
+✔ Test stopOfAStartedIdOnASinkThatFailedBeforeThePlayerLookedReportsNoEnded() passed after 1.037 seconds.
+✔ Test aCallbackMayCallBackInAndEventsStayInOrder() passed after 1.037 seconds.
+✔ Test aSinkThatFailsMidUtteranceHoldsAndReportsNothingMoreAndTheNextStartPlaysAgain() passed after 1.037 seconds.
+✔ Test startedWhenTheFirstFrameOfAnIdHasPlayedEndedWhenAllOfItsFramesHave() passed after 1.037 seconds.
+✔ Test aStopAllFromInsideWriteLeavesNoStaleCountAndTheNextIdIsReported() passed after 1.037 seconds.
+✔ Test aPositionPastWhatWasWrittenMeansEverythingWrittenHasPlayedNeverMore() passed after 1.037 seconds.
+✔ Test chunksForAnIdThatWasStoppedAreDiscarded() passed after 1.037 seconds.
+✔ Test stopAllStopsTheWatcherAndHoldsNothing() passed after 1.037 seconds.
+✔ Test stopFlushesTheSinkAndReportsEndedForThePlayingIdOnlyOnce() passed after 1.037 seconds.
+✔ Test aFailureSeenWhileOnlyWatchingDropsEverythingQueuedAndStopsTheWatcher() passed after 1.037 seconds.
+✔ Test anOddByteLeftWhenTheNextIdStartsWithoutAnEndIsDroppedToo() passed after 1.037 seconds.
+✔ Test anUtteranceWithoutAudioIsNeverReported() passed after 1.037 seconds.
+✔ Test aSinkThatFailedIsNotReleasedAndItsStartedIdGetsNoEndedEvenOnStopAll() passed after 1.037 seconds.
+✔ Test aSinkThatCannotOpenKeepsNothingAndReportsNothingAndTheNextStartOpensItAgain() passed after 1.037 seconds.
+✔ Test endedWaitsForTheEndOfTheIdEvenWhenEveryFrameReceivedSoFarHasPlayed() passed after 1.037 seconds.
+✔ Test aNewSampleRateReopensTheSink() passed after 1.037 seconds.
+✔ Test aPositionThatCountsSilenceBetweenTwoIdsDoesNotStartTheSecondBeforeItsFirstSamplePlays() passed after 1.037 seconds.
+✔ Test stopWithoutAnIdSilencesEverythingReportsThePlayingIdOnceAndReleasesTheSink() passed after 1.037 seconds.
+✔ Test stopOfThePlayingIdKeepsTheUtteranceQueuedBehindIt() passed after 1.037 seconds.
+✔ Test anOddByteWaitsForTheNextChunkOfTheSameIdTheSinkOnlyGetsWholeFrames() passed after 1.037 seconds.
+✔ Test aSinkThatFailedIsOpenedAgainByTheNextStartAtTheSameRate() passed after 1.037 seconds.
+✔ Test anOddTrailingByteOfAnIdIsDroppedAndTheNextIdStartsOnAWholeFrame() passed after 1.037 seconds.
+✔ Test theWatcherRunsOnlyWhileSomethingIsQueuedAndPollsEvery20Ms() passed after 1.036 seconds.
+✔ Test interruptionsReachTheCallerOnlyWhileAcquiredAndAPermanentOneLetsGo() passed after 1.036 seconds.
+✔ Test stopOfAQueuedIdWritesTheOthersAgainFromTheFrameTheSinkHadReached() passed after 1.037 seconds.
+✔ Test archivedLinesAreSavedButOneWhoseTranslationWasCutOffIsNot() passed after 1.036 seconds.
+✔ Test aConversationContinuedWhileVisibleFollowsThe30MinuteRuleFromWhenTheScreenIsHidden() passed after 1.036 seconds.
+✔ Test replayIsDisabledWhilePausedWhileNotOnlineAndForATextOver2000Characters() passed after 1.036 seconds.
+✔ Test pushToTalkSendsPttDownAndUpForThePressedSideOnlyInPttMode() passed after 1.036 seconds.
+✔ Test whenTheConnectionHasEndedTheSeamIsOffTheMicrophoneStopsAndATapStartsANewSession() passed after 1.036 seconds.
+✔ Test onVisibleWhileVisibleAndOnHiddenWhileHiddenDoNothing() passed after 1.036 seconds.
+✔ Test anAudioInterruptionPausesTheSessionAndKeepsTheRouteItsEndResumes() passed after 1.036 seconds.
+✔ Test pushToTalkAPressDoesNotResumeAMicrophoneHoldWhileTheScreenIsHidden() passed after 1.036 seconds.
+✔ Test aMicrophoneThatStopsByItselfHoldsTheSessionUntilTheUsersTapOrTheNextOnVisible() passed after 1.036 seconds.
+✔ Test canReplayForGuestIsFalseUntilAnUtteranceOfMeIsTranslated() passed after 1.036 seconds.
+✔ Test whileNotOnlineChooseFixAndKeepWordSendNothingAndTheSheetStaysOpen() passed after 1.036 seconds.
+✔ Test pushToTalkAPressAfterAnInterruptionWithNoEndResumesTheSessionThenCountsAsAPress() passed after 1.036 seconds.
+✔ Test framesFlowInPushToTalkModeWithNoButtonDown() passed after 1.036 seconds.
+✔ Test replayForGuestSendsSpeakR1WithTheLatestTranslationForTheGuestTheNextReplayIsR2() passed after 1.036 seconds.
+✔ Test changingTheModeToPushToTalkClearsTheUsersPause() passed after 1.036 seconds.
+✔ Test aCountOfUndecodableMessagesIsReportedWhenItGrows() passed after 1.036 seconds.
+✔ Test onChangeReportsTheUiOnceForEachChangeAndNotWhenNothingChanged() passed after 1.036 seconds.
+✔ Test afterShutDownNothingReachesTheControllerAnyMore() passed after 1.036 seconds.
+✔ Test pushToTalkAPressWhileTheMicrophoneCannotStartSendsNoPttALaterPressResumes() passed after 1.036 seconds.
+✔ Test pushToTalkAPressIsForgottenWhenTheSessionBecomesHeld() passed after 1.036 seconds.
+✔ Test continuingASavedConversationReturnsToTheRootAndAsksTheControllerOnce() passed after 1.044 seconds.
+✔ Test onVisibleStartsSessionAndMicrophoneOnHiddenSendsPauseStopsMicrophoneAndPlayerAndKeepsTheConnection() passed after 1.036 seconds.
+✔ Test aChangeOfModeSpeakVoiceOrRateWhileOnlineIsSentAsOneConfigWithOnlyTheChangedFields() passed after 1.036 seconds.
+✔ Test aTapWhileReconnectingChangesNothingAndTheSessionIsListeningWhenTheConnectionReturns() passed after 1.036 seconds.
+✔ Test microphoneFramesGoToTheSessionOnlyWhileNotPaused() passed after 1.036 seconds.
+✔ Test theScreenHiddenDuringAnInterruptionReleasesTheRouteAndALateEndChangesNothing() passed after 1.036 seconds.
+✔ Test theSaveAskedForInOnHiddenHasFinishedWhenItReturnsAndShutDownLosesNothing() passed after 1.036 seconds.
+✔ Test aDeletedConversationIsNotWrittenBackByAChangeOfGuestLanguage(savingSwitchedOffAndOn:) with 2 test cases passed after 1.036 seconds.
+✔ Test afterAnInterruptionWithNoEndTheUsersTapOrTheNextOnVisibleResumes() passed after 1.036 seconds.
+✔ Test fixSheetShowsTheHeardWordAndTheTwoOptionsOnceTheyArrive() passed after 1.036 seconds.
+✔ Test shutDownEndsTheSessionAndLetsGoOfTheMicrophoneAndRoute() passed after 1.036 seconds.
+✔ Test aDeletedConversationIsNotWrittenBackWhenAnotherIsContinued(savingSwitchedOffAndOn:) with 2 test cases passed after 1.036 seconds.
+✔ Test seamStateIdleMeAndGuestFollowWhoPausedOffInPushToTalkModeAndWhenNotOnline() passed after 1.036 seconds.
+✔ Test aConversationContinuedWhileTheScreenWasHiddenIsShownEvenAfter30Minutes() passed after 1.036 seconds.
+✔ Test aDeletedConversationIsNotWrittenBackByATranslationThatArrivesWhileHidden(savingSwitchedOffAndOn:) with 2 test cases passed after 1.036 seconds.
+✔ Test pauseIsSentAgainWhenASessionHeldOnlyByAnInterruptionGetsANewConnection() passed after 1.036 seconds.
+✔ Test continueSavedOfAConversationThatIsNotThereChangesNothing() passed after 1.036 seconds.
+✔ Test refusedAudioFocusHoldsTheSessionUntilTheNextOnVisible() passed after 1.036 seconds.
+✔ Test theConversationIsSavedWhenTheScreenIsHiddenAndAfterEachTranslatedUtterance() passed after 1.036 seconds.
+✔ Test aSessionPausedBeforeADropIsStillPausedAfterItAndATapDuringTheDropDidNotResumeIt() passed after 1.036 seconds.
+✔ Test aConversationWithNoTranslatedUtteranceIsNotSavedAndNothingIsSavedWhenTheSettingIsOff() passed after 1.036 seconds.
+✔ Test continueSavedShowsTheSavedLinesFirstUsesTheSavedPairAndSavesIntoTheSameConversation() passed after 1.036 seconds.
+✔ Test chooseFixSendsFixAndClosesTheSheetKeepWordSendsKeep() passed after 1.036 seconds.
+✔ Test aGuestLanguageChangedInTheSettingsBeginsANewConversationToo() passed after 1.036 seconds.
+✔ Test pushToTalkAPressDuringAPassingInterruptionWhoseFocusIsRefusedIsIgnored() passed after 1.036 seconds.
+✔ Test aReplacedConversationIsSavedUnderItsOwnIdAndTheNewOneGetsAnother() passed after 1.036 seconds.
+✔ Test aSaveThatFailsLeavesTheConversationAsItWas() passed after 1.036 seconds.
+✔ Test pushToTalkAPressDoesNotResumeAMicrophoneHoldWhileTheConnectionIsAway() passed after 1.036 seconds.
+✔ Test choosingTheGuestLanguageThatIsAlreadyInUseOrArabicChangesNothing() passed after 1.036 seconds.
+✔ Test aConversationDeletedWhileTheScreenWasHiddenIsClearedAndNotSavedAgain() passed after 1.036 seconds.
+✔ Test theSpeakerFollowsWhoWhileHearingTranslatingOrSpeakingAndIsNilWhenIdleOrPaused(mode:) with 2 test cases passed after 1.036 seconds.
+✔ Test theEndedThatStopAllReportsIsSentOnceAsPlaybackAndIsNothingElse() passed after 1.036 seconds.
+✔ Test aMicrophoneThatCannotStartHoldsTheSessionUntilTheUsersTap() passed after 1.036 seconds.
+✔ Test pauseIsSentAgainWhenAHeldSessionGetsANewConnectionAndOnlyThen() passed after 1.036 seconds.
+✔ Test theSessionResumesOnReturnOnlyWhenTheUserHadNotPaused() passed after 1.036 seconds.
+✔ Test inPushToTalkModeToggleListeningDoesNothingUnlessTheConnectionHasEnded() passed after 1.036 seconds.
+✔ Test fixLimitsBlankOrOver200CharactersIsNotSentOnlyLiveFlagsOpen() passed after 1.036 seconds.
+✔ Test theScreenShownAgain30MinutesOrMoreAfterItWasHiddenBeginsANewConversation() passed after 1.036 seconds.
+✔ Test replayIdsRunOnForTheLifeOfTheControllerAcrossConversations() passed after 1.036 seconds.
+✔ Test changingTheGuestLanguageUpdatesSettingsSavesAndClearsTheScreenAndTheNextHelloCarriesIt() passed after 1.036 seconds.
+✔ Test aConversationContinuedWhileHiddenAndLeftUnseenFor30MinutesIsClearedAtTheNextShowing() passed after 1.036 seconds.
+✔ Test onVisibleTakesTheSlotFromTheSessionThatHeldIt() passed after 1.036 seconds.
+✔ Test takingTheSlotAgainWithTheHolderCallsNothing() passed after 1.036 seconds.
+✔ Test playerStartedAndEndedAreReportedAsPlaybackMessagesAndTheSessionsAudioGoesToThePlayer() passed after 1.036 seconds.
+✔ Test aReleasedHolderIsNeitherStoppedNorTold() passed after 1.036 seconds.
+✔ Test takingTheSlotStopsThePreviousHolderExactlyOnceAndNotTheNewOne() passed after 1.036 seconds.
+✔ Test releasingAClientThatDoesNotHoldTheSlotChangesNothing() passed after 1.036 seconds.
+✔ Test theFakesLogEveryCallInOrderEvenOnesThatChangeNothing() passed after 1.036 seconds.
+✔ Test theHolderIsStoppedAndThenToldOnceWhenAnotherClientTakesTheSlot() passed after 1.036 seconds.
+✔ Test close1011AndEveryCloseCodeNotNamedAreDrops(code:) with 9 test cases passed after 1.036 seconds.
+✔ Test sendReturnsFalseAndSendAudioIsIgnoredWhileOffline() passed after 1.036 seconds.
+✔ Test reconnectsAfter500To8000MsAndSendsHelloEachTime() passed after 1.036 seconds.
+✔ Test close4408ReconnectsAtOnceAndArchivesTheScreen() passed after 1.036 seconds.
+✔ Test close4408DoesNotMoveThePositionInTheDelaySequence() passed after 1.036 seconds.
+✔ Test aLineWithoutTranslationOffersNoReplay() passed after 1.037 seconds.
+✔ Test aDropWhileHiddenDoesNotMoveThePositionInTheDelaySequence() passed after 1.036 seconds.
+✔ Test sendingPauseEmitsStopNilAtOnce() passed after 1.036 seconds.
+✔ Test timingGoesToOnTimingAndLeavesTheStateUnchanged() passed after 1.036 seconds.
+✔ Test hidingCancelsAPendingRetryAndKeepsThePositionInTheDelaySequence() passed after 1.036 seconds.
+✔ Test aDropWhileHiddenIsArchivedAndMakesNoTransportUntilVisibleThenOneAtOnce() passed after 1.036 seconds.
+✔ Test close4408WhileHiddenWaitsForVisible() passed after 1.036 seconds.
+✔ Test aNetworkFailureAndOtherRefusedUpgradesAreDrops(status:) with 4 test cases passed after 1.036 seconds.
+✔ Test onEndedThatStartsAgainOnALimitEnd() passed after 1.036 seconds.
+✔ Test onStateIsCalledOncePerChangeAndNeverWhenNothingChanged() passed after 1.036 seconds.
+✔ Test startOnAClientThatIsStartedAndNotEndedDoesNothing() passed after 1.036 seconds.
+✔ Test aCloseReportedFromInsideCloseDoesNotReconnectAStoppedClient() passed after 1.036 seconds.
+✔ Test sendReturnsFalseWhenTheTransportDoesNotAcceptTheText() passed after 1.036 seconds.
+✔ Test anUpgradeRefusedForAFaultInTheClientEndsTheConnection(status:) with 5 test cases passed after 1.036 seconds.
+✔ Test aCloseEventFromASocketTheClientAlreadyAbandonedIsIgnored() passed after 1.036 seconds.
+✔ Test timeAfterAFatalErrorDoesNotCountAsOnlineForTheBackOff() passed after 1.036 seconds.
+✔ Test startAfterTheConnectionEndedOpensTheNextConnectionAndClearsEnded() passed after 1.036 seconds.
+✔ Test nCountsOnlyConnectionsThatOpened() passed after 1.036 seconds.
+✔ Test startWhileHiddenConnectsWhenTheScreenIsVisible() passed after 1.036 seconds.
+✔ Test handleStopReportsEndedForTheIdThatHadStartedAndNotEndedAsTheRealPlayerDoes() passed after 1.036 seconds.
+✔ Test closeCodesForAFaultInTheClientEndTheConnection(code:) with 6 test cases passed after 1.036 seconds.
+✔ Test startAfterStopOpensTheNextConnection() passed after 1.036 seconds.
+✔ Test stopBeforeReadySendsNoByeAndCancelsAPendingRetry() passed after 1.036 seconds.
+✔ Test whileHiddenAnOpenSocketStaysOpen() passed after 1.036 seconds.
+✔ Test aDropSoonerThan10SecondsAfterReadyTakesTheNextDelay() passed after 1.036 seconds.
+✔ Test closeCodesThatEndTheSessionEndInOfflineWithNoRetry(code:reason:) with 4 test cases passed after 1.036 seconds.
+✔ Test endedIsNilWhileConnectingOnlineAndReconnecting() passed after 1.036 seconds.
+✔ Test aFailureReportedFromInsideSendingByeDoesNotReconnectAStoppedClient() passed after 1.036 seconds.
+✔ Test theOnlineTimerOfAConnectionThatDroppedDoesNotResetTheBackOffLater() passed after 1.036 seconds.
+✔ Test aDrop10SecondsOrMoreAfterReadyStartsTheBackOffAgainFrom500Ms() passed after 1.036 seconds.
+✔ Test archivingLeavesIdsThatAlreadyContainASlashExactlyAsTheyAre() passed after 1.036 seconds.
+✔ Test onDisconnectTheScreenIsArchived() passed after 1.037 seconds.
+✔ Test anUndecodableTextIsIgnoredAndCounted() passed after 1.037 seconds.
+✔ Test onAudioThatStopsOnAStopEvent() passed after 1.037 seconds.
+✔ Test close1011AfterAFatalErrorMovesTheClientToReconnecting() passed after 1.037 seconds.
+✔ Test stopSendsByeArchivesClosesTheTransportAndNeverReconnects() passed after 1.037 seconds.
+✔ Test startSetsTheBackOffBackToItsBeginning() passed after 1.037 seconds.
+✔ Test binaryFramesBecomeChunksForTheIdOfTheLastAudioStart() passed after 1.037 seconds.
+✔ Test initialUtterancesAreOnScreenBeforeTheFirstConnectionAndStayFirst() passed after 1.037 seconds.
+✔ Test theSceneBecomingActiveAfterTheLaunchIsWhatTellsTheConversation() passed after 1.047 seconds.
+✔ Suite SharedAudioTests passed after 1.075 seconds.
+✔ Suite MemoryHistoryStoreTests passed after 1.076 seconds.
+✔ Suite VoiceSampleTests passed after 1.075 seconds.
+✔ Suite FakeMicTests passed after 1.072 seconds.
+✔ Suite ReplayControllerTests passed after 1.073 seconds.
+✔ Suite PCMPlayerTests passed after 1.073 seconds.
+✔ Suite SessionSlotLostTests passed after 1.073 seconds.
+✔ Suite SessionSlotTests passed after 1.073 seconds.
+✔ Suite ConversationControllerTests passed after 1.073 seconds.
+✔ Suite FakePlayerStopTests passed after 1.073 seconds.
+✔ Test aFailureAfterTheSocketOpenedIsADropAndArchivesTheScreen() passed after 1.039 seconds.
+✔ Test revisedForThePlayingIdEmitsStop() passed after 1.039 seconds.
+✔ Test close4429AfterItsFatalErrorEndsWithLimit() passed after 1.039 seconds.
+✔ Test afterReconnectTheNewSessionsU1IsANewLineAfterTheArchivedOne() passed after 1.039 seconds.
+✔ Test sendsHelloOnOpenAndBecomesOnlineOnReady() passed after 1.039 seconds.
+✔ Test jitterScalesTheDelay() passed after 1.039 seconds.
+✔ Test stopAllReportsEndedForTheIdThatHadStartedAndNotEndedOnce() passed after 1.038 seconds.
+✔ Test recordsWhatItIsGivenAndReportsOnlyWhatTheTestSays() passed after 1.038 seconds.
+✔ Test theDefaultsAreTheBriefs() passed after 1.038 seconds.
+✔ Test settingsRoundTripThroughCodable() passed after 1.038 seconds.
+✔ Test updateChangesCurrentAndReportsEachChangeOnce() passed after 1.038 seconds.
+✔ Test acquireAnswersWhatTheTestSetsAndReleaseWhenNotAcquiredDoesNothing() passed after 1.038 seconds.
+✔ Test onStateThatPausesTheMomentTheStateBecomesOnline() passed after 1.039 seconds.
+✔ Test visibleAgainDoesNotConnectAClientThatIsStoppedOrEnded() passed after 1.039 seconds.
+✔ Suite MemorySettingsTests passed after 1.073 seconds.
+✔ Suite FakePlayerTests passed after 1.073 seconds.
+✔ Suite FakeRouteTests passed after 1.074 seconds.
+✔ Suite SessionClientTests passed after 1.073 seconds.
+✔ Test theMainButtonWorksAgainOnceAnAnswerHasBeenHandled() passed after 1.049 seconds.
+✔ Test aScreenPushedBetweenTheRequestAndAGrantKeepsTheModelQuietUntilItCloses(pushed:) with 2 test cases passed after 1.049 seconds.
+✔ Test theSceneReturningBeforeTheAnswerReachesTheRouterTellsTheModelOnceNotTwice(granted:) with 2 test cases passed after 1.049 seconds.
+✔ Test aRefusalAnsweredWhileAScreenIsPushedLeavesTheMicrophoneScreenWhenItCloses() passed after 1.049 seconds.
+✔ Test theSceneLeavingWhileTheDialogIsUpThenTheAnswerThenTheSceneReturningTellsTheModelOnceAtTheEnd(granted:) with 2 test cases passed after 1.049 seconds.
+✔ Suite CallLogTests passed after 1.073 seconds.
+✔ Test aSecondAllowWhileTheSystemIsAskingDoesNothing() passed after 1.051 seconds.
+✔ Suite AppRouterTests passed after 1.078 seconds.
+✔ Test runsWorkAfterARealDelayAndCancelPreventsIt() passed after 1.236 seconds.
+✔ Suite ClockSchedulerTests passed after 1.267 seconds.
+✔ Test run with 451 tests in 34 suites passed after 1.272 seconds.
