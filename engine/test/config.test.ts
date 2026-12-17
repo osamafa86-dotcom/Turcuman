@@ -1,4 +1,4 @@
-import { loadConfig } from "../src/config.js";
+import { loadConfig, voiceFor } from "../src/config.js";
 
 /** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
@@ -33,6 +33,7 @@ test("every default from the global constraints", () => {
     translationFallbacks: "default", ttsModel: "eleven_flash_v2_5",
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: APP_TOKEN, voiceCalmId: "e", voiceClearId: "f",
+    voices: { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} },
     port: 8080, devPage: false,
     maxAudioRate: 1.5, audioBurstMs: 2000, maxPendingReplays: 3, maxSessions: 50,
     ipConnectLimit: 30, ipConnectWindowS: 60, trustedProxyHops: 0, maxSendBuffer: 1048576,
@@ -329,4 +330,31 @@ test("R68: MAX_AUDIO_FRAME may not exceed the inbound audio bucket; the error na
     expect(() => loadConfig(env), env.MAX_AUDIO_FRAME).toThrow(/^MAX_AUDIO_FRAME .*MAX_AUDIO_RATE.*AUDIO_BURST_MS/);
     try { loadConfig(env); } catch (e) { expect((e as Error).message).not.toMatch(/\d/); }
   }
+});
+
+test("with no per-language voice every kind falls back to the last resort of its word", () => {
+  const c = loadConfig(SECRETS);
+  for (const lang of ["ar", "tr", "en"] as const) {
+    expect(voiceFor(c, "woman-calm", lang)).toEqual({ id: "e", lastResort: "e" });
+    expect(voiceFor(c, "man-calm", lang)).toEqual({ id: "e", lastResort: "e" });
+    expect(voiceFor(c, "woman-clear", lang)).toEqual({ id: "f", lastResort: "f" });
+    expect(voiceFor(c, "man-clear", lang)).toEqual({ id: "f", lastResort: "f" });
+  }
+});
+test("a kind's own voice for the language wins; then the other kind of the same sex; then the last resort", () => {
+  const c = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "wc-tr", VOICE_MAN_CLEAR_TR: "mx-tr" });
+  expect(voiceFor(c, "woman-calm", "tr")).toEqual({ id: "wc-tr", lastResort: "e" });
+  expect(voiceFor(c, "woman-clear", "tr")).toEqual({ id: "wc-tr", lastResort: "f" });   // the other woman
+  expect(voiceFor(c, "man-calm", "tr")).toEqual({ id: "mx-tr", lastResort: "e" });      // the other man
+  expect(voiceFor(c, "man-clear", "tr")).toEqual({ id: "mx-tr", lastResort: "f" });
+  expect(voiceFor(c, "woman-calm", "en")).toEqual({ id: "e", lastResort: "e" });        // nothing set for English
+});
+test("all twelve variables are read, and an empty or blank one counts as not set", () => {
+  const env: Record<string, string> = { ...SECRETS };
+  for (const k of ["WOMAN_CALM", "WOMAN_CLEAR", "MAN_CALM", "MAN_CLEAR"]) for (const l of ["AR", "TR", "EN"]) env[`VOICE_${k}_${l}`] = `${k}-${l}`;
+  const c = loadConfig(env);
+  expect(voiceFor(c, "man-calm", "en").id).toBe("MAN_CALM-EN");
+  expect(voiceFor(c, "woman-clear", "ar").id).toBe("WOMAN_CLEAR-AR");
+  const blank = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "", VOICE_WOMAN_CLEAR_TR: "   " });
+  expect(voiceFor(blank, "woman-calm", "tr").id).toBe("e");
 });

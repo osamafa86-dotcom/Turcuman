@@ -1,16 +1,17 @@
-import type { Config } from "../config.js";
+import { voiceFor, type Config } from "../config.js";
+import type { LogFn } from "../server.js";
 import { TtsError, type Tts, type TtsRequest } from "./types.js";
 
 export class ElevenLabsTts implements Tts {
   constructor(
     private readonly cfg: Config,
     private readonly fetchImpl: typeof fetch = fetch,
+    private readonly log: LogFn = () => {},
   ) {}
 
   async *synthesize(req: TtsRequest, signal: AbortSignal): AsyncGenerator<Buffer> {
     if (signal.aborted) return;
-    const voiceId = req.voice === "calm" ? this.cfg.voiceCalmId : this.cfg.voiceClearId;
-    const url = `${this.cfg.elevenLabsBaseUrl}/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=pcm_24000`;
+    const voice = voiceFor(this.cfg, req.voice, req.lang);
     const body: Record<string, unknown> = {
       text: req.text,
       model_id: this.cfg.ttsModel,
@@ -24,17 +25,28 @@ export class ElevenLabsTts implements Tts {
     signal.addEventListener("abort", onAbort, { once: true });
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      let res: Response;
-      try {
-        res = await this.fetchImpl(url, {
-          method: "POST",
-          headers: { "xi-api-key": this.cfg.elevenLabsApiKey, "content-type": "application/json" },
-          body: JSON.stringify(body),
-          signal: ctl.signal,
-        });
-      } catch (e) {
-        if (signal.aborted) return;
-        throw new TtsError("tts request failed", { cause: e });
+      const send = async (voiceId: string): Promise<Response | undefined> => {
+        try {
+          return await this.fetchImpl(
+            `${this.cfg.elevenLabsBaseUrl}/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?output_format=pcm_24000`, {
+              method: "POST",
+              headers: { "xi-api-key": this.cfg.elevenLabsApiKey, "content-type": "application/json" },
+              body: JSON.stringify(body),
+              signal: ctl.signal,
+            });
+        } catch (e) {
+          if (signal.aborted) return undefined;
+          throw new TtsError("tts request failed", { cause: e });
+        }
+      };
+      let res = await send(voice.id);
+      if (res === undefined) return;
+      // A library voice can be withdrawn by its maker: repeat once with the last resort.
+      if (res.status === 404 && voice.id !== voice.lastResort) {
+        await res.body?.cancel().catch(() => undefined);
+        this.log("tts_voice_fallback", { kind: req.voice, lang: req.lang, status: 404 });
+        res = await send(voice.lastResort);
+        if (res === undefined) return;
       }
       if (!res.ok) {
         await res.body?.cancel().catch(() => undefined);

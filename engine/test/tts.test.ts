@@ -18,7 +18,8 @@ type Mode =
   | { kind: "chunks"; chunks: Buffer[] }
   | { kind: "status"; status: number }
   | { kind: "hang"; first?: Buffer }
-  | { kind: "destroy"; first: Buffer };
+  | { kind: "destroy"; first: Buffer }
+  | { kind: "byVoice"; notFound: string[]; chunks: Buffer[] };
 
 let server: http.Server;
 let cfg: Config;
@@ -40,9 +41,12 @@ beforeEach(async () => {
     req.on("end", () => {
       entry.body = JSON.parse(Buffer.concat(parts).toString("utf8"));
       const m = mode;
+      if (m.kind === "byVoice" && m.notFound.some(v => entry.url?.includes(`/${v}/`))) {
+        res.writeHead(404, { "content-type": "application/json" }); res.end('{"detail":"secret body"}'); return;
+      }
       if (m.kind === "status") { res.writeHead(m.status, { "content-type": "application/json" }); res.end('{"detail":"secret body"}'); return; }
       res.writeHead(200, { "content-type": "application/octet-stream" });
-      if (m.kind === "chunks") {
+      if (m.kind === "chunks" || m.kind === "byVoice") {
         let i = 0;
         const next = (): void => {
           const c = m.chunks[i++];
@@ -61,7 +65,7 @@ beforeEach(async () => {
   });
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as AddressInfo).port;
-  cfg = loadConfig({ ...SECRETS, ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
+  cfg = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "tr-woman", ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
 });
 
 afterEach(async () => {
@@ -69,7 +73,7 @@ afterEach(async () => {
   await new Promise<void>(r => server.close(() => r()));
 });
 
-const req: TtsRequest = { text: "Merhaba.", lang: "tr", voice: "calm", rate: 1, };
+const req: TtsRequest = { text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1, };
 const sig = (): AbortSignal => new AbortController().signal;
 
 async function drain(it: AsyncIterable<Buffer>): Promise<Buffer[]> {
@@ -92,23 +96,82 @@ async function until(cond: () => boolean, ms = 2000): Promise<void> {
 describe("ElevenLabsTts", () => {
   test("requests the stream endpoint with the right voice, model, language and speed", async () => {
     const tts = new ElevenLabsTts(cfg);
-    await drain(tts.synthesize({ text: "Merhaba.", lang: "tr", voice: "calm", rate: 1.15, previousText: "Evet." }, sig()));
+    await drain(tts.synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1.15, previousText: "Evet." }, sig()));
     const s = seen[0]!;
     expect(s.method).toBe("POST");
-    expect(s.url).toBe(`/v1/text-to-speech/${cfg.voiceCalmId}/stream?output_format=pcm_24000`);
+    expect(s.url).toBe("/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000");
     expect(s.headers["xi-api-key"]).toBe(cfg.elevenLabsApiKey);
     expect(s.headers["content-type"]).toBe("application/json");
     expect(s.body).toEqual({ text: "Merhaba.", model_id: "eleven_flash_v2_5", language_code: "tr",
       voice_settings: { speed: 1.15 }, previous_text: "Evet." });
   });
 
-  test("voice clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
+  test("voice man-clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
     const tts = new ElevenLabsTts(cfg);
-    await drain(tts.synthesize({ ...req, voice: "clear" }, sig()));
+    await drain(tts.synthesize({ ...req, lang: "en", voice: "man-clear" }, sig()));
     await drain(tts.synthesize({ ...req, previousText: "" }, sig()));
     expect(seen[0]!.url).toContain(`/${cfg.voiceClearId}/`);
     expect("previous_text" in seen[0]!.body).toBe(false);
     expect("previous_text" in seen[1]!.body).toBe(false);
+  });
+
+  test("the voice is the kind's voice for the language being spoken", async () => {
+    await drain(new ElevenLabsTts(cfg).synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, sig()));
+    await drain(new ElevenLabsTts(cfg).synthesize({ text: "مرحبا.", lang: "ar", voice: "woman-calm", rate: 1 }, sig()));
+    expect(seen[0]!.url).toBe("/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000");
+    expect(seen[1]!.url).toBe(`/v1/text-to-speech/${cfg.voiceCalmId}/stream?output_format=pcm_24000`);
+  });
+
+  test("a voice the vendor no longer has is replaced by the last resort, once, and logged without text", async () => {
+    mode = { kind: "byVoice", notFound: ["tr-woman"], chunks: [Buffer.from([1, 0, 2, 0])] };
+    const lines: [string, Record<string, unknown>][] = [];
+    const out = await drain(new ElevenLabsTts(cfg, fetch, (e, f) => lines.push([e, f])).synthesize(
+      { text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, sig()));
+    expect(Buffer.concat(out)).toEqual(Buffer.from([1, 0, 2, 0]));
+    expect(seen.map(s => s.url)).toEqual([
+      "/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000",
+      `/v1/text-to-speech/${cfg.voiceCalmId}/stream?output_format=pcm_24000`]);
+    expect(seen[1]!.body).toEqual(seen[0]!.body);
+    expect(lines).toEqual([["tts_voice_fallback", { kind: "woman-calm", lang: "tr", status: 404 }]]);
+  });
+
+  test("a 404 for the last resort itself, and any other status, are not repeated", async () => {
+    mode = { kind: "byVoice", notFound: [cfg.voiceCalmId], chunks: [] };
+    const e1 = await rejection(drain(new ElevenLabsTts(cfg).synthesize({ text: "مرحبا.", lang: "ar", voice: "woman-calm", rate: 1 }, sig())));
+    expect(e1).toMatchObject({ name: "TtsError", status: 404 });
+    expect(requests).toBe(1);
+    mode = { kind: "status", status: 500 };
+    const e2 = await rejection(drain(new ElevenLabsTts(cfg).synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, sig())));
+    expect(e2).toMatchObject({ name: "TtsError", status: 500 });
+    expect(requests).toBe(2);
+  });
+
+  test("an abort while the fall-back request is on its way ends quietly", async () => {
+    // the per-language voice answers 404; the last-resort request is left hanging
+    mode = { kind: "byVoice", notFound: ["tr-woman"], chunks: [] };
+    const hangId = cfg.voiceCalmId;
+    server.removeAllListeners("request");
+    const handler = (req: http.IncomingMessage, res: http.ServerResponse): void => {
+      requests++;
+      const entry: Seen = { method: req.method, url: req.url, headers: req.headers, body: undefined, closed: false };
+      seen.push(entry);
+      res.on("close", () => { entry.closed = true; });
+      req.resume();
+      req.on("end", () => {
+        if (entry.url?.includes("/tr-woman/")) { res.writeHead(404); res.end("{}"); return; }
+        if (entry.url?.includes(`/${hangId}/`)) { res.writeHead(200); res.flushHeaders(); } // never ends
+      });
+    };
+    server.on("request", handler);
+    const ctl = new AbortController();
+    const done = drain(new ElevenLabsTts(cfg).synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, ctl.signal));
+    await until(() => seen.length === 2);
+    ctl.abort();
+    expect(await done).toEqual([]);
+    expect(seen.map(s => s.url)).toEqual([
+      "/v1/text-to-speech/tr-woman/stream?output_format=pcm_24000",
+      `/v1/text-to-speech/${hangId}/stream?output_format=pcm_24000`]);
+    await until(() => seen[0]!.closed && seen[1]!.closed);
   });
 
   test("re-chunks odd-sized network chunks into even-length buffers, losing nothing", async () => {

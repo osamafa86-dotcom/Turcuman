@@ -1,4 +1,5 @@
 import { inboundAudioCapacity } from "./limits/audio-rate.js";
+import { VOICE_KINDS, type Lang, type VoiceKind } from "./protocol.js";
 
 export type SttVendor = "elevenlabs" | "soniox";
 export type TranslationVendor = "gemini" | "claude";
@@ -54,6 +55,8 @@ export interface Config {
   appToken: string;
   voiceCalmId: string;
   voiceClearId: string;
+  /** Optional vendor voice ids by kind and language (VOICE_<KIND>_<LANG>); a missing entry is not set. */
+  voices: Record<VoiceKind, Partial<Record<Lang, string>>>;
 
   port: number;
   devPage: boolean;
@@ -89,6 +92,31 @@ const FALLBACKS: readonly TranslationFallbacks[] = ["default", "none"];
 const ELEVENLABS_IDLE_CLOSE_MS = 15_000;
 /** R95 (R60): the shortest APP_TOKEN the engine starts with. The owner set it to 6 (R98). */
 const MIN_APP_TOKEN = 6;
+
+const VOICE_LANGS: readonly Lang[] = ["ar", "tr", "en"];
+
+function readVoices(get: (name: string) => string | undefined): Config["voices"] {
+  const voices = { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} } as Config["voices"];
+  for (const kind of VOICE_KINDS) {
+    for (const lang of VOICE_LANGS) {
+      const v = get(`VOICE_${kind.replace("-", "_").toUpperCase()}_${lang.toUpperCase()}`);
+      if (v !== undefined) voices[kind][lang] = v.trim();
+    }
+  }
+  return voices;
+}
+
+/**
+ * The voice for a kind in a language: that kind's own; else the other kind of the same sex; else the
+ * last resort (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear one), which is also what a
+ * voice the vendor does not have is replaced by.
+ */
+export function voiceFor(cfg: Config, kind: VoiceKind, lang: Lang): { id: string; lastResort: string } {
+  const lastResort = kind.endsWith("-calm") ? cfg.voiceCalmId : cfg.voiceClearId;
+  const sex = kind.startsWith("woman") ? "woman" : "man";
+  const other: VoiceKind = kind.endsWith("-calm") ? `${sex}-clear` : `${sex}-calm`;
+  return { id: cfg.voices[kind][lang] ?? cfg.voices[other][lang] ?? lastResort, lastResort };
+}
 
 /**
  * Reads the engine's settings from the environment. A blank variable counts as unset.
@@ -181,6 +209,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     appToken: secret("APP_TOKEN"),
     voiceCalmId: secret("VOICE_CALM_ID"),
     voiceClearId: secret("VOICE_CLEAR_ID"),
+    voices: readVoices(get),
 
     port: int("PORT", 8080, 1, 65535),
     devPage: env.DEV_PAGE === "1",

@@ -450,12 +450,15 @@ describe("Session", () => {
     await h.hello({ voice: "clear", rate: 1.15 });
     await h.say("جملة", "ar"); await h.settle();
     expect(h.tts.requests).toEqual([
-      { text: "Kısa. Bu ikinci cümle oldukça uzun.", lang: "tr", voice: "clear", rate: 1.15 },
-      { text: "Ve sonuncusu da burada.", lang: "tr", voice: "clear", rate: 1.15, previousText: "Kısa. Bu ikinci cümle oldukça uzun." },
+      { text: "Kısa. Bu ikinci cümle oldukça uzun.", lang: "tr", voice: "man-clear", rate: 1.15 },
+      { text: "Ve sonuncusu da burada.", lang: "tr", voice: "man-clear", rate: 1.15, previousText: "Kısa. Bu ikinci cümle oldukça uzun." },
     ]);
     await h.session.handle({ type: "config", voice: "calm", rate: 0.85 });
     await h.say("جملة ثانية", "ar"); await h.settle();
-    expect(h.tts.requests.at(-1)).toMatchObject({ voice: "calm", rate: 0.85 });
+    expect(h.tts.requests.at(-1)).toMatchObject({ voice: "woman-calm", rate: 0.85 });
+    await h.session.handle({ type: "config", voice: "man-calm" });
+    await h.say("جملة ثالثة", "ar"); await h.settle();
+    expect(h.tts.requests.at(-1)).toMatchObject({ voice: "man-calm", rate: 0.85 });
   });
 
   test("recogniser drop: reopened once silently; a second drop within 10 s is fatal stt_unavailable with close 1011", async () => {
@@ -714,7 +717,7 @@ describe("Session", () => {
     expect(h.ofId("r1")[0]).toBe("audio.start");
     expect(h.ofId("r1")).toContain("binary");
     expect(h.translator.requests).toEqual([]);
-    expect(h.tts.requests).toEqual([{ text: "Merhaba, nasılsın?", lang: "tr", voice: "calm", rate: 1 }]);
+    expect(h.tts.requests).toEqual([{ text: "Merhaba, nasılsın?", lang: "tr", voice: "woman-calm", rate: 1 }]);
     // not letters → bad_message; speech failure → tts_failed for the replay id
     await h.session.handle({ type: "speak", id: "r2", text: "123 ...", lang: "tr" });
     expect(h.out.at(-1)).toEqual({ type: "error", code: "bad_message", message: "bad message", id: "r2", fatal: false });

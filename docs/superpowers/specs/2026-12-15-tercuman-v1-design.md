@@ -26,7 +26,7 @@ v1 behaviour:
 7. Pause and resume from the seam.
 8. Replay the voice of any sentence.
 9. Conversations are saved on the device only: list, search, open, replay, delete one, delete all, and a switch to stop saving.
-10. Settings: speak translation on/off, voice (calm / clear), speech rate (slow / normal / fast), listening mode (auto / push-to-talk).
+10. Settings: speak translation on/off, voice (two women and two men, each native in the language spoken), speech rate (slow / normal / fast), listening mode (auto / push-to-talk).
 
 Language pairs in v1: `mine = ar`, `guest ∈ {tr, en}`. The pickers list these languages only and end with one line saying that more are coming (`languages.more`).
 
@@ -76,7 +76,7 @@ and equal `n` links a flagged source word to its flagged translation.
 
 | type | fields | meaning |
 |---|---|---|
-| `hello` | `v:1, mine:Lang, guest:Lang, mode:"auto"\|"ptt", speak:boolean, voice:"calm"\|"clear", rate:0.85\|1\|1.15` | must be the first frame, within 5 s |
+| `hello` | `v:1, mine:Lang, guest:Lang, mode:"auto"\|"ptt", speak:boolean, voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear" (`"calm"` and `"clear"` are accepted and mean `woman-calm` and `man-clear`), rate:0.85\|1\|1.15` | must be the first frame, within 5 s |
 | `config` | any of `guest, mode, speak, voice, rate` | change mid-session |
 | `ptt` | `who:Who, down:boolean` | push-to-talk press / release |
 | `pause` / `resume` | — | |
@@ -206,6 +206,7 @@ stays on screen with its source text.
 **Speech.** When `speak` is on, the translation is cut at sentence ends (`. ? ! ؟ …` and newline); pieces shorter than
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
 N+1. The speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
+The voice of a sentence is the session's voice kind in the language being spoken; the engine holds one voice per kind and language and falls back to the other kind of the same sex, then to its last-resort voice; a voice the vendor answers 404 for is replaced by the last resort for that request.
 
 **Echo.** A recognised utterance is `dropped{echo}` when it *began* while utterance X was playing on the client or
 within 600 ms after (from `playback started` until 600 ms after `playback ended`; without playback reports: from

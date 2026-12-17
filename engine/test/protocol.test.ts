@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { parseClientMsg, encodeServerMsg, serverMsgSchema, ProtocolError } from "../src/protocol.js";
+import { parseClientMsg, encodeServerMsg, serverMsgSchema, ProtocolError, voiceKind, VOICE_KINDS } from "../src/protocol.js";
 
 const dir = new URL("../../protocol/fixtures/", import.meta.url);
 const lines = readdirSync(dir).filter(f => f.endsWith(".jsonl")).flatMap(f =>
@@ -43,4 +43,18 @@ test("encode refuses marker characters", () => {
 test("ready carries a configurable session length", () => {
   const msg = { type: "ready", v: 1, session: "s-1", maxSeconds: 600 } as const;
   expect(serverMsgSchema.parse(JSON.parse(encodeServerMsg(msg)))).toEqual(msg);
+});
+
+test.each(["calm", "clear", "woman-calm", "woman-clear", "man-calm", "man-clear"])("hello and config accept voice %s", v => {
+  expect(parseClientMsg(`{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":"${v}","rate":1}`)).toMatchObject({ type: "hello", voice: v });
+  expect(parseClientMsg(`{"type":"config","voice":"${v}"}`)).toEqual({ type: "config", voice: v });
+});
+test.each(["woman", "man-loud", "", "Calm"])("voice %j is refused", v => {
+  expect(() => parseClientMsg(`{"type":"config","voice":${JSON.stringify(v)}}`)).toThrow(ProtocolError);
+  expect(() => parseClientMsg(`{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":${JSON.stringify(v)},"rate":1}`)).toThrow(ProtocolError);
+});
+test("the old values are the first woman and the second man", () => {
+  expect(voiceKind("calm")).toBe("woman-calm");
+  expect(voiceKind("clear")).toBe("man-clear");
+  expect(VOICE_KINDS.map(voiceKind)).toEqual(VOICE_KINDS);
 });

@@ -1,4 +1,4 @@
-import type { Lang } from "../protocol.js";
+import type { Lang, VoiceKind } from "../protocol.js";
 import type { Tts, TtsRequest } from "../tts/types.js";
 
 /** How the speech ended; a failure carries the vendor's error (for its status number in the log). */
@@ -21,7 +21,7 @@ export async function speakInOrder(o: {
   sentences: string[];
   lang: Lang;
   signal: AbortSignal;
-  settings: () => { voice: "calm" | "clear"; rate: number };
+  settings: () => { voice: VoiceKind; rate: number };
   stopped: () => boolean;
   onPcm: (pcm: Buffer) => void;
 }): Promise<SpeechOutcome> {
