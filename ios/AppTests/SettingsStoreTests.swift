@@ -21,7 +21,7 @@ struct SettingsStoreTests {
         defer { scratch.remove() }
         let store = SettingsStore(defaults: scratch.defaults)
         let changed = Settings(
-            speak: false, voice: .clear, rate: 1.25, mode: .ptt, guest: .en, layoutHandheld: true, saveHistory: false,
+            speak: false, voice: .clear, rate: 0.85, mode: .ptt, guest: .en, layoutHandheld: true, saveHistory: false,
             onboarded: true
         )
         store.update { $0 = changed }
@@ -67,6 +67,15 @@ struct SettingsStoreTests {
         d.set(true, forKey: "settings.layoutHandheld") // valid: kept
         let store = SettingsStore(defaults: d)
         #expect(store.current == Settings(layoutHandheld: true, onboarded: true))
+    }
+
+    @Test func aStoredRateIsReadAsTheNearestRateTheEngineTakes() {
+        for (stored, read) in [(1.07, 1.0), (0.5, 0.85), (3.0, 1.15), (1.15, 1.15)] {
+            let scratch = ScratchDefaults()
+            defer { scratch.remove() }
+            scratch.defaults.set(stored, forKey: "settings.rate")
+            #expect(SettingsStore(defaults: scratch.defaults).current.rate == read, "for \(stored)")
+        }
     }
 
     @Test func aRateThatIsNotAPositiveNumberReadsAsTheDefault() {

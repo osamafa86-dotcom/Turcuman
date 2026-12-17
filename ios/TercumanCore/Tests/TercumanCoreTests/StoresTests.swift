@@ -61,6 +61,36 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
     }
 }
 
+@Suite struct SpeechRateTests {
+    @Test func theEngineTakesThreeRates() {
+        #expect(Settings.rates == [0.85, 1.0, 1.15])
+    }
+
+    @Test(arguments: [(0.85, 0.85), (1.0, 1.0), (1.15, 1.15)])
+    func anAcceptedRateIsKept(rate: Double, snapped: Double) {
+        #expect(Settings.snappedRate(rate) == snapped)
+    }
+
+    @Test(arguments: [
+        (0.9, 0.85), (0.95, 1.0), (1.07, 1.0), (1.1, 1.15), // between
+        (0.5, 0.85), (0.01, 0.85), // below
+        (1.25, 1.15), (3.0, 1.15), (1e300, 1.15), // above
+    ])
+    func anyOtherPositiveRateGoesToTheNearest(rate: Double, snapped: Double) {
+        #expect(Settings.snappedRate(rate) == snapped)
+    }
+
+    @Test(arguments: [0.925, 1.075])
+    func aRateHalfwayBetweenTwoGoesToNormal(rate: Double) {
+        #expect(Settings.snappedRate(rate) == 1.0)
+    }
+
+    @Test(arguments: [0.0, -0.0, -1.0, -1.15, Double.nan, Double.infinity, -Double.infinity])
+    func aRateThatIsNotAFinitePositiveNumberIsTheDefault(rate: Double) {
+        #expect(Settings.snappedRate(rate) == Settings().rate)
+    }
+}
+
 @MainActor @Suite struct MemorySettingsTests {
     @Test func updateChangesCurrentAndReportsEachChangeOnce() {
         let store = MemorySettings(Settings(guest: .en))

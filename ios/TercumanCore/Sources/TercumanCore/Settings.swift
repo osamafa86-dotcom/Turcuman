@@ -27,6 +27,21 @@ public struct Settings: Codable, Equatable, Sendable {
     }
 }
 
+extension Settings {
+    /// The speech rates the engine takes in `hello` (slow, normal, fast); any other rate ends the session (4400).
+    public static let rates: [Double] = [0.85, 1.0, 1.15]
+
+    /// The rate of `rates` nearest to `rate`, the one rule for a kept rate (when settings are read, and for the
+    /// settings screen's label). A rate exactly halfway between two goes to normal (1); a value that is not a finite
+    /// positive number gives the default rate.
+    public static func snappedRate(_ rate: Double) -> Double {
+        guard rate.isFinite, rate > 0 else { return Settings().rate }
+        if rate < 0.925 { return 0.85 }
+        if rate > 1.075 { return 1.15 }
+        return 1.0
+    }
+}
+
 /// Where `Settings` are kept: `UserDefaults` in the app, `MemorySettings` in tests.
 ///
 /// `onChange` has one listener, the conversation controller; it is called on the main actor after every `update`

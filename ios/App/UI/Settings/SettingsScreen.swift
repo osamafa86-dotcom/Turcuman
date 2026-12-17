@@ -32,10 +32,10 @@ enum SettingsChoice: Equatable {
     static let voices: [(value: Voice, key: String)] = [
         (.calm, "settings.voice.calm"), (.clear, "settings.voice.clear"),
     ]
-    /// The speech rates, by their string keys.
-    static let rates: [(value: Double, key: String)] = [
-        (0.85, "settings.rate.slow"), (1.0, "settings.rate.normal"), (1.15, "settings.rate.fast"),
-    ]
+    /// The speech rates the engine takes (`Settings.rates`, slow to fast), by their string keys.
+    static let rates: [(value: Double, key: String)] = zip(
+        Settings.rates, ["settings.rate.slow", "settings.rate.normal", "settings.rate.fast"]
+    ).map { (value: $0, key: $1) }
 
     init(settings: any SettingsSource, history: any HistoryStore) {
         self.settings = settings
@@ -43,10 +43,10 @@ enum SettingsChoice: Equatable {
         current = settings.current
     }
 
-    /// The key of the rate nearest to the current one (a rate kept by another version falls to its nearest choice).
+    /// The key of the rate nearest to the current one (`Settings.snappedRate`, the rule the settings store reads by).
     var rateKey: String {
-        let rate = current.rate
-        return Self.rates.min { abs($0.value - rate) < abs($1.value - rate) }?.key ?? "settings.rate.normal"
+        let rate = Settings.snappedRate(current.rate)
+        return Self.rates.first { $0.value == rate }?.key ?? "settings.rate.normal"
     }
 
     var voiceKey: String {

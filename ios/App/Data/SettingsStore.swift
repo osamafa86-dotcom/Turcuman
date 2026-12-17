@@ -58,8 +58,9 @@ import TercumanCore
             return number.boolValue
         }
         func name(_ key: String) -> String? { d.object(forKey: key) as? String }
+        // A kept rate is snapped to one the engine takes: any other would end every session (4400).
         let rate = (d.object(forKey: Key.rate) as? NSNumber).flatMap { n -> Double? in
-            CFGetTypeID(n) == CFBooleanGetTypeID() || !n.doubleValue.isFinite || n.doubleValue <= 0 ? nil : n.doubleValue
+            CFGetTypeID(n) == CFBooleanGetTypeID() ? nil : Settings.snappedRate(n.doubleValue)
         }
         return Settings(
             speak: bool(Key.speak) ?? base.speak,
