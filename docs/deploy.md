@@ -45,16 +45,24 @@ The owner's infrastructure repository does every step. No step is done by hand.
 - `VOICE_<KIND>_<LANG>`: the vendor voice id for each voice kind in each language, twelve in all.
   `KIND` is `WOMAN_CALM`, `WOMAN_CLEAR`, `MAN_CALM` or `MAN_CLEAR`; `LANG` is `AR`, `TR` or `EN`.
   Each voice is a speaker native in its language. Voice ids are public, not secrets.
-- `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: the last resort for any language (today the Arabic first
-  woman and second man). The apps' old values `calm` and `clear` mean `woman-calm` and `man-clear`.
+- `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: the last resort for any language (the Arabic calm man and
+  clear woman, the two voices in use before 2026-12-17). The apps' old values `calm` and `clear`
+  mean `man-calm` and `woman-clear`.
 
-  The engine picks a voice for a kind and a language in this order: that kind's variable for the
-  language; else the other kind of the same sex for the language; else `VOICE_CALM_ID` for a `-calm`
-  kind or `VOICE_CLEAR_ID` for a `-clear` kind. A variable that is empty or only white space counts as
-  not set. If the vendor answers 404 for a voice that is not the last resort, the engine repeats the
-  request once with the last resort and writes one log line.
+  The engine tries voices for a kind and a language in this order, each id once and unset ones
+  skipped: that kind's variable for the language; the other kind of the same sex; the two kinds of
+  the other sex (the one with the same word, calm or clear, first); the last resort of the kind's
+  word (`VOICE_CALM_ID` for a `-calm` kind, `VOICE_CLEAR_ID` for a `-clear` kind); the other last
+  resort. A variable that is empty or only white space counts as not set. If the vendor answers 404
+  or 403 for a voice, the engine takes the next one for that request; any other status fails the
+  speech at once. A request that needed a replacement writes one log line, `tts_voice_fallback`,
+  with the fields `kind`, `lang`, `status` (the first refusal's) and `tried` (how many voices were
+  requested).
 
-  To swap a voice, change its line in `engine.env` and deploy. No app release is needed.
+  To swap a voice: first try the new voice id against the vendor from the server (the
+  infrastructure repository's read-only voice task), then change its line in `engine.env` and deploy
+  the engine. No app release is needed. After the deploy the container's log must hold no
+  `tts_voice_fallback`: a voice that is quietly replaced still answers `/healthz`.
 - `TRANSLATION_VENDOR=gemini`: translation and word alternatives run on Gemini.
 - `STT_VENDOR=elevenlabs`: speech-to-text runs on ElevenLabs.
 - `MAX_SESSIONS=5`: a small cap for the trial (R94). The vendors' concurrency is not measured yet;
@@ -64,7 +72,7 @@ The owner's infrastructure repository does every step. No step is done by hand.
 Every other setting keeps the default of `engine/src/config.ts`.
 
 The secrets live only on the server, in `/opt/sites/tercuman/.env`. They are the variables that
-`engine/.env.example` lists under "Secrets", without the two voice ids. Today that is
+`engine/.env.example` lists under "Secrets", without the voice ids. Today that is
 `ELEVENLABS_API_KEY`, `GEMINI_API_KEY` and `APP_TOKEN`. `APP_TOKEN` is at least 6 letters and
 digits; the engine refuses to start with a shorter one (a long random one is safer). `ANTHROPIC_API_KEY` is needed only when
 `TRANSLATION_VENDOR=claude`, and `SONIOX_API_KEY` only when `STT_VENDOR=soniox`. In the secrets file
@@ -116,4 +124,4 @@ Then check that the engine counts callers one by one behind the proxy (R55). If
 
 ## Deployment record
 
-Not deployed yet.
+The engine has been deployed and in daily use since 2026-12-16.

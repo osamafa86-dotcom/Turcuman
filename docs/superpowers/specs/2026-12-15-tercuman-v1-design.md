@@ -76,7 +76,7 @@ and equal `n` links a flagged source word to its flagged translation.
 
 | type | fields | meaning |
 |---|---|---|
-| `hello` | `v:1, mine:Lang, guest:Lang, mode:"auto"\|"ptt", speak:boolean, voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear"` (`"calm"` and `"clear"` are accepted and mean `woman-calm` and `man-clear`)`, rate:0.85\|1\|1.15` | must be the first frame, within 5 s |
+| `hello` | `v:1, mine:Lang, guest:Lang, mode:"auto"\|"ptt", speak:boolean, voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear"` (`"calm"` and `"clear"` are accepted and mean `man-calm` and `woman-clear`)`, rate:0.85\|1\|1.15` | must be the first frame, within 5 s |
 | `config` | any of `guest, mode, speak, voice, rate` | change mid-session |
 | `ptt` | `who:Who, down:boolean` | push-to-talk press / release |
 | `pause` / `resume` | — | |
@@ -206,7 +206,7 @@ stays on screen with its source text.
 **Speech.** When `speak` is on, the translation is cut at sentence ends (`. ? ! ؟ …` and newline); pieces shorter than
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
 N+1. The speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
-The voice of a sentence is the session's voice kind in the language being spoken; the engine holds one voice per kind and language and falls back to the other kind of the same sex, then to its last-resort voice; a voice the vendor answers 404 for is replaced by the last resort for that request.
+The voice of a sentence is the session's voice kind in the language being spoken. The engine holds one voice per kind and language and tries them in this order, each id once and unset ones skipped: the kind's own; the other kind of the same sex; the two kinds of the other sex (the one with the same word, calm or clear, first); the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear kind); the other last resort. When the vendor answers 404 or 403 for a voice, the engine takes the next one for that request; any other status is a speech failure at once. If every voice is refused, the speech fails with the last status. One log line `tts_voice_fallback` (kind, language, the first refusal's status, the number of voices tried) is written for a request that needed a replacement.
 
 **Echo.** A recognised utterance is `dropped{echo}` when it *began* while utterance X was playing on the client or
 within 600 ms after (from `playback started` until 600 ms after `playback ended`; without playback reports: from

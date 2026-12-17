@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Voice kinds, exactly: `woman-calm`, `woman-clear`, `man-calm`, `man-clear`. On the wire `hello.voice` and `config.voice` accept `"calm" | "clear" | "woman-calm" | "woman-clear" | "man-calm" | "man-clear"`; `calm` means `woman-calm`, `clear` means `man-clear`, for good. The protocol version stays `1`.
+- Voice kinds, exactly: `woman-calm`, `woman-clear`, `man-calm`, `man-clear`. On the wire `hello.voice` and `config.voice` accept `"calm" | "clear" | "woman-calm" | "woman-clear" | "man-calm" | "man-clear"`; `calm` means `man-calm`, `clear` means `woman-clear`, for good. The protocol version stays `1`.
 - Settings variables, exactly: `VOICE_<KIND>_<LANG>` with `KIND` in `WOMAN_CALM`, `WOMAN_CLEAR`, `MAN_CALM`, `MAN_CLEAR` and `LANG` in `AR`, `TR`, `EN` — twelve, all optional. `VOICE_CALM_ID` and `VOICE_CLEAR_ID` stay required.
 - Choice of a voice for (kind, language): that kind's variable for the language; else the other kind of the same sex for the language; else `VOICE_CALM_ID` for a `-calm` kind, `VOICE_CLEAR_ID` for a `-clear` kind (the "last resort").
 - A variable that is empty or only white space counts as not set.
@@ -23,7 +23,7 @@
 
 ## Review Focus
 
-1. **An app that sends the old values.** Builds 1–4 on the owner's phone send `voice:"calm"` or `"clear"` in `hello` and `config`. Expected: accepted, and spoken as `woman-calm` / `man-clear`. Test: Task 1 (protocol and session).
+1. **An app that sends the old values.** Builds 1–4 on the owner's phone send `voice:"calm"` or `"clear"` in `hello` and `config`. Expected: accepted, and spoken as `man-calm` / `woman-clear`. Test: Task 1 (protocol and session).
 2. **A voice the vendor no longer has.** A library voice can be withdrawn by its maker. Expected: the sentence is spoken with the last-resort voice, one log line, no `tts_failed`. Test: Task 1 (speech adapter).
 3. **A mistyped or blank line in the settings file.** `VOICE_WOMAN_CALM_TR=` (empty), a value of spaces, or a variable name the engine does not read. Expected: empty counts as not set (never a request to `/v1/text-to-speech//stream`); a `VOICE_` name the engine does not read in the deployed file fails a test, not a deploy. Tests: Task 1 (config), Task 2 (the deployed file).
 4. **`config` changes the voice in the middle of a conversation.** Expected: the next sentence uses the new kind's voice for its language; a sentence already being synthesised is not cut. Test: Task 1 (session; the existing "in the current voice and rate" test is extended).
@@ -44,7 +44,7 @@
   export type VoiceKind = "woman-calm" | "woman-clear" | "man-calm" | "man-clear";
   export type WireVoice = "calm" | "clear" | VoiceKind;
   export const VOICE_KINDS: readonly VoiceKind[];          // in the order above
-  export function voiceKind(v: WireVoice): VoiceKind;      // calm → woman-calm, clear → man-clear, a kind → itself
+  export function voiceKind(v: WireVoice): VoiceKind;      // calm → man-calm, clear → woman-clear, a kind → itself
   ```
 - Produces, in `engine/src/config.ts`:
   ```ts
@@ -66,9 +66,9 @@ test.each(["calm", "clear", "woman-calm", "woman-clear", "man-calm", "man-clear"
 test.each(["woman", "man-loud", "", "Calm"])("voice %j is refused", v => {
   expect(parseClient(`{"type":"config","voice":${JSON.stringify(v)}}`).ok).toBe(false);
 });
-test("the old values are the first woman and the second man", () => {
-  expect(voiceKind("calm")).toBe("woman-calm");
-  expect(voiceKind("clear")).toBe("man-clear");
+test("the old values are the calm man and the clear woman", () => {
+  expect(voiceKind("calm")).toBe("man-calm");
+  expect(voiceKind("clear")).toBe("woman-clear");
   expect(VOICE_KINDS.map(voiceKind)).toEqual(VOICE_KINDS);
 });
 ```
@@ -153,7 +153,7 @@ Write the last test in full with the file's existing `hang` mode and `until` hel
   - `tts/types.ts`, `session/speech.ts`, `session/session.ts`: the session's voice is a `VoiceKind`, set through `voiceKind(...)` in `hello` and `config`.
   - `tts/elevenlabs.ts`: one request function used twice; on a 404 with `id !== lastResort`, cancel that response, log, and repeat with `lastResort` under the same abort signal. The error message and the log never carry the response body or the text.
   - `main.ts`: `new ElevenLabsTts(cfg, fetch, log)`.
-- [ ] **Step 7: Spec and example file.** In `2026-12-15-tercuman-v1-design.md`: §1 item 10 — "voice (two women and two men, each native in the language spoken)"; §3, the `hello` row — `voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear"` followed by "(`"calm"` and `"clear"` are accepted and mean `woman-calm` and `man-clear`)"; §4 "Speech." — add: "The voice of a sentence is the session's voice kind in the language being spoken; the engine holds one voice per kind and language and falls back to the other kind of the same sex, then to its last-resort voice; a voice the vendor answers 404 for is replaced by the last resort for that request." Leave the §3 example line (`"voice":"calm"`) and the fixtures as they are. In `engine/.env.example`: document the twelve optional variables under the two required ones, with the rule in one comment.
+- [ ] **Step 7: Spec and example file.** In `2026-12-15-tercuman-v1-design.md`: §1 item 10 — "voice (two women and two men, each native in the language spoken)"; §3, the `hello` row — `voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear"` followed by "(`"calm"` and `"clear"` are accepted and mean `man-calm` and `woman-clear`)"; §4 "Speech." — add: "The voice of a sentence is the session's voice kind in the language being spoken; the engine holds one voice per kind and language and falls back to the other kind of the same sex, then to its last-resort voice; a voice the vendor answers 404 for is replaced by the last resort for that request." Leave the §3 example line (`"voice":"calm"`) and the fixtures as they are. In `engine/.env.example`: document the twelve optional variables under the two required ones, with the rule in one comment.
 - [ ] **Step 8: Run** `pnpm test && pnpm typecheck && pnpm build` in `engine/` — expected: all pass, no type error.
 - [ ] **Step 9: Commit** — `git add -- engine docs/superpowers/specs/2026-12-15-tercuman-v1-design.md && git commit -m "engine: a voice per kind and language, four kinds on the wire"`
 
@@ -182,8 +182,8 @@ test("the deployed settings file names only voice variables the engine reads, an
     ids.add(v.id);
   }
   expect(ids.size).toBe(12);
-  expect(c.voiceCalmId).toBe(voiceFor(c, "woman-calm", "ar").id);
-  expect(c.voiceClearId).toBe(voiceFor(c, "man-clear", "ar").id);
+  expect(c.voiceCalmId).toBe(voiceFor(c, "man-calm", "ar").id);
+  expect(c.voiceClearId).toBe(voiceFor(c, "woman-clear", "ar").id);
 });
 ```
 (`parseEnvFile` is a few lines in the test file: skip blank lines and `#` comments, split at the first `=`.)
@@ -193,7 +193,7 @@ test("the deployed settings file names only voice variables the engine reads, an
 
 ```
 # The owner's voices (2026-12-17): each is a speaker native in its language. Voice ids are public, not secrets.
-# The apps send a voice kind; the old values "calm" and "clear" mean the first woman and the second man.
+# The apps send a voice kind; the old values "calm" and "clear" mean the calm man and the clear woman.
 VOICE_WOMAN_CALM_TR=DOeQSfH26xEHKDVw9sJ9
 VOICE_WOMAN_CLEAR_TR=3TVN4XRI2DCgooGeRXCC
 VOICE_MAN_CALM_TR=exRx32NL158PW5v9XGp1
@@ -206,9 +206,9 @@ VOICE_WOMAN_CALM_EN=EXAVITQu4vr4xnSDxMaL
 VOICE_WOMAN_CLEAR_EN=hpp4J3VqNfWAUOO0d1Us
 VOICE_MAN_CALM_EN=cjVigY5qzO86Huf0OWal
 VOICE_MAN_CLEAR_EN=iP95p4xoKVk53GoZ742B
-# The last resort for any language: the Arabic first woman and second man.
-VOICE_CALM_ID=neuupZMh7HITtzzrdJ0N
-VOICE_CLEAR_ID=apsZFlSToM2vmFpwz5jX
+# The last resort for any language: the Arabic calm man and clear woman.
+VOICE_CALM_ID=FOyke8LaC5kHLkRFE8oG
+VOICE_CLEAR_ID=RaelJk8tltOJ5KMrKjDu
 ```
 - [ ] **Step 4: The dev page.** In `engine/src/devpage.html` the voice `<select>` offers the four kinds (values `woman-calm`, `woman-clear`, `man-calm`, `man-clear`; labels "Woman, calm", "Woman, clear", "Man, calm", "Man, clear"), `woman-calm` first. Nothing else of the page changes.
 - [ ] **Step 5: Documents.** `docs/deploy.md` ("Settings and secrets"): replace the placeholder-voices line with the twelve variables, the two last-resort ones, the fall-back rule and how a voice is swapped (change its line, deploy; no app release). `deploy/vps/README.md`: the sentence that names `VOICE_CALM_ID` and `VOICE_CLEAR_ID` as living in `engine.env` also names the twelve.

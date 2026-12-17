@@ -57,7 +57,7 @@ already shows; within one sex they are two different speakers.
 ### Wire protocol (spec §3)
 
 `hello.voice` and `config.voice` accept `"calm" | "clear" | "woman-calm" | "woman-clear" | "man-calm" | "man-clear"`.
-The two old values stay valid for good and mean `calm` = `woman-calm`, `clear` = `man-clear`. The protocol version
+The two old values stay valid for good and mean `calm` = `man-calm`, `clear` = `woman-clear`: the two voices the installed apps already play (the Arabic calm man and clear woman). The protocol version
 stays 1: an old app against a new engine is unchanged; a new app must not be released before the engine that accepts
 the four values is deployed (it is deployed first, in stage 1).
 
@@ -67,13 +67,17 @@ the four values is deployed (it is deployed first, in stage 1).
   `VOICE_<KIND>_<LANG>` — `KIND` in `WOMAN_CALM`, `WOMAN_CLEAR`, `MAN_CALM`, `MAN_CLEAR`; `LANG` in `AR`, `TR`, `EN`
   (for example `VOICE_WOMAN_CALM_TR`). `VOICE_CALM_ID` and `VOICE_CLEAR_ID` stay required and are the last resort
   for every language. Voice ids are public, not secrets: they live in the versioned `deploy/vps/engine.env`.
-- Choosing the voice for a sentence, given the session's kind and the language being spoken: the variable of that
-  kind and language; if it is not set, the other kind of the same sex in that language; if that is not set either,
-  `VOICE_CALM_ID` for a `-calm` kind and `VOICE_CLEAR_ID` for a `-clear` kind.
-- A voice that the vendor no longer has: when the speech request for a per-language voice is answered 404, the
-  engine repeats that request once with the last-resort voice of the same calm/clear word and logs one line with the
-  kind, the language and the status (never text, never the response body). Any other failure is `tts_failed` as
-  today.
+- Choosing the voices for a sentence, given the session's kind and the language being spoken — an ordered list, each
+  id once, unset variables skipped: (1) the variable of that kind and language; (2) the other kind of the same sex in
+  that language; (3) the two kinds of the other sex in that language, the one with the same word (`-calm` / `-clear`)
+  first; (4) the last resort of the kind's word — `VOICE_CALM_ID` for a `-calm` kind, `VOICE_CLEAR_ID` for a `-clear`
+  kind; (5) the other last resort. The list is never empty.
+- A voice that the vendor refuses: the speech request goes to the first voice of the list; when it is answered 404 or
+  403, that response is cancelled and the next voice is requested, to the end of the list. Audio comes only from the
+  first response that is OK. Any other status ends the request at once as `tts_failed` does today; if every voice is
+  refused, the failure carries the last status. A request that needed a replacement writes one log line
+  `tts_voice_fallback` with the kind, the language, the first refusal's status and the number of voices tried (never
+  text, never the response body, never when the caller aborted).
 - Nothing else of the session changes: `voice` is stored per session, changed by `config`, used by translations and
   by `speak` (replays).
 
@@ -88,8 +92,10 @@ Arabic ones are from the vendor's own curated collection, the English ones are t
 | Arabic (Modern Standard) | Nadia `neuupZMh7HITtzzrdJ0N` | Layla `RaelJk8tltOJ5KMrKjDu` | Fahad `FOyke8LaC5kHLkRFE8oG` | Omar `apsZFlSToM2vmFpwz5jX` |
 | English (American) | Sarah `EXAVITQu4vr4xnSDxMaL` | Bella `hpp4J3VqNfWAUOO0d1Us` | Eric `cjVigY5qzO86Huf0OWal` | Chris `iP95p4xoKVk53GoZ742B` |
 
-Layla and Fahad are the two voices in use today. `VOICE_CALM_ID` becomes Nadia's and `VOICE_CLEAR_ID` Omar's, so the
-last resort keeps "calm = a woman, clear = a man". Before the settings are deployed, each of the twelve ids is
+Layla and Fahad are the two voices in use today. `VOICE_CALM_ID` stays Fahad's and `VOICE_CLEAR_ID` Layla's, so the
+last resort is the Arabic calm man and clear woman, and the old wire values keep them (`calm` = `man-calm`,
+`clear` = `woman-clear`): Arabic does not change at all for the installed apps, only the foreign accent in Turkish and
+English does. Before the settings are deployed, each of the twelve ids is
 proved against the vendor with the engine's own key and model (one short request each, from the server).
 
 ### Apps (spec §5 "Controls", §7) — stage 2
@@ -98,7 +104,7 @@ proved against the vendor with the engine's own key and model (one short request
   `settings.voice.womanCalm` «امرأة هادئة», `settings.voice.womanClear` «امرأة واضحة»,
   `settings.voice.manCalm` «رجل هادئ», `settings.voice.manClear` «رجل واضح» (Arabic only: the screen is the
   owner's). The keys `settings.voice.calm` and `settings.voice.clear` are no longer shown.
-- A stored `calm` is read as `woman-calm`, a stored `clear` as `man-clear`; the app sends only the four new values.
+- A stored `calm` is read as `man-calm`, a stored `clear` as `woman-clear`; the app sends only the four new values.
 - Choosing a voice plays a short sample in it: one fixed sentence (`settings.voice.sample`, in Arabic, Turkish and
   English), spoken first in the guest's language as set, then in Arabic — through the same short-lived session the
   saved conversation's replay uses (`speak`; no microphone; the rules of that session, its age limit included).
@@ -109,7 +115,7 @@ proved against the vendor with the engine's own key and model (one short request
 
 1. **Engine (now):** the protocol's six values, the voice table with its fall-backs, the settings file with the
    twelve defaults, the spec's sentences; deployed to the owner's server. Effect on builds 1–4 at once: «هادئ» is a
-   native woman and «واضح» a native man in each language.
+   native man and «واضح» a native woman in each language (in Arabic, the same two voices as before).
 2. **Apps:** the list of four with its sample, iPhone then Android; shared strings and the spec's §5/§7.
 
 ## Left to the builder
