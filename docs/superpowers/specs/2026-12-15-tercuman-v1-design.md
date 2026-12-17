@@ -377,7 +377,10 @@ last guest's conversation), when a saved conversation is continued, and when the
 There is one session per install. The saved-conversation screen opens its own session for replay at the first
 replay, in push-to-talk mode, after the conversation's session has been ended with `bye`; it sends `bye` when
 the screen closes, and the conversation screen starts a new session when it is shown again. It closes that session
-with `bye` 60 seconds after its last playback ended and opens it again at the next replay.
+with `bye` 60 seconds after its last playback ended and opens it again at the next replay. The engine's idle rule
+(§4) counts only microphone audio and a replay session sends none, so the app never sends a replay on a session whose
+`hello` is older than 30 seconds: it ends that session with `bye` and opens a fresh one; a replay longer than about
+90 seconds may still be cut.
 
 ## 6. Design tokens
 

@@ -69,6 +69,12 @@ public struct ReplayUi: Equatable, Sendable {
 ///   `playback`.
 /// - With nothing playing, the client is stopped (`bye`) 60 s after the last playback ended, after it came online
 ///   or after the last replay was sent; the next tap opens a new session.
+/// - A replay is sent only on a session whose `hello` was sent at most 30 s before (ruling I60). When the open
+///   session is older, the session is ended as for good (`bye`, the player emptied, its route acquisition released
+///   once) and a fresh one is opened for the replay, as a tap with no session open does (if the system then refuses
+///   the route, no session is open and the replay is dropped). The age counts from the latest `hello`: a session
+///   that reconnected by itself sent a fresh one, which the engine's idle rule counts from too. Known limit: a single
+///   replay longer than about 90 s of speech can still be cut by that rule.
 /// - When the connection drops, a replay sent and not yet playing waits again and is sent under a new id once online.
 /// - A connection that ends for good closes the session; a replay that was waiting is dropped and the screen shows
 ///   `status.ended` or `status.limit` until the next tap. While a replay waits and the connection is down, it shows
@@ -113,9 +119,15 @@ public struct ReplayUi: Equatable, Sendable {
     private var replays = 0
     /// The line asked for and not playing yet (`ReplayUi.waiting`).
     private var asked: Int?
+    /// When the open session's latest `hello` was sent, by `scheduler`; nil before its first.
+    private var helloAt: Duration?
     private var depth = 0
 
     private static let idleTime: Duration = .seconds(60)
+    /// The oldest a session's `hello` may be when a replay is sent on it. The engine closes a session (4408) 120 s by
+    /// default after its `hello` unless microphone audio arrives, and a replay session sends none; a replay sent
+    /// within 30 s of `hello` has at least 90 s to be spoken.
+    private static let replaySessionAge: Duration = .seconds(30)
 
     /// `pair` and `exchanges` are the saved conversation's, as the store gives them.
     public init(
@@ -175,7 +187,10 @@ public struct ReplayUi: Equatable, Sendable {
     private func open() -> Bool {
         let pair = pair
         let settings = settings
-        let c = newSession({ Self.hello(pair, settings.current) }, { pair }, [])
+        let c = newSession({ [weak self] in
+            self?.helloSent()
+            return Self.hello(pair, settings.current)
+        }, { pair }, [])
         client = c
         wasOnline = false
         c.onState = { [weak self, weak c] _ in
@@ -226,12 +241,21 @@ public struct ReplayUi: Equatable, Sendable {
         waiting = nil
         asked = nil
         wasOnline = false
+        helloAt = nil
         lineOf = [:] // the player's late reports of this session's replays are not this screen's any more
         route.release() // an open session has acquired the route
     }
 
     private func sendWaiting() {
         guard let line = waiting, let c = client, c.state.connection == .online else { return }
+        if let helloAt, scheduler.now - helloAt > Self.replaySessionAge {
+            // Too old to carry a replay (ruling I60): end it and send the line on a fresh session once it is online.
+            close()
+            guard open() else { return }
+            waiting = line
+            asked = line
+            return
+        }
         let id = "r\(replays + 1)"
         let e = exchanges[line]
         guard c.send(.speak(id: id, text: e.target, lang: e.who == .me ? pair.guest : pair.mine)) else { return }
@@ -240,6 +264,12 @@ public struct ReplayUi: Equatable, Sendable {
         current = id
         lineOf[id] = line
         armIdle()
+    }
+
+    /// The open session's client is sending its `hello` (at every connection it makes); only the open session's
+    /// client connects, as a closed one is stopped.
+    private func helloSent() {
+        helloAt = scheduler.now
     }
 
     private static func hello(_ pair: LanguagePair, _ s: Settings) -> ClientMsg {
@@ -251,11 +281,12 @@ public struct ReplayUi: Equatable, Sendable {
     private func onState(_ c: SessionClient) {
         guard client === c else { return }
         let online = c.state.connection == .online
-        defer { wasOnline = online }
-        if online && !wasOnline {
+        let was = wasOnline
+        wasOnline = online // before `sendWaiting`, which may replace the session
+        if online && !was {
             armIdle()
             sendWaiting()
-        } else if !online && wasOnline {
+        } else if !online && was {
             cancelIdle()
             requeueLost()
         }

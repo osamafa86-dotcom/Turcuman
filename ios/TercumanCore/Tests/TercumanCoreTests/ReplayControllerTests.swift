@@ -21,7 +21,10 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
 @MainActor private final class ScriptedTransport: Transport {
     private var onEvent: (@MainActor (TransportEvent) -> Void)?
     private(set) var texts: [String] = []
+    /// When each of `texts` was sent, by `clock`.
+    private(set) var times: [Duration] = []
     private(set) var closed = false
+    var clock: @MainActor () -> Duration = { .zero }
 
     func open(onEvent: @escaping @MainActor (TransportEvent) -> Void) {
         self.onEvent = onEvent
@@ -30,6 +33,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
 
     func send(text: String) -> Bool {
         texts.append(text)
+        times.append(clock())
         return true
     }
 
@@ -40,6 +44,16 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
     func emit(_ event: TransportEvent) { onEvent?(event) }
 
     var sent: [ClientMsg] { decoded(texts) }
+
+    /// When `hello` was sent on this connection.
+    var helloAt: Duration? {
+        zip(texts, times).first { if case .hello? = TestDecode.client($0.0) { true } else { false } }?.1
+    }
+
+    /// When each `speak` was sent on this connection.
+    var speakTimes: [Duration] {
+        zip(texts, times).compactMap { if case .speak? = TestDecode.client($0.0) { $0.1 } else { nil } }
+    }
 }
 
 /// One replay controller with fakes for everything around it, on virtual time.
@@ -61,6 +75,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
                 SessionClient(
                     newTransport: { [unowned self] in
                         let t = ScriptedTransport()
+                        t.clock = { [unowned self] in scheduler.now }
                         transports.append(t)
                         return t
                     },
@@ -354,8 +369,9 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
     @Test func aTapRestartsTheWaitSoAReplayIsNotCutBeforeItPlays() {
         let rig = Rig()
         rig.replayOnline(0)
-        rig.scheduler.advance(by: .seconds(59))
+        rig.scheduler.advance(by: .seconds(29)) // a younger session than 30 s carries the replay (ruling I60)
         rig.vm.replay(line: 1)
+        #expect(rig.transports.count == 1)
         rig.scheduler.advance(by: .seconds(59))
         #expect(!rig.last.closed)
         rig.scheduler.advance(by: .seconds(1))
@@ -380,6 +396,7 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
     @Test func noStopIsDueWhileTheConnectionIsDown() {
         let rig = Rig()
         rig.replayOnline(0)
+        play(rig, "r1", for: .zero) // nothing waits to be sent again after the drop
         rig.scheduler.advance(by: .seconds(30))
         rig.last.emit(.failed(httpStatus: nil))
         rig.scheduler.advance(by: .milliseconds(500)) // the client reconnects
@@ -649,6 +666,183 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         #expect(rig.ui.caption == .ended)
         #expect(rig.last.sent.filter { if case .speak = $0 { true } else { false } }.isEmpty)
         #expect(rig.reported.last?.caption == .ended)
+    }
+
+    // MARK: - The age of the session a replay is sent on (ruling I60)
+
+    /// Line `line` was replayed on the newest connection with `id` and plays from start to end over `length`.
+    private func play(_ rig: Rig, _ id: String, for length: Duration) {
+        rig.serve(audioStart(id))
+        rig.player.report(.started(id))
+        rig.scheduler.advance(by: length)
+        rig.serve(audioEnd(id))
+        rig.player.report(.ended(id))
+    }
+
+    @Test func noReplayIsSentOnASessionWhoseHelloIsOlderThan30SecondsWhenLinesFollowEachOtherPast120Seconds() {
+        let rig = Rig()
+        var taps = 0
+        while rig.scheduler.now <= .seconds(120) {
+            let made = rig.transports.count
+            rig.vm.replay(line: taps % 2)
+            taps += 1
+            if rig.transports.count > made { rig.serve(ready) }
+            guard case let .speak(id, _, _)? = rig.speaks.last else {
+                Issue.record("tap \(taps) sent no replay")
+                return
+            }
+            play(rig, id, for: .seconds(10))
+            rig.scheduler.advance(by: .seconds(40)) // under the 60 s stop: the session would stay open
+        }
+        #expect(taps >= 3)
+        #expect(rig.transports.flatMap(\.speakTimes).count == taps)
+        for t in rig.transports {
+            guard let hello = t.helloAt else {
+                Issue.record("a connection sent no hello")
+                continue
+            }
+            for sent in t.speakTimes {
+                #expect(sent - hello <= .seconds(30), "a replay went out \(sent - hello) after its session's hello")
+            }
+        }
+    }
+
+    @Test func aTapOnASessionOlderThan30SecondsEndsItAndOpensAFreshOne() {
+        let rig = Rig(settings: Settings(voice: .clear, rate: 1.15, mode: .auto))
+        rig.replayOnline(0)
+        play(rig, "r1", for: .seconds(2))
+        let first = rig.last
+        rig.scheduler.advance(by: .milliseconds(28_001)) // 30.001 s after the hello; the 60 s stop is not due
+        #expect(!first.closed)
+        #expect(rig.route.releases == 0)
+        rig.vm.replay(line: 1)
+        #expect(first.sent.last == .bye)
+        #expect(first.closed)
+        #expect(rig.transports.count == 2)
+        #expect(rig.last.sent == [.hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .clear, rate: 1.15)])
+        #expect(rig.route.releases == 1) // the ended session's acquisition, once
+        #expect(rig.route.acquired) // the new session holds the route
+        #expect(rig.ui.waiting == 1)
+        #expect(rig.ui.caption == nil)
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[1].target, lang: .ar)])
+        #expect(first.sent.filter { if case .speak = $0 { true } else { false } }.count == 1)
+        // The slot is this controller's: when the conversation takes it, the new session ends and lets go of the route.
+        let conversation = SessionClient(
+            newTransport: { ScriptedTransport() },
+            hello: { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1.0) }, pair: { arTr },
+            scheduler: rig.scheduler
+        )
+        rig.slot.take(conversation)
+        #expect(rig.last.sent.last == .bye)
+        #expect(!rig.route.acquired)
+        #expect(rig.route.releases == 2)
+    }
+
+    @Test func aTapOnASession30SecondsOldOrYoungerUsesIt() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        play(rig, "r1", for: .seconds(2))
+        rig.scheduler.advance(by: .seconds(28)) // exactly 30 s after the hello
+        rig.vm.replay(line: 1)
+        #expect(rig.transports.count == 1)
+        #expect(!rig.last.closed)
+        #expect(!rig.last.sent.contains(.bye))
+        #expect(rig.route.releases == 0)
+        #expect(rig.speaks == [
+            .speak(id: "r1", text: rent[0].target, lang: .tr), .speak(id: "r2", text: rent[1].target, lang: .ar),
+        ])
+    }
+
+    @Test func aReplayWaitingThroughADropIsNotSentOnAReconnectWhoseHelloIsOlderThan30Seconds() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        let first = rig.last
+        first.emit(.failed(httpStatus: nil)) // r1 was sent and had not started: it waits again (ruling I39)
+        rig.scheduler.advance(by: .milliseconds(500)) // the client reconnects and sends a fresh hello
+        let second = rig.last
+        #expect(second !== first)
+        rig.scheduler.advance(by: .seconds(31)) // its ready comes late
+        rig.serve(ready)
+        #expect(second.sent.filter { if case .speak = $0 { true } else { false } }.isEmpty)
+        #expect(second.sent.last == .bye)
+        #expect(second.closed)
+        #expect(rig.transports.count == 3)
+        #expect(rig.route.releases == 1)
+        #expect(rig.route.acquired)
+        #expect(rig.ui.waiting == 0)
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[0].target, lang: .tr)])
+    }
+
+    @Test func aReplayWaitingThroughADropGoesOutOnTheReconnectsFreshHello() {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.scheduler.advance(by: .seconds(29))
+        rig.last.emit(.failed(httpStatus: nil))
+        rig.scheduler.advance(by: .seconds(2)) // past 30 s since the first hello; the reconnect's hello is new
+        rig.serve(ready)
+        #expect(rig.transports.count == 2)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[0].target, lang: .tr)])
+        #expect(rig.route.releases == 0)
+    }
+
+    /// Line 0 plays on a session that is 31 s old when line 1 is tapped; the new session comes online.
+    private func tapOnAnOldSessionWhilePlaying() -> (rig: Rig, first: ScriptedTransport) {
+        let rig = Rig()
+        rig.replayOnline(0)
+        rig.serve(audioStart("r1"))
+        rig.player.report(.started("r1"))
+        let first = rig.last
+        rig.scheduler.advance(by: .seconds(31))
+        rig.vm.replay(line: 1)
+        return (rig, first)
+    }
+
+    @Test func aTapOnAnOldSessionWhileALinePlaysStopsItAndPlaysTheTappedLineOnAFreshSession() {
+        let (rig, first) = tapOnAnOldSessionWhilePlaying()
+        #expect(rig.player.handled.contains(.stop(id: "r1")))
+        #expect(rig.ui.playing == nil)
+        #expect(rig.ui.waiting == 1)
+        #expect(first.sent.last == .bye)
+        #expect(first.closed)
+        #expect(rig.transports.count == 2)
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r2", text: rent[1].target, lang: .ar)])
+        rig.serve(audioStart("r2"))
+        #expect(rig.player.handled.last == .start(id: "r2", sampleRate: 24000))
+        rig.player.report(.started("r2"))
+        #expect(rig.ui.playing == 1)
+        #expect(rig.ui.waiting == nil)
+        #expect(rig.reported.last?.playing == 1)
+        #expect(rig.playbacks == [.playback(id: "r2", state: .started)])
+    }
+
+    @Test func theEndedOldSessionsLateEventsChangeNothing() {
+        let (rig, first) = tapOnAnOldSessionWhilePlaying()
+        #expect(rig.transports.count == 2)
+        rig.serve(ready)
+        let second = rig.last
+        let handled = rig.player.handled.count
+        let reported = rig.reported.count
+        let sent = second.texts.count
+        let ui = rig.ui
+        first.emit(.text(audioStart("r1")))
+        first.emit(.binary(Data(count: 960)))
+        first.emit(.text(audioEnd("r1")))
+        rig.player.report(.started("r1"))
+        rig.player.report(.ended("r1"))
+        first.emit(.closed(code: 4408))
+        #expect(rig.player.handled.count == handled)
+        #expect(second.texts.count == sent)
+        #expect(!second.closed)
+        #expect(rig.transports.count == 2)
+        #expect(rig.route.acquired)
+        #expect(rig.route.releases == 1)
+        #expect(rig.reported.count == reported)
+        #expect(rig.ui == ui)
+        #expect(rig.ui.waiting == 1)
+        #expect(rig.ui.caption == nil)
     }
 
     // MARK: - Leaving the screen
