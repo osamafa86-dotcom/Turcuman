@@ -199,7 +199,7 @@ are the behaviours that no test on a computer can show. Each item has its own re
    - Result: waiting for the owner's phone.
 3. DataStore on disk across process death: the install id must survive and must not be generated again.
    - Result: waiting for the owner's phone.
-4. Interruption, resume and ended flows with the real audio route and microphone. In particular: a tap to resume during a phone call (focus is refused, the session stays held with no microphone, and a tap made during the call does not resume it; listening resumes when the call ends, or by a tap after it), and a Bluetooth connect followed by a tap.
+4. Interruption, resume and ended flows with the real audio route and microphone. In particular: a phone call with no tap during it: listening resumes by itself once the call has ended, as in check 4, unless you had paused the conversation before the call; a tap on the seam made during the call: focus is refused, the session stays held with no microphone and the tap does not resume it; after the call it stays held until a tap on the seam (or until the conversation screen is shown again); and a Bluetooth connect followed by a tap.
    - Result: waiting for the owner's phone.
 5. That `strings.json` is found at run time, in the release build with R8 as well as the debug build (that the file is in the release APK is checked by `ci/check-release.py`).
    - Result: waiting for the owner's phone.
