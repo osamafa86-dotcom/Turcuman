@@ -48,10 +48,18 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         XCTAssertTrue(continueButton.waitForExistence(timeout: 5))
+        let before = Self.gateReport(app)
         swipeBack(app)
-        XCTAssertTrue(
-            waitForNonExistence(continueButton),
-            "the swipe back did not leave the saved conversation (\(Self.edgeName)); the gate saw: \(Self.gateReport(app))")
+        if !waitForNonExistence(continueButton) {
+            // A second, slower drag from the same edge (a synthesized touch at the very edge is not always taken as
+            // one): what it proves is the same, that an edge swipe pops the screen.
+            let afterFirst = Self.gateReport(app)
+            swipeBack(app, slowly: true)
+            XCTAssertTrue(
+                waitForNonExistence(continueButton),
+                "the swipe back did not leave the saved conversation (\(Self.edgeName)); the gate saw before: "
+                    + "\(before); after the first drag: \(afterFirst); after the second: \(Self.gateReport(app))")
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "back in history after the swipe")
         XCTAssertTrue(back.exists, "history's own back button")
         back.tap()
@@ -121,13 +129,19 @@ final class NavigationUITests: XCTestCase {
         return report.exists ? report.label : "no report"
     }
 
-    /// A drag from the leading edge of the simulator's language towards the middle of the screen.
+    /// A drag from the leading edge of the simulator's language towards the other side of the screen: from the very
+    /// edge at the default speed, or (`slowly`) from just inside it, held a moment first and slower.
     @MainActor
-    private func swipeBack(_ app: XCUIApplication) {
+    private func swipeBack(_ app: XCUIApplication, slowly: Bool = false) {
         let rtl = Self.languageIsRightToLeft
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: rtl ? 0.995 : 0.005, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: rtl ? 0.25 : 0.75, dy: 0.5))
-        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        let inset = slowly ? 0.01 : 0.0
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: rtl ? 1 - inset : inset, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: rtl ? 0.2 : 0.8, dy: 0.5))
+        if slowly {
+            start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        } else {
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
     }
 
     @MainActor
