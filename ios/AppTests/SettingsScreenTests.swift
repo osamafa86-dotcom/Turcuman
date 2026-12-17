@@ -25,7 +25,7 @@ struct SettingsScreenTests {
         let scratch = ScratchDefaults()
         defer { scratch.remove() }
         let settings = SettingsStore(defaults: scratch.defaults)
-        #expect(settings.current == Settings(), "the defaults: speak, calm, normal, automatic, saving")
+        #expect(settings.current == Settings(), "the defaults: speak, a calm man, normal, automatic, saving")
         let host = Hosted(
             SettingsScreen(settings: settings, history: try SwiftDataHistoryStore.inMemory(), strings: s, onBack: {}))
         defer { host.close() }
@@ -35,18 +35,21 @@ struct SettingsScreenTests {
         #expect(settings.current.speak == false)
 
         let voice = try #require(button(startingWith: text("settings.voiceKind"), in: host))
-        #expect(voice.label.contains(text("settings.voice.calm")))
+        #expect(voice.label.contains(text("settings.voice.manCalm")))
         #expect(voice.activate())
         await host.settle()
-        #expect(try #require(host.button(text("settings.voice.calm")), "\(host.elements())").isSelected)
-        let clear = try #require(host.button(text("settings.voice.clear")))
+        let rows = ["settings.voice.womanCalm", "settings.voice.womanClear", "settings.voice.manCalm", "settings.voice.manClear"]
+        let shown = host.elements().filter { $0.isButton }.map(\.label).filter { l in rows.contains { text($0) == l } }
+        #expect(shown == rows.map(text), "the four, in order: \(host.elements())")
+        #expect(try #require(host.button(text("settings.voice.manCalm")), "\(host.elements())").isSelected)
+        let clear = try #require(host.button(text("settings.voice.womanClear")))
         #expect(!clear.isSelected)
         #expect(clear.activate())
         await host.settle()
-        #expect(settings.current.voice == .clear)
-        #expect(host.button(text("settings.voice.calm")) == nil, "the sheet closed")
+        #expect(settings.current.voice == .womanClear)
+        #expect(host.button(text("settings.voice.manCalm")) == nil, "the sheet closed")
         #expect(try #require(button(startingWith: text("settings.voiceKind"), in: host)).label
-            .contains(text("settings.voice.clear")))
+            .contains(text("settings.voice.womanClear")))
 
         #expect(try #require(button(startingWith: text("settings.rate"), in: host)).activate())
         await host.settle()
@@ -71,7 +74,7 @@ struct SettingsScreenTests {
         #expect(settings.current.saveHistory == false)
 
         let reread = SettingsStore(defaults: scratch.defaults).current
-        #expect(reread == Settings(speak: false, voice: .clear, rate: 0.85, mode: .ptt, saveHistory: false))
+        #expect(reread == Settings(speak: false, voice: .womanClear, rate: 0.85, mode: .ptt, saveHistory: false))
     }
 
     @Test func deleteAllAsksFirstAndDeletesOnlyOnConfirmation() async throws {

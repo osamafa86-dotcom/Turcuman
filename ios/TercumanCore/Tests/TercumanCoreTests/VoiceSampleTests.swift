@@ -65,10 +65,10 @@ private func audioStart(_ id: String) -> String { #"{"type":"audio.start","id":"
 
 @MainActor @Suite struct VoiceSampleTests {
     @Test func playsTheGuestLanguageThenArabic() {
-        let rig = Rig(settings: Settings(voice: .clear, rate: 1.15))
+        let rig = Rig(settings: Settings(voice: .womanClear, rate: 1.15))
         rig.sample.play()
         rig.serve(ready)
-        #expect(rig.last.sent.first == .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .clear, rate: 1.15))
+        #expect(rig.last.sent.first == .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .womanClear, rate: 1.15))
         #expect(rig.speaks == [.speak(id: "r1", text: "T", lang: .tr)])
         rig.player.report(.started("r1"))
         rig.player.report(.ended("r1"))
@@ -89,12 +89,12 @@ private func audioStart(_ id: String) -> String { #"{"type":"audio.start","id":"
         rig.player.report(.started("r1"))
         let first = rig.last
         let stops = rig.player.stopAlls
-        rig.settings.update { $0.voice = .calm }
+        rig.settings.update { $0.voice = .manCalm }
         rig.sample.play()
         #expect(first.closed)
         #expect(rig.player.handled.contains(.stop(id: "r1")) || rig.player.stopAlls > stops)
         #expect(rig.transports.count == 2)
-        #expect(rig.last.sent.first == .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .calm, rate: 1.0))
+        #expect(rig.last.sent.first == .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .manCalm, rate: 1.0))
         // The first sample's late audio and its second half go nowhere.
         let handled = rig.player.handled.count
         first.emit(.text(audioStart("r1")))

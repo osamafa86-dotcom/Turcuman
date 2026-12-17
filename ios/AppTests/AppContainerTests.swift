@@ -71,7 +71,7 @@ struct AppContainerTests {
         )
         let pair = LanguagePair(mine: .ar, guest: .tr)
         let client = container.newSession(
-            { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .calm, rate: 1.0) }, { pair }, []
+            { .hello(mine: .ar, guest: .tr, mode: .auto, speak: true, voice: .manCalm, rate: 1.0) }, { pair }, []
         )
         client.start()
         let t = try #require(factory.last)
@@ -93,7 +93,7 @@ struct AppContainerTests {
 
     @Test func theBundledStringsAreRead() throws {
         let strings = try AppContainer.bundledStrings()
-        #expect(strings.keys.count == 75)
+        #expect(strings.keys.count == 80)
         #expect(strings.lookup("app.name", .ar) != nil)
     }
 

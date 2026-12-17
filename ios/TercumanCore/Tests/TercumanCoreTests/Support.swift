@@ -96,11 +96,11 @@ enum TestDecode {
         switch type {
         case "hello":
             guard let mine = lang("mine"), let guest = lang("guest"), let mode = s("mode").flatMap(ListenMode.init(rawValue:)),
-                  let speak = b("speak"), let voice = s("voice").flatMap(Voice.init(rawValue:)), let rate = n("rate") else { return nil }
+                  let speak = b("speak"), let voice = s("voice").flatMap(Voice.init(name:)), let rate = n("rate") else { return nil }
             return .hello(mine: mine, guest: guest, mode: mode, speak: speak, voice: voice, rate: rate)
         case "config":
             return .config(guest: lang("guest"), mode: s("mode").flatMap(ListenMode.init(rawValue:)), speak: b("speak"),
-                           voice: s("voice").flatMap(Voice.init(rawValue:)), rate: n("rate"))
+                           voice: s("voice").flatMap(Voice.init(name:)), rate: n("rate"))
         case "ptt":
             guard let who = s("who").flatMap(Who.init(rawValue:)), let down = b("down") else { return nil }
             return .ptt(who: who, down: down)

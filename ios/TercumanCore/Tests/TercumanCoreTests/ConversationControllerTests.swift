@@ -36,7 +36,7 @@ private func audioStart(_ id: String) -> String { #"{"type":"audio.start","id":"
 private func fatalError(code: String) -> String { #"{"type":"error","code":"\#(code)","message":"m","fatal":true}"# }
 
 private func wire(_ msg: ClientMsg) -> String { Wire.encodeClient(msg) }
-private func hello(guest: Lang = .tr, mode: ListenMode = .auto, speak: Bool = true, voice: Voice = .calm, rate: Double = 1.0) -> String {
+private func hello(guest: Lang = .tr, mode: ListenMode = .auto, speak: Bool = true, voice: Voice = .manCalm, rate: Double = 1.0) -> String {
     wire(.hello(mine: .ar, guest: guest, mode: mode, speak: speak, voice: voice, rate: rate))
 }
 
@@ -796,13 +796,13 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
         #expect(rig.ui.handheld)
 
         rig.drop()
-        rig.store.update { $0.voice = .clear }
+        rig.store.update { $0.voice = .womanClear }
         #expect(rig.transports[0].types.filter { $0 == "config" }.count == 1, "offline: nothing is sent")
         rig.retry()
-        #expect(rig.sent().first == hello(speak: false, voice: .clear, rate: 1.15), "it rides in the next hello")
+        #expect(rig.sent().first == hello(speak: false, voice: .womanClear, rate: 1.15), "it rides in the next hello")
         rig.store.update { $0.rate = 0.85 } // after hello, before ready
         rig.serve(ready)
-        #expect(rig.sent() == [hello(speak: false, voice: .clear, rate: 1.15), wire(.config(rate: 0.85))])
+        #expect(rig.sent() == [hello(speak: false, voice: .womanClear, rate: 1.15), wire(.config(rate: 0.85))])
     }
 
     @Test func changingTheGuestLanguageUpdatesSettingsSavesAndClearsTheScreenAndTheNextHelloCarriesIt() throws {
@@ -1108,7 +1108,7 @@ private func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970:
                 others.append(t)
                 return t
             },
-            hello: { .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .calm, rate: 1.0) },
+            hello: { .hello(mine: .ar, guest: .tr, mode: .ptt, speak: true, voice: .manCalm, rate: 1.0) },
             pair: { arTr }, scheduler: rig.scheduler
         )
         other.start()

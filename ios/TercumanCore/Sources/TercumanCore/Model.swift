@@ -6,7 +6,18 @@ public enum Who: String, Codable, Sendable { case me, guest }
 public enum Phase: String, Codable, Sendable { case idle, hearing, translating, speaking, paused }
 public enum Connection: String, Codable, Sendable { case connecting, online, reconnecting, offline }
 public enum ListenMode: String, Codable, Sendable { case auto, ptt }
-public enum Voice: String, Codable, Sendable { case calm, clear }
+public enum Voice: String, Codable, Sendable, CaseIterable {
+    case womanCalm = "woman-calm", womanClear = "woman-clear", manCalm = "man-calm", manClear = "man-clear"
+
+    /// A kept name: one of the four, or `calm` (= `.manCalm`) or `clear` (= `.womanClear`) as builds 1-4 kept them.
+    public init?(name: String) {
+        switch name {
+        case "calm": self = .manCalm
+        case "clear": self = .womanClear
+        default: self.init(rawValue: name)
+        }
+    }
+}
 public enum PlaybackState: String, Codable, Sendable { case started, ended }
 public enum DropReason: String, Codable, Sendable { case echo, noise }
 

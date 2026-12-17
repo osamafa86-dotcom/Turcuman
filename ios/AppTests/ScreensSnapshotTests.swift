@@ -89,6 +89,9 @@ struct ScreensSnapshotTests {
             "settings_voice", of: try settingsScreen { $0.choosing = .voice }, layout: .screen, mode: .ink,
             direction: .rightToLeft)
         assertViewSnapshot(
+            "settings_voice", of: try settingsScreen { $0.choosing = .voice }, layout: .screen, mode: .ink,
+            direction: .rightToLeft, dynamicType: .xxxLarge)
+        assertViewSnapshot(
             "settings_delete_all", of: try settingsScreen { $0.askDeleteAll() }, layout: .screen, mode: .ink,
             direction: .rightToLeft)
     }

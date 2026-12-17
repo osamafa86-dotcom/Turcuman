@@ -21,7 +21,7 @@ struct SettingsStoreTests {
         defer { scratch.remove() }
         let store = SettingsStore(defaults: scratch.defaults)
         let changed = Settings(
-            speak: false, voice: .clear, rate: 0.85, mode: .ptt, guest: .en, layoutHandheld: true, saveHistory: false,
+            speak: false, voice: .womanClear, rate: 0.85, mode: .ptt, guest: .en, layoutHandheld: true, saveHistory: false,
             onboarded: true
         )
         store.update { $0 = changed }
@@ -29,6 +29,18 @@ struct SettingsStoreTests {
         let again = SettingsStore(defaults: scratch.defaults)
         #expect(again.current == changed)
         #expect(again.installId == store.installId)
+    }
+
+    @Test func legacyVoiceNamesReadAsTheirKinds() {
+        for (kept, kind) in [("calm", Voice.manCalm), ("clear", .womanClear), ("woman-calm", .womanCalm)] {
+            let scratch = ScratchDefaults()
+            defer { scratch.remove() }
+            scratch.defaults.set(kept, forKey: "settings.voice")
+            let store = SettingsStore(defaults: scratch.defaults)
+            #expect(store.current.voice == kind, "\(kept)")
+            store.update { $0.rate = 1.15 }
+            #expect(scratch.defaults.string(forKey: "settings.voice") == kind.rawValue, "written as its raw value")
+        }
     }
 
     @Test func onChangeIsCalledOnceForAChangeAndNeverForAnUpdateThatChangesNothing() {
