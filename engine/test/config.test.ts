@@ -33,7 +33,7 @@ test("every default from the global constraints", () => {
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
-    translationFallbacks: "default", ttsModel: "eleven_flash_v2_5",
+    translationFallbacks: "default", ttsModel: "eleven_flash_v2_5", ttsTextNormalization: "on",
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: APP_TOKEN, voiceCalmId: "e", voiceClearId: "f",
     voices: { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} },
@@ -421,4 +421,10 @@ test("the slow-start fallback settings default to flash-lite at minimal after 25
   for (const bad of ["100", "10001"]) {
     expect(() => loadConfig({ ...SECRETS, TRANSLATION_FIRST_TEXT_MS: bad })).toThrow(/^TRANSLATION_FIRST_TEXT_MS must be from 500 to 10000$/);
   }
+});
+
+test("TTS_TEXT_NORMALIZATION is on or off, default on", () => {
+  expect(loadConfig(SECRETS).ttsTextNormalization).toBe("on");
+  expect(loadConfig({ ...SECRETS, TTS_TEXT_NORMALIZATION: "off" }).ttsTextNormalization).toBe("off");
+  expect(() => loadConfig({ ...SECRETS, TTS_TEXT_NORMALIZATION: "auto" })).toThrow(/^TTS_TEXT_NORMALIZATION must be one of: on, off$/);
 });

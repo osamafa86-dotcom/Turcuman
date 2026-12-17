@@ -109,6 +109,12 @@ describe("ElevenLabsTts", () => {
       voice_settings: { speed: 1.15 }, previous_text: "Evet.", apply_text_normalization: "on" });
   });
 
+  test("TTS_TEXT_NORMALIZATION=off sends apply_text_normalization off", async () => {
+    const off = loadConfig({ ...SECRETS, TTS_TEXT_NORMALIZATION: "off", ELEVENLABS_BASE_URL: `http://127.0.0.1:${port}` });
+    await drain(new ElevenLabsTts(off).synthesize({ text: "Merhaba.", lang: "tr", voice: "woman-calm", rate: 1 }, sig()));
+    expect(seen[0]!.body.apply_text_normalization).toBe("off");
+  });
+
   test("voice man-clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
     const tts = new ElevenLabsTts(cfg);
     await drain(tts.synthesize({ ...req, lang: "en", voice: "man-clear" }, sig()));

@@ -17,7 +17,7 @@ export class ElevenLabsTts implements Tts {
       model_id: this.cfg.ttsModel,
       language_code: req.lang,
       voice_settings: { speed: req.rate },
-      apply_text_normalization: "on",
+      apply_text_normalization: this.cfg.ttsTextNormalization,
     };
     if (req.previousText !== undefined && req.previousText !== "") body.previous_text = req.previousText;
 

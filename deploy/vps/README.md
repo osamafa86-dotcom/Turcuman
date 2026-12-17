@@ -8,7 +8,7 @@ them; nothing here is run by hand. The full story is in [`docs/deploy.md`](../..
 | File | What it is |
 |---|---|
 | `docker-compose.yml` | One service, `tercuman-engine`, built from `engine/Dockerfile`. Joins the shared `deploy_default` network only and publishes no port. Read-only root, no capabilities, memory, process and log limits. |
-| `engine.env` | The non-secret settings (port, proxy hops, dev page, voice ids, translation vendor, speech-to-text vendor). Versioned. |
+| `engine.env` | The non-secret settings (port, proxy hops, dev page, voice ids, translation vendor, translation model and thinking level, speech-to-text vendor). Versioned. To return to the fast model, delete the `TRANSLATION_MODEL` and `GEMINI_THINKING_LEVEL` lines from `engine.env` and redeploy. |
 | `tercuman.caddy.tmpl` | The site's block for the shared Caddy. The infrastructure repository renders it: `__HOST__` becomes the site address and `__TLS__` becomes `tls internal` (or nothing). |
 | `check-template.py` | Checks the template against the renderer's rules (each placeholder once, none in a comment, braces balanced). CI runs it on every push. |
 

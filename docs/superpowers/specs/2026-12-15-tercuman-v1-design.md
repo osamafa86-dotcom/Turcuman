@@ -203,13 +203,13 @@ output into Arabic is clear, everyday spoken Modern Standard Arabic, the whole m
 translation only. A model refusal → `translation_declined`; any other failure → `translation_failed`. The utterance
 stays on screen with its source text. On Gemini a second, fast model (`TRANSLATION_FALLBACK_MODEL`, default
 `gemini-3.5-flash-lite` at `minimal`) takes the utterance over when the main model has produced no text after 2500 ms
-(`TRANSLATION_FIRST_TEXT_MS`) or has failed before any text; a refusal is never retried, and the engine logs
+(`TRANSLATION_FIRST_TEXT_MS`) or has failed before any text; a refusal before the switch is not retried (one that arrives after 2500 ms comes after the switch to the fast model), and the engine logs
 `translation_fallback` with `reason` `slow` or `failed`, never any text.
 
 **Speech.** When `speak` is on, the translation is cut at sentence ends (`. ? ! ؟ …` and newline); pieces shorter than
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
 N+1. The speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
-The speech request asks the vendor to read numbers, times and amounts as words (`apply_text_normalization: "on"`); without it, digits were misread (09:30 → 3:00, 250 → 150), as the diagnosis report shows.
+The speech request asks the vendor to read numbers, times and amounts as words (`apply_text_normalization`, set by `TTS_TEXT_NORMALIZATION`, `on` by default or `off`); without it, digits were misread (09:30 → 3:00, 250 → 150), as the diagnosis report shows.
 The voice of a sentence is the session's voice kind in the language being spoken. The engine holds one voice per kind and language and tries them in this order, each id once and unset ones skipped: the kind's own; the other kind of the same sex; the two kinds of the other sex (the one with the same word, calm or clear, first); the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear kind); the other last resort. When the vendor answers 404 or 403 for a voice, the engine takes the next one for that request; any other status is a speech failure at once. If every voice is refused, the speech fails with the last status. One log line `tts_voice_fallback` (kind, language, the first refusal's status, the number of voices tried) is written for a request that needed a replacement.
 
 **Echo.** A recognised utterance is `dropped{echo}` when it *began* while utterance X was playing on the client or

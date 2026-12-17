@@ -42,7 +42,10 @@ export function makeTranslation(cfg: Config, log?: LogFn): { translator: Transla
       const fast: Config = { ...cfg, translationModel: cfg.translationFallbackModel, geminiThinkingLevel: cfg.translationFallbackThinkingLevel };
       return {
         translator: new FirstTextFallback(main, new GeminiTranslator(client, fast), cfg.translationFirstTextMs,
-          reason => log?.("translation_fallback", { reason })),
+          reason => {
+            // A failing log must never fail the translation.
+            try { log?.("translation_fallback", { reason }); } catch { /* ignored */ }
+          }),
         alternatives: new GeminiAlternatives(client, fast),
       };
     }

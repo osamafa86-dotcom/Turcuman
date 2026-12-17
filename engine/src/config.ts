@@ -50,6 +50,8 @@ export interface Config {
   /** Claude only. "default": server-side fallback on a refusal (beta); "none": plain Messages API. */
   translationFallbacks: TranslationFallbacks;
   ttsModel: string;
+  /** ElevenLabs `apply_text_normalization`: "on" makes the vendor read numbers, times and amounts as words. */
+  ttsTextNormalization: "on" | "off";
   /** Soniox only. */
   sonioxUrl: string;
   elevenLabsBaseUrl: string;
@@ -139,7 +141,8 @@ export function voiceFor(cfg: Config, kind: VoiceKind, lang: Lang): { candidates
 }
 
 /**
- * Reads the engine's settings from the environment. A blank variable counts as unset.
+ * Reads the engine's settings from the environment. A blank variable counts as unset, except
+ * TRANSLATION_FALLBACK_MODEL: blank (or whitespace) there means no fallback model.
  * Errors name the variable and never echo its value.
  */
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -223,6 +226,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     translationEffort: oneOf("TRANSLATION_EFFORT", EFFORTS, "low"),
     translationFallbacks: oneOf("TRANSLATION_FALLBACKS", FALLBACKS, "default"),
     ttsModel: str("TTS_MODEL", "eleven_flash_v2_5"),
+    ttsTextNormalization: oneOf("TTS_TEXT_NORMALIZATION", ["on", "off"] as const, "on"),
     sonioxUrl: str("SONIOX_URL", "wss://stt-rt.soniox.com/transcribe-websocket"),
     elevenLabsBaseUrl: str("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
 

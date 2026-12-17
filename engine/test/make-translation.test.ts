@@ -8,7 +8,7 @@ import { makeTranslation } from "../src/translate/index.js";
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 // Each SDK's client class is wrapped so the test sees which clients were built, and with what.
-const built = vi.hoisted(() => ({ gemini: [] as unknown[], anthropic: [] as unknown[], clients: [] as { models: { generateContent: unknown } }[] }));
+const built = vi.hoisted(() => ({ gemini: [] as unknown[], anthropic: [] as unknown[], clients: [] as { models: { generateContent: unknown; generateContentStream: unknown } }[] }));
 
 vi.mock("@google/genai", async importOriginal => {
   const sdk = await importOriginal<typeof import("@google/genai")>();
@@ -16,7 +16,7 @@ vi.mock("@google/genai", async importOriginal => {
     constructor(options?: ConstructorParameters<typeof sdk.GoogleGenAI>[0]) {
       super(options);
       built.gemini.push(options);
-      built.clients.push(this as unknown as { models: { generateContent: unknown } });
+      built.clients.push(this as unknown as { models: { generateContent: unknown; generateContentStream: unknown } });
     }
   }
   return { ...sdk, GoogleGenAI };
@@ -99,4 +99,33 @@ test("gemini: an empty TRANSLATION_FALLBACK_MODEL means no wrapper and the alter
 test("claude: no slow-start fallback wrapper, whatever the fallback settings", () => {
   const cfg = loadConfig({ ...ENV, TRANSLATION_VENDOR: "claude", ANTHROPIC_API_KEY: "ant-key", TRANSLATION_FALLBACK_MODEL: "gemini-3.5-flash-lite" });
   expect(makeTranslation(cfg).translator).toBeInstanceOf(ClaudeTranslator);
+});
+
+/** A strong model whose streamed request rejects, then a fast model that answers: the fallback end to end. */
+async function runWithFailingStrongModel(log: (event: string, fields: Record<string, string | number | boolean>) => void) {
+  const cfg = loadConfig({ ...ENV, GEMINI_API_KEY: "gem-key", TRANSLATION_MODEL: "gemini-3.8-flash", GEMINI_THINKING_LEVEL: "low" });
+  const { translator } = makeTranslation(cfg, log);
+  const stream = vi.spyOn(built.clients[0]!.models as { generateContentStream: (p: unknown) => Promise<unknown> }, "generateContentStream")
+    .mockRejectedValueOnce(new Error("400"))
+    .mockImplementationOnce(async () => (async function* () {
+      yield { candidates: [{ content: { parts: [{ text: "مرحبا" }] }, finishReason: "STOP" }] };
+    })());
+  let out = "";
+  for await (const d of translator.translate({ from: "tr", to: "ar", source: "merhaba", context: [] }, new AbortController().signal)) out += d;
+  return { out, stream };
+}
+
+test("gemini: a failing strong model falls back end to end: the fast model's request, its text, one log line", async () => {
+  const log = vi.fn();
+  const { out, stream } = await runWithFailingStrongModel(log);
+  const calls = stream.mock.calls.map(c => c[0] as { model: string; config: { thinkingConfig: { thinkingLevel: string } } });
+  expect(calls.map(c => [c.model, c.config.thinkingConfig.thinkingLevel])).toEqual([["gemini-3.8-flash", "LOW"], ["gemini-3.5-flash-lite", "MINIMAL"]]);
+  expect(out).toBe("مرحبا");
+  expect(log).toHaveBeenCalledTimes(1);
+  expect(log).toHaveBeenCalledWith("translation_fallback", { reason: "failed" });
+});
+
+test("gemini: a throwing log still gives the fallback's translation", async () => {
+  const { out } = await runWithFailingStrongModel(() => { throw new Error("log down"); });
+  expect(out).toBe("مرحبا");
 });

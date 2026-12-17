@@ -38,7 +38,12 @@ async function main(): Promise<void> {
   });
   const port = await server.listen(cfg.port);
   // M9: what this container runs; vendor names and a switch, never a secret or a URL.
-  log("listening", { port, stt: cfg.sttVendor, translation: cfg.translationVendor, devPage: cfg.devPage });
+  log("listening", {
+    port, stt: cfg.sttVendor, translation: cfg.translationVendor, devPage: cfg.devPage,
+    // Model names and levels are no secrets; they show a primary model that never works behind the fallback.
+    translationModel: cfg.translationModel, thinkingLevel: cfg.geminiThinkingLevel,
+    fallbackModel: cfg.translationFallbackModel, fallbackThinkingLevel: cfg.translationFallbackThinkingLevel,
+  });
 
   // Rule 14: a signal closes the server gracefully, then the process exits 0. `once`, so a second
   // signal during shutdown falls back to Node's default and ends the process at once.
