@@ -76,7 +76,7 @@ and equal `n` links a flagged source word to its flagged translation.
 
 | type | fields | meaning |
 |---|---|---|
-| `hello` | `v:1, mine:Lang, guest:Lang, mode:"auto"\|"ptt", speak:boolean, voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear" (`"calm"` and `"clear"` are accepted and mean `woman-calm` and `man-clear`), rate:0.85\|1\|1.15` | must be the first frame, within 5 s |
+| `hello` | `v:1, mine:Lang, guest:Lang, mode:"auto"\|"ptt", speak:boolean, voice:"woman-calm"\|"woman-clear"\|"man-calm"\|"man-clear"` (`"calm"` and `"clear"` are accepted and mean `woman-calm` and `man-clear`)`, rate:0.85\|1\|1.15` | must be the first frame, within 5 s |
 | `config` | any of `guest, mode, speak, voice, rate` | change mid-session |
 | `ptt` | `who:Who, down:boolean` | push-to-talk press / release |
 | `pause` / `resume` | — | |

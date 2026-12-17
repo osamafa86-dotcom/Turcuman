@@ -96,7 +96,7 @@ const MIN_APP_TOKEN = 6;
 const VOICE_LANGS: readonly Lang[] = ["ar", "tr", "en"];
 
 function readVoices(get: (name: string) => string | undefined): Config["voices"] {
-  const voices = { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} } as Config["voices"];
+  const voices = Object.fromEntries(VOICE_KINDS.map(kind => [kind, {}])) as Config["voices"];
   for (const kind of VOICE_KINDS) {
     for (const lang of VOICE_LANGS) {
       const v = get(`VOICE_${kind.replace("-", "_").toUpperCase()}_${lang.toUpperCase()}`);

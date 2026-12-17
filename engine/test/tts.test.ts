@@ -147,8 +147,7 @@ describe("ElevenLabsTts", () => {
   });
 
   test("an abort while the fall-back request is on its way ends quietly", async () => {
-    // the per-language voice answers 404; the last-resort request is left hanging
-    mode = { kind: "byVoice", notFound: ["tr-woman"], chunks: [] };
+    // the per-language voice answers 404; the last-resort request is left hanging (by the handler below)
     const hangId = cfg.voiceCalmId;
     server.removeAllListeners("request");
     const handler = (req: http.IncomingMessage, res: http.ServerResponse): void => {
