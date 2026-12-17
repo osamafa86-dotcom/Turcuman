@@ -1,0 +1,376 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "7A654C94-4A1D-4F23-8C91-662448C37039",
+        "deviceName" : "iPhone 17",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 41,
+      "passedTests" : 215,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Tercuman · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 41,
+  "finishTime" : 1797473285.994,
+  "passedTests" : 196,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797472914.527,
+  "statistics" : [
+    {
+      "subtitle" : "28 test runs",
+      "title" : "9 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.porcelain.png\"\n\nTurn record mode off and re-run \"controls\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 44,
+      "testIdentifierString" : "ComponentsSnapshotTests/controls()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/controls()",
+      "testName" : "controls()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/direction.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"direction\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 193,
+      "testIdentifierString" : "ThemeSnapshotTests/direction()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/direction()",
+      "testName" : "direction()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/ended.ink.png\"\n\nTurn record mode off and re-run \"ended\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 79,
+      "testIdentifierString" : "ConversationSnapshotTests/ended()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/ended()",
+      "testName" : "ended()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/exchange.porcelain.png\"\n\nTurn record mode off and re-run \"exchange\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 49,
+      "testIdentifierString" : "ComponentsSnapshotTests/exchange()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/exchange()",
+      "testName" : "exchange()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/fix_a_word.ink.png\"\n\nTurn record mode off and re-run \"fix_a_word\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 149,
+      "testIdentifierString" : "SheetsSnapshotTests/fixAWord()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/fixAWord()",
+      "testName" : "fixAWord()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/fix_a_word_xxxLarge.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"fix_a_word_xxxLarge\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 150,
+      "testIdentifierString" : "SheetsSnapshotTests/fixAWordXxxLarge()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/fixAWordXxxLarge()",
+      "testName" : "fixAWordXxxLarge()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/guest_replies.ink.png\"\n\nTurn record mode off and re-run \"guest_replies\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 76,
+      "testIdentifierString" : "ConversationSnapshotTests/guestReplies()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/guestReplies()",
+      "testName" : "guestReplies()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet.porcelain.png\"\n\nTurn record mode off and re-run \"half_sheet\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 47,
+      "testIdentifierString" : "ComponentsSnapshotTests/halfSheet()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/halfSheet()",
+      "testName" : "halfSheet()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet_tall.ink.png\"\n\nTurn record mode off and re-run \"half_sheet_tall\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 48,
+      "testIdentifierString" : "ComponentsSnapshotTests/halfSheetTall()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/halfSheetTall()",
+      "testName" : "halfSheetTall()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld.ink.png\"\n\nTurn record mode off and re-run \"handheld\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 154,
+      "testIdentifierString" : "SheetsSnapshotTests/handheld()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/handheld()",
+      "testName" : "handheld()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld_ptt.ink.png\"\n\nTurn record mode off and re-run \"handheld_ptt\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 155,
+      "testIdentifierString" : "SheetsSnapshotTests/handheldPtt()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/handheldPtt()",
+      "testName" : "handheldPtt()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"history\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 131,
+      "testIdentifierString" : "ScreensSnapshotTests/history()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/history()",
+      "testName" : "history()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/icons.porcelain.png\"\n\nTurn record mode off and re-run \"icons\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 190,
+      "testIdentifierString" : "ThemeSnapshotTests/icons()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/icons()",
+      "testName" : "icons()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/idle_with_lines.ink.png\"\n\nTurn record mode off and re-run \"idle_with_lines\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 77,
+      "testIdentifierString" : "ConversationSnapshotTests/idleWithLines()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/idleWithLines()",
+      "testName" : "idleWithLines()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/i_speak.ink.png\"\n\nTurn record mode off and re-run \"i_speak\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 75,
+      "testIdentifierString" : "ConversationSnapshotTests/iSpeak()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/iSpeak()",
+      "testName" : "iSpeak()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/languages_guest.ink.png\"\n\nTurn record mode off and re-run \"languages_guest\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 152,
+      "testIdentifierString" : "SheetsSnapshotTests/languagesGuest()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/languagesGuest()",
+      "testName" : "languagesGuest()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/languages_mine.ink.png\"\n\nTurn record mode off and re-run \"languages_mine\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 151,
+      "testIdentifierString" : "SheetsSnapshotTests/languagesMine()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/languagesMine()",
+      "testName" : "languagesMine()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/long.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"long\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 80,
+      "testIdentifierString" : "ConversationSnapshotTests/long()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/long()",
+      "testName" : "long()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/microphone.porcelain.png\"\n\nTurn record mode off and re-run \"microphone\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 113,
+      "testIdentifierString" : "OnboardingSnapshotTests/microphone()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/microphone()",
+      "testName" : "microphone()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/microphone_in_place_dark.ink.png\"\n\nTurn record mode off and re-run \"microphone_in_place_dark\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 114,
+      "testIdentifierString" : "OnboardingSnapshotTests/microphoneInPlaceDark()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/microphoneInPlaceDark()",
+      "testName" : "microphoneInPlaceDark()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/offline.ink.png\"\n\nTurn record mode off and re-run \"offline\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 78,
+      "testIdentifierString" : "ConversationSnapshotTests/offline()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/offline()",
+      "testName" : "offline()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/palette.porcelain.png\"\n\nTurn record mode off and re-run \"palette\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 189,
+      "testIdentifierString" : "ThemeSnapshotTests/palette()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/palette()",
+      "testName" : "palette()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/push_to_talk.ink.png\"\n\nTurn record mode off and re-run \"push_to_talk\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 153,
+      "testIdentifierString" : "SheetsSnapshotTests/pushToTalk()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/pushToTalk()",
+      "testName" : "pushToTalk()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/ready.ink.png\"\n\nTurn record mode off and re-run \"ready\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 74,
+      "testIdentifierString" : "ConversationSnapshotTests/ready()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/ready()",
+      "testName" : "ready()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.porcelain.png\"\n\nTurn record mode off and re-run \"rows\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 46,
+      "testIdentifierString" : "ComponentsSnapshotTests/rows()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/rows()",
+      "testName" : "rows()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"saved\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 132,
+      "testIdentifierString" : "ScreensSnapshotTests/saved()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/saved()",
+      "testName" : "saved()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved_offline.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"saved_offline\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 133,
+      "testIdentifierString" : "ScreensSnapshotTests/savedOffline()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/savedOffline()",
+      "testName" : "savedOffline()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/seam.ink.png\"\n\nTurn record mode off and re-run \"seam\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 38,
+      "testIdentifierString" : "ComponentsSnapshotTests/seam()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/seam()",
+      "testName" : "seam()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"segmented\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 136,
+      "testIdentifierString" : "SegmentedTests/segmented()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SegmentedTests/segmented()",
+      "testName" : "segmented()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.ink_rtl.png\"\n\nTurn record mode off and re-run \"settings\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 134,
+      "testIdentifierString" : "ScreensSnapshotTests/settings()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/settings()",
+      "testName" : "settings()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings_voice.ink_rtl.png\"\n\nTurn record mode off and re-run \"settings_voice\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 135,
+      "testIdentifierString" : "ScreensSnapshotTests/settingsSheets()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/settingsSheets()",
+      "testName" : "settingsSheets()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/status.porcelain.png\"\n\nTurn record mode off and re-run \"status\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 43,
+      "testIdentifierString" : "ComponentsSnapshotTests/status()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/status()",
+      "testName" : "status()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/talk_listen.porcelain.png\"\n\nTurn record mode off and re-run \"talk_listen\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 45,
+      "testIdentifierString" : "ComponentsSnapshotTests/talkListen()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/talkListen()",
+      "testName" : "talkListen()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/type_scale.porcelain.png\"\n\nTurn record mode off and re-run \"type_scale\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 192,
+      "testIdentifierString" : "ThemeSnapshotTests/typeScale()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/typeScale()",
+      "testName" : "typeScale()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/type_weights.porcelain.png\"\n\nTurn record mode off and re-run \"type_weights\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 191,
+      "testIdentifierString" : "ThemeSnapshotTests/typeWeights()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/typeWeights()",
+      "testName" : "typeWeights()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance.porcelain.png\"\n\nTurn record mode off and re-run \"utterance\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 39,
+      "testIdentifierString" : "ComponentsSnapshotTests/utterance()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utterance()",
+      "testName" : "utterance()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_flagged.ink.png\"\n\nTurn record mode off and re-run \"utterance_flagged\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 40,
+      "testIdentifierString" : "ComponentsSnapshotTests/utteranceFlagged()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utteranceFlagged()",
+      "testName" : "utteranceFlagged()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_mixed.ink.png\"\n\nTurn record mode off and re-run \"utterance_mixed\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 41,
+      "testIdentifierString" : "ComponentsSnapshotTests/utteranceMixed()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utteranceMixed()",
+      "testName" : "utteranceMixed()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_numbers.ink.png\"\n\nTurn record mode off and re-run \"utterance_numbers\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 42,
+      "testIdentifierString" : "ComponentsSnapshotTests/utteranceNumbers()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utteranceNumbers()",
+      "testName" : "utteranceNumbers()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/welcome.ink.png\"\n\nTurn record mode off and re-run \"welcome\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 111,
+      "testIdentifierString" : "OnboardingSnapshotTests/welcome()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/welcome()",
+      "testName" : "welcome()"
+    },
+    {
+      "failureText" : "Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/welcome_small_large_type.ink_accessibility3.png\"\n\nTurn record mode off and re-run \"welcome_small_large_type\" to assert against the newly-recorded snapshot",
+      "targetName" : "TercumanTests",
+      "testIdentifier" : 112,
+      "testIdentifierString" : "OnboardingSnapshotTests/welcomeSmallLargeType()",
+      "testIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/welcomeSmallLargeType()",
+      "testName" : "welcomeSmallLargeType()"
+    }
+  ],
+  "title" : "Test - Tercuman",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "15% of duration",
+      "text" : "4 longest test runs with outlier durations exceeding 3.11s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 237
+}

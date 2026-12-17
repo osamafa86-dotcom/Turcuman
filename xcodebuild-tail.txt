@@ -1,0 +1,400 @@
+    t =    27.94s     Wait for org.emdatra.tercuman to idle
+    t =    27.95s Waiting 5.0s for "sheet" Alert to not exist
+    t =    28.97s     Checking `Expect predicate `existsNoRetry == 0` for object "sheet" Alert`
+    t =    28.98s         Checking existence of `"sheet" Alert`
+    t =    30.19s Find the "ui-test.last-action" StaticText
+    t =    30.23s Tear Down
+Test Case '-[TercumanUITests.ConversationUITests test1_theGuestChipOpensItsSheetWhichATapOutsideClosesAndATapOnItDoesNot]' passed (30.603 seconds).
+Test Case '-[TercumanUITests.ConversationUITests test2_aTapOnAFlaggedWordOpensTheFixOnTheOwnerHalfOnly]' started.
+    t =     0.00s Start Test at 2026-12-17 02:05:55.624
+    t =     0.04s Set Up
+    t =     0.04s Waiting 10.0s for "line.owner.u1" Any to exist
+    t =     1.08s     Checking `Expect predicate `existsNoRetry == 1` for object "line.owner.u1" Any`
+    t =     1.08s         Checking existence of `"line.owner.u1" Any`
+    t =     1.21s Waiting 10.0s for "line.guest.u1" Any to exist
+    t =     2.28s     Checking `Expect predicate `existsNoRetry == 1` for object "line.guest.u1" Any`
+    t =     2.28s         Checking existence of `"line.guest.u1" Any`
+    t =     2.38s Find the "line.owner.u1" Any
+    t =     2.49s Waiting 10.0s for "seam" Any to exist
+    t =     3.54s     Checking `Expect predicate `existsNoRetry == 1` for object "seam" Any`
+    t =     3.55s         Checking existence of `"seam" Any`
+    t =     3.57s Find the "seam" Any
+    t =     3.60s Find the "line.guest.u1" Any
+    t =     3.69s Waiting 10.0s for "seam" Any to exist
+    t =     4.75s     Checking `Expect predicate `existsNoRetry == 1` for object "seam" Any`
+    t =     4.75s         Checking existence of `"seam" Any`
+    t =     4.83s Find the "seam" Any
+    t =     4.89s Find the "ui-test.last-action" StaticText
+    t =     4.94s Find the "line.owner.u1" Other
+    t =     5.24s Tap Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (339.5, 802.0)
+    t =     5.24s     Wait for org.emdatra.tercuman to idle
+    t =     5.25s     Find the Target Application 'org.emdatra.tercuman'
+    t =     5.29s     Check for interrupting elements affecting "ترجمان" Application
+    t =     5.34s     Synthesize event
+    t =     5.35s         Find the Target Application 'org.emdatra.tercuman'
+    t =     5.36s         Find the Target Application 'org.emdatra.tercuman'
+    t =     5.39s         Find the Target Application 'org.emdatra.tercuman'
+    t =     5.72s     Wait for org.emdatra.tercuman to idle
+    t =     6.77s Checking `Expect predicate `BLOCKPREDICATE(0x10bb2d080)` for object "ui-test.last-action" StaticText`
+    t =     6.77s     Find the "ui-test.last-action" StaticText
+    t =     6.80s Find the "line.guest.u1" Other
+    t =     6.92s Tap Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (339.5, 100.0)
+    t =     6.92s     Wait for org.emdatra.tercuman to idle
+    t =     6.92s     Find the Target Application 'org.emdatra.tercuman'
+    t =     6.94s     Check for interrupting elements affecting "ترجمان" Application
+    t =     6.98s     Synthesize event
+    t =     6.99s         Find the Target Application 'org.emdatra.tercuman'
+    t =     7.01s         Find the Target Application 'org.emdatra.tercuman'
+    t =     7.04s         Find the Target Application 'org.emdatra.tercuman'
+    t =     7.35s     Wait for org.emdatra.tercuman to idle
+    t =     8.36s Find the "ui-test.last-action" StaticText
+    t =     8.42s Find the "line.owner.u1" Other
+    t =     8.57s Find the "line.owner.u1" Other
+    t =     8.69s Tap Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (40.0, 802.0)
+    t =     8.69s     Wait for org.emdatra.tercuman to idle
+    t =     8.69s     Find the Target Application 'org.emdatra.tercuman'
+    t =     8.71s     Check for interrupting elements affecting "ترجمان" Application
+    t =     8.74s     Synthesize event
+    t =     8.74s         Find the Target Application 'org.emdatra.tercuman'
+    t =     8.77s         Find the Target Application 'org.emdatra.tercuman'
+    t =     8.80s         Find the Target Application 'org.emdatra.tercuman'
+    t =     9.10s     Wait for org.emdatra.tercuman to idle
+    t =    10.11s Find the "ui-test.last-action" StaticText
+    t =    10.14s Tear Down
+Test Case '-[TercumanUITests.ConversationUITests test2_aTapOnAFlaggedWordOpensTheFixOnTheOwnerHalfOnly]' passed (10.186 seconds).
+Test Case '-[TercumanUITests.ConversationUITests test3_aTapOnTheSeamTogglesListening]' started.
+    t =     0.00s Start Test at 2026-12-17 02:06:05.811
+    t =     0.04s Set Up
+    t =     0.04s Waiting 10.0s for "seam" Any to exist
+    t =     1.09s     Checking `Expect predicate `existsNoRetry == 1` for object "seam" Any`
+    t =     1.09s         Checking existence of `"seam" Any`
+    t =     1.11s Waiting 10.0s for "chip.guest" Any to exist
+    t =     2.17s     Checking `Expect predicate `existsNoRetry == 1` for object "chip.guest" Any`
+    t =     2.17s         Checking existence of `"chip.guest" Any`
+    t =     2.21s Find the "chip.guest" Any
+    t =     2.25s Waiting 10.0s for "chip.owner" Any to exist
+    t =     3.31s     Checking `Expect predicate `existsNoRetry == 1` for object "chip.owner" Any`
+    t =     3.31s         Checking existence of `"chip.owner" Any`
+    t =     3.37s Find the "chip.owner" Any
+    t =     3.41s Find the "seam" Any
+    t =     3.44s Find the "seam" Button
+    t =     3.46s Find the "ui-test.last-action" StaticText
+    t =     3.49s Find the "seam" Button
+    t =     3.51s Find the "seam" Button
+    t =     3.54s Tap Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (201.0, 451.0)
+    t =     3.54s     Wait for org.emdatra.tercuman to idle
+    t =     3.54s     Find the Target Application 'org.emdatra.tercuman'
+    t =     3.56s     Check for interrupting elements affecting "ترجمان" Application
+    t =     3.58s     Synthesize event
+    t =     3.59s         Find the Target Application 'org.emdatra.tercuman'
+    t =     3.60s         Find the Target Application 'org.emdatra.tercuman'
+    t =     3.63s         Find the Target Application 'org.emdatra.tercuman'
+    t =     3.98s     Wait for org.emdatra.tercuman to idle
+    t =     5.04s Checking `Expect predicate `BLOCKPREDICATE(0x10bb2d170)` for object "ui-test.last-action" StaticText`
+    t =     5.04s     Find the "ui-test.last-action" StaticText
+    t =     6.09s Find the "ui-test.last-action" StaticText
+    t =     6.12s Tear Down
+Test Case '-[TercumanUITests.ConversationUITests test3_aTapOnTheSeamTogglesListening]' passed (6.150 seconds).
+Test Case '-[TercumanUITests.ConversationUITests test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted]' started.
+    t =     0.00s Start Test at 2026-12-17 02:06:11.966
+    t =     0.04s Set Up
+    t =     0.04s Terminate org.emdatra.tercuman:20641
+    t =     1.06s Open org.emdatra.tercuman
+    t =     1.06s     Launch org.emdatra.tercuman
+2026-12-17 02:06:13.039 xcodebuild[10124:35808] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-17 02:06:13.039 xcodebuild[10124:35808] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.23s         Setting up automation session
+    t =     5.13s         Wait for org.emdatra.tercuman to idle
+    t =     7.25s Waiting 20.0s for "ui-test.last-action" StaticText to exist
+    t =     8.29s     Checking `Expect predicate `existsNoRetry == 1` for object "ui-test.last-action" StaticText`
+    t =     8.29s         Checking existence of `"ui-test.last-action" StaticText`
+    t =     8.42s Waiting 10.0s for "talk.guest" Any to exist
+    t =     9.43s     Checking `Expect predicate `existsNoRetry == 1` for object "talk.guest" Any`
+    t =     9.43s         Checking existence of `"talk.guest" Any`
+    t =     9.49s Find the "talk.guest" Any
+    t =     9.54s Waiting 10.0s for "seam" Any to exist
+    t =    10.60s     Checking `Expect predicate `existsNoRetry == 1` for object "seam" Any`
+    t =    10.61s         Checking existence of `"seam" Any`
+    t =    10.63s Find the "seam" Any
+    t =    10.66s Find the "ui-test.last-action" StaticText
+    t =    10.69s Find the "talk.guest" Switch
+    t =    10.74s Find the "talk.guest" Switch
+    t =    10.79s Find the "talk.guest" Switch
+    t =    10.84s Find the "talk.guest" Switch
+    t =    10.89s Press Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (201.0, 160.0) for 1.5 seconds, then drag to Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (201.0, 340.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    10.89s     Wait for org.emdatra.tercuman to idle
+    t =    10.89s     Find the Target Application 'org.emdatra.tercuman'
+    t =    10.93s     Check for interrupting elements affecting "ترجمان" Application
+    t =    10.97s     Synthesize event
+    t =    10.97s         Find the Target Application 'org.emdatra.tercuman'
+    t =    11.01s         Find the Target Application 'org.emdatra.tercuman'
+    t =    11.03s         Find the Target Application 'org.emdatra.tercuman'
+    t =    11.05s         Find the Target Application 'org.emdatra.tercuman'
+    t =    11.08s         Find the Target Application 'org.emdatra.tercuman'
+    t =    13.18s     Wait for org.emdatra.tercuman to idle
+    t =    14.23s Checking `Expect predicate `BLOCKPREDICATE(0x10bb2d920)` for object "ui-test.last-action" StaticText`
+    t =    14.24s     Find the "ui-test.last-action" StaticText
+    t =    14.28s Find the "ui-test.actions" StaticText
+    t =    15.31s Find the "ui-test.last-action" StaticText
+    t =    15.35s Press Target Application 'org.emdatra.tercuman'[0.00, 0.00] -> (201.0, 160.0) for 0.5 seconds
+    t =    15.35s     Wait for org.emdatra.tercuman to idle
+    t =    15.36s     Find the Target Application 'org.emdatra.tercuman'
+    t =    15.38s     Check for interrupting elements affecting "ترجمان" Application
+    t =    15.42s     Synthesize event
+    t =    15.43s         Find the Target Application 'org.emdatra.tercuman'
+    t =    15.45s         Find the Target Application 'org.emdatra.tercuman'
+    t =    15.48s         Find the Target Application 'org.emdatra.tercuman'
+    t =    16.24s     Wait for org.emdatra.tercuman to idle
+    t =    17.30s Checking `Expect predicate `BLOCKPREDICATE(0x10bb2ca50)` for object "ui-test.last-action" StaticText`
+    t =    17.30s     Find the "ui-test.last-action" StaticText
+    t =    17.34s Find the "ui-test.actions" StaticText
+    t =    17.37s Tear Down
+Test Case '-[TercumanUITests.ConversationUITests test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted]' passed (17.605 seconds).
+Test Case '-[TercumanUITests.ConversationUITests test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt]' started.
+    t =     0.00s Start Test at 2026-12-17 02:06:29.571
+    t =     0.04s Set Up
+    t =     0.04s Terminate org.emdatra.tercuman:22425
+    t =     1.04s Open org.emdatra.tercuman
+    t =     1.04s     Launch org.emdatra.tercuman
+2026-12-17 02:06:30.626 xcodebuild[10124:35808] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-17 02:06:30.626 xcodebuild[10124:35808] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.98s         Setting up automation session
+    t =     3.75s         Wait for org.emdatra.tercuman to idle
+    t =     5.58s Waiting 20.0s for "ui-test.last-action" StaticText to exist
+    t =     6.61s     Checking `Expect predicate `existsNoRetry == 1` for object "ui-test.last-action" StaticText`
+    t =     6.62s         Checking existence of `"ui-test.last-action" StaticText`
+    t =     7.06s Waiting 10.0s for "fix.own" Any to exist
+    t =     8.08s     Checking `Expect predicate `existsNoRetry == 1` for object "fix.own" Any`
+    t =     8.08s         Checking existence of `"fix.own" Any`
+    t =     8.31s Find the "fix.own" Any
+    t =     8.53s Waiting 10.0s for "seam" Any to exist
+    t =     9.53s     Checking `Expect predicate `existsNoRetry == 1` for object "seam" Any`
+    t =     9.53s         Checking existence of `"seam" Any`
+    t =     9.57s Find the "seam" Any
+    t =     9.62s Tap "fix.own" Button
+    t =     9.62s     Wait for org.emdatra.tercuman to idle
+    t =     9.62s     Find the "fix.own" Button
+    t =     9.77s     Check for interrupting elements affecting "fix.own" Button
+    t =     9.88s     Synthesize event
+    t =    10.19s     Wait for org.emdatra.tercuman to idle
+    t =    10.20s Waiting 10.0s for "fix.field" Any to exist
+    t =    11.22s     Checking `Expect predicate `existsNoRetry == 1` for object "fix.field" Any`
+    t =    11.22s         Checking existence of `"fix.field" Any`
+    t =    11.39s Tap "fix.field" Any
+    t =    11.39s     Wait for org.emdatra.tercuman to idle
+    t =    11.39s     Find the "fix.field" Any
+    t =    11.52s     Check for interrupting elements affecting "fix.field" TextField
+    t =    11.61s     Synthesize event
+    t =    11.91s     Wait for org.emdatra.tercuman to idle
+    t =    16.23s Type 'Ikindi' into "fix.field" TextField
+    t =    16.23s     Wait for org.emdatra.tercuman to idle
+    t =    16.39s     Find the "fix.field" TextField
+    t =    17.06s     Check for interrupting elements affecting "fix.field" TextField
+    t =    17.20s     Synthesize event
+    t =    17.50s     Wait for org.emdatra.tercuman to idle
+    t =    17.51s Find the "fix.field" TextField
+    t =    18.21s Find the "fix.field" TextField
+    t =    19.74s Waiting 10.0s for "fix.confirm" Any to exist
+    t =    20.77s     Checking `Expect predicate `existsNoRetry == 1` for object "fix.confirm" Any`
+    t =    20.77s         Checking existence of `"fix.confirm" Any`
+    t =    21.36s Find the "fix.confirm" Any
+    t =    22.42s Find the "fix.field" TextField
+    t =    23.20s Find the "fix.field" TextField
+    t =    24.25s Waiting 10.0s for "seam" Any to exist
+    t =    25.28s     Checking `Expect predicate `existsNoRetry == 1` for object "seam" Any`
+    t =    25.29s         Checking existence of `"seam" Any`
+    t =    25.41s Find the "seam" Any
+    t =    25.54s Checking existence of `Keyboard (First Match)`
+    t =    25.60s Find the "fix.field" TextField
+    t =    26.29s Find the Keyboard (First Match)
+    t =    26.38s Find the "fix.confirm" Button
+    t =    26.95s Find the Keyboard at {{0.0, 583.0}, {402.0, 233.0}}
+    t =    27.01s Find the "ui-test.last-action" StaticText
+    t =    27.12s Tap "fix.confirm" Button
+    t =    27.12s     Wait for org.emdatra.tercuman to idle
+    t =    27.13s     Find the "fix.confirm" Button
+    t =    27.56s     Check for interrupting elements affecting "fix.confirm" Button
+    t =    27.74s     Synthesize event
+    t =    28.05s     Wait for org.emdatra.tercuman to idle
+    t =    29.24s Checking `Expect predicate `BLOCKPREDICATE(0x10bb2d470)` for object "ui-test.last-action" StaticText`
+    t =    29.24s     Find the "ui-test.last-action" StaticText
+    t =    29.28s Waiting 5.0s for "fix.field" TextField to not exist
+    t =    30.33s     Checking `Expect predicate `existsNoRetry == 0` for object "fix.field" TextField`
+    t =    30.33s         Checking existence of `"fix.field" TextField`
+    t =    30.57s Tear Down
+Test Case '-[TercumanUITests.ConversationUITests test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt]' passed (30.833 seconds).
+Test Suite 'ConversationUITests' passed at 2026-12-17 02:07:00.405.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 95.377 (95.386) seconds
+Test Suite 'OnboardingUITests' started at 2026-12-17 02:07:00.407.
+Test Case '-[TercumanUITests.OnboardingUITests testFirstLaunchWelcomeStartThenTheMicrophoneScreen]' started.
+    t =     0.00s Start Test at 2026-12-17 02:07:00.409
+    t =     0.06s Set Up
+    t =     0.07s Open org.emdatra.tercuman
+    t =     0.07s     Launch org.emdatra.tercuman
+    t =     0.07s         Terminate org.emdatra.tercuman:23232
+2026-12-17 02:07:01.546 xcodebuild[10124:35808] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-17 02:07:01.546 xcodebuild[10124:35808] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.16s         Setting up automation session
+    t =     4.46s         Wait for org.emdatra.tercuman to idle
+    t =    10.76s Waiting 15.0s for "welcome.start" Button to exist
+    t =    11.77s     Checking `Expect predicate `existsNoRetry == 1` for object "welcome.start" Button`
+    t =    11.77s         Checking existence of `"welcome.start" Button`
+    t =    12.84s Find the "welcome.start" Button
+    t =    12.88s Checking existence of `"حديث واحد بلغتين" StaticText`
+    t =    12.91s Tap "welcome.start" Button
+    t =    12.91s     Wait for org.emdatra.tercuman to idle
+    t =    12.91s     Find the "welcome.start" Button
+    t =    12.94s     Check for interrupting elements affecting "welcome.start" Button
+    t =    12.98s     Synthesize event
+    t =    13.28s     Wait for org.emdatra.tercuman to idle
+    t =    13.47s Waiting 5.0s for "mic.main" Button to exist
+    t =    14.52s     Checking `Expect predicate `existsNoRetry == 1` for object "mic.main" Button`
+    t =    14.53s         Checking existence of `"mic.main" Button`
+    t =    14.57s Find the "mic.main" Button
+    t =    14.60s Checking existence of `"اسمح لي بسماعكما" StaticText`
+    t =    14.62s Checking existence of `"mic.later" Button`
+    t =    14.64s Checking existence of `"mic.history" Button`
+    t =    14.67s Tap "mic.main" Button
+    t =    14.67s     Wait for org.emdatra.tercuman to idle
+    t =    14.68s     Find the "mic.main" Button
+    t =    14.71s     Check for interrupting elements affecting "mic.main" Button
+    t =    14.75s     Synthesize event
+    t =    15.05s     Wait for org.emdatra.tercuman to idle
+    t =    16.10s Checking `Expect predicate `label == "فتح الإعدادات"` for object "mic.main" Button`
+    t =    16.10s     Find the "mic.main" Button
+    t =    16.12s Tap "mic.later" Button
+    t =    16.12s     Wait for org.emdatra.tercuman to idle
+    t =    16.13s     Find the "mic.later" Button
+    t =    16.15s     Check for interrupting elements affecting "mic.later" Button
+    t =    16.18s     Synthesize event
+    t =    16.49s     Wait for org.emdatra.tercuman to idle
+    t =    16.50s Waiting 5.0s for "mic.history" Button to exist
+    t =    17.56s     Checking `Expect predicate `existsNoRetry == 1` for object "mic.history" Button`
+    t =    17.56s         Checking existence of `"mic.history" Button`
+    t =    17.60s Checking existence of `"mic.later" Button`
+    t =    17.63s Checking existence of `"mic.settings" Button`
+    t =    17.65s Tap "mic.history" Button
+    t =    17.65s     Wait for org.emdatra.tercuman to idle
+    t =    17.66s     Find the "mic.history" Button
+    t =    17.71s     Check for interrupting elements affecting "mic.history" Button
+    t =    17.81s     Synthesize event
+    t =    18.18s     Wait for org.emdatra.tercuman to idle
+    t =    18.63s Waiting 5.0s for "رجوع" Button to exist
+    t =    19.64s     Checking `Expect predicate `existsNoRetry == 1` for object "رجوع" Button`
+    t =    19.65s         Checking existence of `"رجوع" Button`
+    t =    19.69s Tap "رجوع" Button
+    t =    19.69s     Wait for org.emdatra.tercuman to idle
+    t =    19.70s     Find the "رجوع" Button
+    t =    19.73s     Check for interrupting elements affecting "رجوع" Button
+    t =    19.78s     Synthesize event
+    t =    20.11s     Wait for org.emdatra.tercuman to idle
+    t =    20.42s Waiting 5.0s for "mic.history" Button to exist
+    t =    21.45s     Checking `Expect predicate `existsNoRetry == 1` for object "mic.history" Button`
+    t =    21.46s         Checking existence of `"mic.history" Button`
+    t =    22.49s Checking `Expect predicate `exists == 0` for object "رجوع" Button`
+    t =    22.50s     Checking existence of `"رجوع" Button`
+    t =    22.54s Tap "mic.settings" Button
+    t =    22.54s     Wait for org.emdatra.tercuman to idle
+    t =    22.55s     Find the "mic.settings" Button
+    t =    22.62s     Check for interrupting elements affecting "mic.settings" Button
+    t =    22.65s     Synthesize event
+    t =    22.98s     Wait for org.emdatra.tercuman to idle
+    t =    23.28s Waiting 5.0s for "رجوع" Button to exist
+    t =    24.29s     Checking `Expect predicate `existsNoRetry == 1` for object "رجوع" Button`
+    t =    24.29s         Checking existence of `"رجوع" Button`
+    t =    24.32s Tap "رجوع" Button
+    t =    24.32s     Wait for org.emdatra.tercuman to idle
+    t =    24.32s     Find the "رجوع" Button
+    t =    24.34s     Check for interrupting elements affecting "رجوع" Button
+    t =    24.37s     Synthesize event
+    t =    24.69s     Wait for org.emdatra.tercuman to idle
+    t =    25.00s Waiting 5.0s for "mic.history" Button to exist
+    t =    26.04s     Checking `Expect predicate `existsNoRetry == 1` for object "mic.history" Button`
+    t =    26.04s         Checking existence of `"mic.history" Button`
+    t =    27.09s Checking `Expect predicate `exists == 0` for object "رجوع" Button`
+    t =    27.09s     Checking existence of `"رجوع" Button`
+    t =    27.11s Terminate org.emdatra.tercuman:24962
+    t =    28.18s Tear Down
+Test Case '-[TercumanUITests.OnboardingUITests testFirstLaunchWelcomeStartThenTheMicrophoneScreen]' passed (28.235 seconds).
+Test Suite 'OnboardingUITests' passed at 2026-12-17 02:07:28.644.
+	 Executed 1 test, with 0 failures (0 unexpected) in 28.235 (28.238) seconds
+Test Suite 'TercumanUITests.xctest' passed at 2026-12-17 02:07:28.645.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 123.612 (123.627) seconds
+Test Suite 'All tests' passed at 2026-12-17 02:07:28.646.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 123.612 (123.633) seconds
+2026-12-17 02:08:05.619 xcodebuild[10124:35808] [MT] IDETestOperationsObserverDebug: 367.458 elapsed -- Testing started completed.
+2026-12-17 02:08:05.620 xcodebuild[10124:35808] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 02:08:05.620 xcodebuild[10124:35808] [MT] IDETestOperationsObserverDebug: 367.458 sec, +367.458 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/Tests.xcresult
+
+Failing tests:
+	ComponentsSnapshotTests.seam()
+	ComponentsSnapshotTests.utterance()
+	ComponentsSnapshotTests.utterance()
+	ComponentsSnapshotTests.utteranceFlagged()
+	ComponentsSnapshotTests.utteranceMixed()
+	ComponentsSnapshotTests.utteranceMixed()
+	ComponentsSnapshotTests.utteranceNumbers()
+	ComponentsSnapshotTests.status()
+	ComponentsSnapshotTests.status()
+	ComponentsSnapshotTests.controls()
+	ComponentsSnapshotTests.controls()
+	ComponentsSnapshotTests.controls()
+	ComponentsSnapshotTests.talkListen()
+	ComponentsSnapshotTests.talkListen()
+	ComponentsSnapshotTests.rows()
+	ComponentsSnapshotTests.rows()
+	ComponentsSnapshotTests.rows()
+	ComponentsSnapshotTests.halfSheet()
+	ComponentsSnapshotTests.halfSheet()
+	ComponentsSnapshotTests.halfSheetTall()
+	ComponentsSnapshotTests.halfSheetTall()
+	ComponentsSnapshotTests.exchange()
+	ComponentsSnapshotTests.exchange()
+	ConversationSnapshotTests.ready()
+	ConversationSnapshotTests.iSpeak()
+	ConversationSnapshotTests.guestReplies()
+	ConversationSnapshotTests.idleWithLines()
+	ConversationSnapshotTests.offline()
+	ConversationSnapshotTests.ended()
+	ConversationSnapshotTests.long()
+	OnboardingSnapshotTests.welcome()
+	OnboardingSnapshotTests.welcomeSmallLargeType()
+	OnboardingSnapshotTests.microphone()
+	OnboardingSnapshotTests.microphoneInPlaceDark()
+	ScreensSnapshotTests.history()
+	ScreensSnapshotTests.history()
+	ScreensSnapshotTests.history()
+	ScreensSnapshotTests.saved()
+	ScreensSnapshotTests.saved()
+	ScreensSnapshotTests.saved()
+	ScreensSnapshotTests.savedOffline()
+	ScreensSnapshotTests.settings()
+	ScreensSnapshotTests.settings()
+	ScreensSnapshotTests.settings()
+	ScreensSnapshotTests.settingsSheets()
+	ScreensSnapshotTests.settingsSheets()
+	SegmentedTests.segmented()
+	SegmentedTests.segmented()
+	SegmentedTests.segmented()
+	SheetsSnapshotTests.fixAWord()
+	SheetsSnapshotTests.fixAWordXxxLarge()
+	SheetsSnapshotTests.languagesMine()
+	SheetsSnapshotTests.languagesGuest()
+	SheetsSnapshotTests.pushToTalk()
+	SheetsSnapshotTests.handheld()
+	SheetsSnapshotTests.handheldPtt()
+	ThemeSnapshotTests.palette()
+	ThemeSnapshotTests.palette()
+	ThemeSnapshotTests.icons()
+	ThemeSnapshotTests.icons()
+	ThemeSnapshotTests.typeWeights()
+	ThemeSnapshotTests.typeScale()
+	ThemeSnapshotTests.direction()
+	ThemeSnapshotTests.direction()
+
+** TEST EXECUTE FAILED **
+
+Testing started

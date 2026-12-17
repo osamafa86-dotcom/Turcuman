@@ -1,0 +1,557 @@
+Passed: TercumanTests/AppContainerTests/theHostedTestsSeeNoContainer()
+Passed: TercumanTests/AppContainerTests/onlyXCTestsConfigurationMarksTheTestHost()
+Passed: TercumanTests/AppContainerTests/theConversationRunsOnTheContainersAudioAndConnectsWithTheInstallId()
+Passed: TercumanTests/AppContainerTests/theSettingsAreThoseOfTheDefaultsGivenAndReachTheConversation()
+Passed: TercumanTests/AppContainerTests/newSessionBuildsAClientThatConnectsWithTheInstallId()
+Passed: TercumanTests/AppContainerTests/theBundledStringsAreRead()
+Passed: TercumanTests/AppContainerTests/theEngineAddressIsBuiltFromTheBuildValuesAndTheTokenIsKept()
+Passed: TercumanTests/AppContainerTests/anUnusableHostGivesNoAddress()
+Passed: TercumanTests/AppContainerTests/printingTheEngineConfigNeverShowsTheTokenOrTheAddress()
+Passed: TercumanTests/AudioConversionTests/oneSecondOfA440HzSineAt48kHzStereoFloatGives32000BytesOf16kHzMono()
+Passed: TercumanTests/AudioConversionTests/fortyEightThousandBytesOf24kHzMonoGiveOneSecondInTheOutputFormat()
+Passed: TercumanTests/AudioConversionTests/twentyMillisecondSlicesEachGiveTheirOwnShareOfOutput()
+Passed: TercumanTests/AudioConversionTests/aSliceOfLessThanOneOutputFrameAt16kHzGivesAnEmptyBufferNotAFailure()
+Passed: TercumanTests/AudioConversionTests/playbackRefusesAFormatThatIsNotTheConvertersAndEmptyData()
+Passed: TercumanTests/AudioConversionTests/formats()
+Passed: TercumanTests/AudioSessionControllerTests/acquireSetsUpAVoiceChatOnTheLoudspeakerWithBluetoothAndActivates()
+Passed: TercumanTests/AudioSessionControllerTests/acquireMovesTheOutputFromTheEarpieceToTheLoudspeakerOnlyWhenOnTheEarpiece()
+Passed: TercumanTests/AudioSessionControllerTests/aRefusedActivationAnswersFalseAndReportsNothingAfterIt()
+Passed: TercumanTests/AudioSessionControllerTests/anInterruptionBeganAndEndedReachOnInterruption()
+Passed: TercumanTests/AudioSessionControllerTests/nothingIsReportedWhileNotAcquired()
+Passed: TercumanTests/AudioSessionControllerTests/aPermanentCauseReportsOneBeganAndDeactivatesTheSession(cause:)
+Passed: TercumanTests/AudioSessionControllerTests/aPermanentCauseIsReportedBeforeTheSessionIsDeactivated(cause:)
+Passed: TercumanTests/AudioSessionControllerTests/acquireAfterAPermanentCauseActivatesAgainAndReportsAgain()
+Passed: TercumanTests/AudioSessionControllerTests/releaseDeactivatesOnlyWhenAcquired()
+Passed: TercumanTests/AudioSessionControllerTests/aRouteChangeForAnyOtherReasonIsIgnored(reason:)
+Passed: TercumanTests/AudioSessionControllerTests/notificationsWithoutAUsableValueAreIgnored()
+Passed: TercumanTests/AudioSessionControllerTests/everyReasonMapsToTheRulesReasonCaseForCase()
+Passed: TercumanTests/AudioSessionControllerTests/aNotificationPostedOnAnotherThreadIsReportedOnTheMainActor()
+Passed: TercumanTests/BackgroundTaskTests/theTaskIsEndedOnceAfterTheGrace()
+Passed: TercumanTests/BackgroundTaskTests/theTaskIsEndedOnceWhenItExpiresBeforeTheGrace()
+Passed: TercumanTests/BackgroundTaskTests/anExpirationBeforeTheIdIsKnownEndsThatTaskOnce()
+Passed: TercumanTests/BackgroundTaskTests/onHiddenTwiceInARowBeginsTwoTasksEachEndedOnce()
+Passed: TercumanTests/BundleTests/microphoneUsageDescriptionIsMicBody()
+Passed: TercumanTests/BundleTests/displayNameIsAppName()
+Passed: TercumanTests/BundleTests/designFilesAreBundled()
+Passed: TercumanTests/BundleTests/buildValuesArePresentAsStrings()
+Passed: TercumanTests/BundleTests/enginePathComesFromBaseXcconfig()
+Failed: TercumanTests/ComponentsSnapshotTests/seam()
+    ComponentsSnapshotTests.swift:31: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/seam.ink.png"
+
+Turn record mode off and re-run "seam" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/utterance()
+    ComponentsSnapshotTests.swift:55: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance.porcelain.png"
+
+Turn record mode off and re-run "utterance" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:55: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance.ink.png"
+
+Turn record mode off and re-run "utterance" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/utteranceFlagged()
+    ComponentsSnapshotTests.swift:76: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_flagged.ink.png"
+
+Turn record mode off and re-run "utterance_flagged" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/utteranceMixed()
+    ComponentsSnapshotTests.swift:100: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_mixed.ink.png"
+
+Turn record mode off and re-run "utterance_mixed" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:101: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_mixed.ink_xxxLarge.png"
+
+Turn record mode off and re-run "utterance_mixed" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/utteranceNumbers()
+    ComponentsSnapshotTests.swift:120: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_numbers.ink.png"
+
+Turn record mode off and re-run "utterance_numbers" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/status()
+    ComponentsSnapshotTests.swift:149: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/status.porcelain.png"
+
+Turn record mode off and re-run "status" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:149: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/status.ink.png"
+
+Turn record mode off and re-run "status" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/controls()
+    ComponentsSnapshotTests.swift:158: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.porcelain.png"
+
+Turn record mode off and re-run "controls" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:158: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.ink.png"
+
+Turn record mode off and re-run "controls" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:160: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.ink_xxxLarge.png"
+
+Turn record mode off and re-run "controls" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/talkListen()
+    ComponentsSnapshotTests.swift:217: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/talk_listen.porcelain.png"
+
+Turn record mode off and re-run "talk_listen" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:217: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/talk_listen.ink.png"
+
+Turn record mode off and re-run "talk_listen" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/rows()
+    ComponentsSnapshotTests.swift:226: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.porcelain.png"
+
+Turn record mode off and re-run "rows" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:226: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.ink.png"
+
+Turn record mode off and re-run "rows" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:228: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.ink_xxxLarge.png"
+
+Turn record mode off and re-run "rows" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/halfSheet()
+    ComponentsSnapshotTests.swift:269: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet.porcelain.png"
+
+Turn record mode off and re-run "half_sheet" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:269: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet.ink.png"
+
+Turn record mode off and re-run "half_sheet" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/halfSheetTall()
+    ComponentsSnapshotTests.swift:275: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet_tall.ink.png"
+
+Turn record mode off and re-run "half_sheet_tall" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:276: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet_tall_end.ink.png"
+
+Turn record mode off and re-run "half_sheet_tall_end" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ComponentsSnapshotTests/exchange()
+    ComponentsSnapshotTests.swift:303: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/exchange.porcelain.png"
+
+Turn record mode off and re-run "exchange" to assert against the newly-recorded snapshot
+    ComponentsSnapshotTests.swift:303: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/exchange.ink.png"
+
+Turn record mode off and re-run "exchange" to assert against the newly-recorded snapshot
+Passed: TercumanTests/ConversationModelTests/theModelStartsAsTheControllersUi()
+Passed: TercumanTests/ConversationModelTests/everyChangeOfTheControllersUiIsMirrored()
+Passed: TercumanTests/ConversationModelTests/onHiddenRunsInsideTheBackgroundTaskAndSendsPauseThere()
+Passed: TercumanTests/ConversationModelTests/theFixSheetIsForwardedBothWays()
+Passed: TercumanTests/ConversationModelTests/replayAndReplayForGuestAreForwarded()
+Passed: TercumanTests/ConversationModelTests/talkIsForwardedInPushToTalkMode()
+Passed: TercumanTests/ConversationModelTests/theGuestLanguageAndHandheldReachTheSettings()
+Passed: TercumanTests/ConversationModelTests/continueSavedThroughConversationScreenShowsTheSavedLines()
+Passed: TercumanTests/ConversationModelLifetimeTests/aDiscardedModelShutsItsControllerDown()
+Passed: TercumanTests/ConversationModelLifetimeTests/theAppsBackgroundTaskRunsTheWorkAtOnce()
+Passed: TercumanTests/ConversationScreenTests/theOwnersButtonsAndChipCallTheirActions()
+Passed: TercumanTests/ConversationScreenTests/theGuestsSpeakerReplaysAndIsDisabledWhenThereIsNothingToReplay()
+Passed: TercumanTests/ConversationScreenTests/withAnEndedConnectionEachCaptionAndTheSeamStartAgainOnce()
+Passed: TercumanTests/ConversationScreenTests/theSeamSaysWhatATapDoesAndIsSilentWhenATapDoesNothing()
+Passed: TercumanTests/ConversationScreenTests/eachHalfIsAContainerNamedByItsLanguageAndEachLineReadsItsSpeakerFirst()
+Passed: TercumanTests/ConversationScreenTests/aFlagOnTheOwnerHalfIsACustomActionThatOpensTheFixAndTheGuestHalfHasNone()
+Passed: TercumanTests/ConversationScreenTests/theNewestLineIsAtTheOuterEdgeOnBothHalvesAndStaysThereWhenALineIsAdded()
+Passed: TercumanTests/ConversationScreenTests/theLiveLineGrowingScrollsNothing()
+Passed: TercumanTests/ConversationScreenTests/atTheNewestLineTheGrowingLiveLineStaysWhollyAtTheOuterEdge()
+Passed: TercumanTests/ConversationScreenTests/linesComingBackAfterAnEmptyHalfOpenAtTheNewest()
+Passed: TercumanTests/ConversationScreenTests/theModelKeepsThePhoneAwakeExactlyWhileTheConversationIsVisible()
+Passed: TercumanTests/ConversationScreenTests/entriesAppearingAndDisappearingInAnyOrderLeaveThePhoneAwakeWhileVisible()
+Passed: TercumanTests/ConversationScreenTests/theEntryForwardsTheControlsToTheModelAndTheNavigation()
+Passed: TercumanTests/ConversationScreenTests/theLayoutButtonTheFlagsAndTheChipsWork()
+Failed: TercumanTests/ConversationSnapshotTests/ready()
+    ConversationSnapshotTests.swift:24: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/ready.ink.png"
+
+Turn record mode off and re-run "ready" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ConversationSnapshotTests/iSpeak()
+    ConversationSnapshotTests.swift:31: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/i_speak.ink.png"
+
+Turn record mode off and re-run "i_speak" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ConversationSnapshotTests/guestReplies()
+    ConversationSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/guest_replies.ink.png"
+
+Turn record mode off and re-run "guest_replies" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ConversationSnapshotTests/idleWithLines()
+    ConversationSnapshotTests.swift:49: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/idle_with_lines.ink.png"
+
+Turn record mode off and re-run "idle_with_lines" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ConversationSnapshotTests/offline()
+    ConversationSnapshotTests.swift:66: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/offline.ink.png"
+
+Turn record mode off and re-run "offline" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ConversationSnapshotTests/ended()
+    ConversationSnapshotTests.swift:74: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/ended.ink.png"
+
+Turn record mode off and re-run "ended" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ConversationSnapshotTests/long()
+    ConversationSnapshotTests.swift:82: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/long.ink_xxxLarge.png"
+
+Turn record mode off and re-run "long" to assert against the newly-recorded snapshot
+Passed: TercumanTests/HalfSheetTests/contentKeepsItsStateWhenTheRoomChanges()
+Passed: TercumanTests/HistoryScreenTests/theRowsAreUnderTheirDayHeadersAndEachOpensItsConversation()
+Passed: TercumanTests/HistoryScreenTests/theScreenReadersDeleteActionDeletesTheRowAndADayWithNoRowLeftLosesItsHeader()
+Passed: TercumanTests/HistoryScreenTests/theSwipeActionsDeleteDeletesTheConversationAndListsAgain()
+Passed: TercumanTests/HistoryScreenTests/theQueryListsOnlyTheConversationsThatMatch()
+Passed: TercumanTests/HistoryScreenTests/aListReadThatFailsKeepsTheRowsAlreadyShown()
+Passed: TercumanTests/HistoryScreenTests/aDeleteThatFailsLeavesTheRow()
+Passed: TercumanTests/HistoryScreenTests/anEmptyHistoryShowsTheWayBackTheTitleAndTheSearchFieldOnly()
+Passed: TercumanTests/SavedConversationScreenTests/theBarSaysTheDayAndTimeAndTheLineUnderItTheTwoLanguages()
+Passed: TercumanTests/SavedConversationScreenTests/aReplayTapSpeaksTheStoredTranslationInItsLanguage()
+Passed: TercumanTests/SavedConversationScreenTests/aLineWithoutTranslationHasNoReplayAndOneTooLongHasItDisabled(length:enabled:)
+Passed: TercumanTests/SavedConversationScreenTests/anEndedConnectionWhileAReplayWaitsShowsTheEndedCaption()
+Passed: TercumanTests/SavedConversationScreenTests/copyAndShareGetTheStoredTextAndContinueGetsTheId()
+Passed: TercumanTests/SavedConversationScreenTests/everyWayOutShutsTheReplayDown(_:)
+Passed: TercumanTests/SavedConversationScreenTests/aDiscardedMirrorShutsItsControllerDown()
+Passed: TercumanTests/SavedConversationScreenTests/theFirstControllerAttachedStaysTheScreens()
+Passed: TercumanTests/HistoryStoreTests/theRentDialogueIsListedWithItsFirstSourceLineAndFourExchanges()
+Passed: TercumanTests/HistoryStoreTests/savingAgainWithTheSameIdReplacesTheConversationInPlace()
+Passed: TercumanTests/HistoryStoreTests/aSaveUnderAnIdTheStoreDoesNotHaveWritesNothing()
+Passed: TercumanTests/HistoryStoreTests/theListIsNewestFirst()
+Passed: TercumanTests/HistoryStoreTests/idsKeepCountingUpAfterADeleteAndAfterDeletingAll()
+Passed: TercumanTests/HistoryStoreTests/deletingOneRemovesItAndItsExchanges()
+Passed: TercumanTests/HistoryStoreTests/deletingAllRemovesEveryConversationAndExchange()
+Passed: TercumanTests/HistoryStoreTests/searchFindsArabicWithoutTheAlefsHamzaAndTurkishInEitherCase()
+Passed: TercumanTests/HistoryStoreTests/searchFindsAnEnglishIsWithALowerCaseQuery()
+Passed: TercumanTests/HistoryStoreTests/aPercentSignIsAPlainCharacter()
+Passed: TercumanTests/HistoryStoreTests/aGroupedNumberIsFoundByTheQueryTypedWithPlainSpaces()
+Passed: TercumanTests/HistoryStoreTests/aSearchKeyIsItsOwnKey()
+Passed: TercumanTests/HistoryStoreTests/theStoreOnDiskIsExcludedFromBackupsAndKeepsWhatWasSaved()
+Passed: TercumanTests/DeletedConversationTests/aConversationDeletedFromTheHistoryLeavesTheConversationScreen(deleteAll:)
+Failed: TercumanTests/OnboardingSnapshotTests/welcome()
+    OnboardingSnapshotTests.swift:19: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/welcome.ink.png"
+
+Turn record mode off and re-run "welcome" to assert against the newly-recorded snapshot
+Failed: TercumanTests/OnboardingSnapshotTests/welcomeSmallLargeType()
+    OnboardingSnapshotTests.swift:25: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/welcome_small_large_type.ink_accessibility3.png"
+
+Turn record mode off and re-run "welcome_small_large_type" to assert against the newly-recorded snapshot
+Failed: TercumanTests/OnboardingSnapshotTests/microphone()
+    OnboardingSnapshotTests.swift:32: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/microphone.porcelain.png"
+
+Turn record mode off and re-run "microphone" to assert against the newly-recorded snapshot
+Failed: TercumanTests/OnboardingSnapshotTests/microphoneInPlaceDark()
+    OnboardingSnapshotTests.swift:38: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/microphone_in_place_dark.ink.png"
+
+Turn record mode off and re-run "microphone_in_place_dark" to assert against the newly-recorded snapshot
+Passed: TercumanTests/OnboardingTests/firstLaunchShowsWelcomeAndStartLeadsToTheMicrophoneScreenWithNotNow()
+Passed: TercumanTests/OnboardingTests/undeterminedTheMainButtonAsksTheSystemAndAGrantOpensTheConversation()
+Passed: TercumanTests/OnboardingTests/aRefusalTurnsTheMainButtonIntoOpenSettings()
+Passed: TercumanTests/OnboardingTests/deniedTheMainButtonOpensTheAppsSettingsPageAndNeverAsks()
+Passed: TercumanTests/OnboardingTests/theSettingsPageIsTheAppsOwnPage()
+Passed: TercumanTests/OnboardingTests/theSystemsRecordPermissionMapsToTheCoresStatus()
+Passed: TercumanTests/OnboardingTests/notNowIsOnlyInTheFirstPlaceAndTheSecondOpensHistoryAndSettings()
+Passed: TercumanTests/OnboardingTests/aLaunchWithThePermissionRevokedShowsTheMicrophoneScreenInTheConversationsPlace()
+Passed: TercumanTests/OnboardingTests/theScenesPhaseIsForwarded()
+Passed: TercumanTests/OnboardingTests/aPermissionRevokedWhileAwayShowsTheMicrophoneScreenOnReturn()
+Passed: TercumanTests/OnboardingTests/thePathShrinkingByTwoClosesBothScreens()
+Passed: TercumanTests/OnboardingTests/onlyWelcomeAndTheConversationAskForTheLightScheme()
+Passed: TercumanTests/OnboardingTests/theHandheldConversationAsksForTheDarkScheme()
+Passed: TercumanTests/OnboardingTests/theTextSizeIsCappedAtAccessibility3()
+Passed: TercumanTests/OnboardingTests/startIsWholeOnASmallScreenAtALargeTextSize()
+Passed: TercumanTests/OnboardingTests/theWordmarksAreTheDesignFilesInThreeLayers()
+Failed: TercumanTests/ScreensSnapshotTests/history()
+    ScreensSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.porcelain_rtl.png"
+
+Turn record mode off and re-run "history" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.ink_rtl.png"
+
+Turn record mode off and re-run "history" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:44: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.porcelain_rtl_xxxLarge.png"
+
+Turn record mode off and re-run "history" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ScreensSnapshotTests/saved()
+    ScreensSnapshotTests.swift:54: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.porcelain_rtl.png"
+
+Turn record mode off and re-run "saved" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:54: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.ink_rtl.png"
+
+Turn record mode off and re-run "saved" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:59: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.porcelain_rtl_xxxLarge.png"
+
+Turn record mode off and re-run "saved" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ScreensSnapshotTests/savedOffline()
+    ScreensSnapshotTests.swift:74: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved_offline.porcelain_rtl.png"
+
+Turn record mode off and re-run "saved_offline" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ScreensSnapshotTests/settings()
+    ScreensSnapshotTests.swift:80: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.ink_rtl.png"
+
+Turn record mode off and re-run "settings" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:80: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.porcelain_rtl.png"
+
+Turn record mode off and re-run "settings" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:82: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.ink_rtl_xxxLarge.png"
+
+Turn record mode off and re-run "settings" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ScreensSnapshotTests/settingsSheets()
+    ScreensSnapshotTests.swift:88: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings_voice.ink_rtl.png"
+
+Turn record mode off and re-run "settings_voice" to assert against the newly-recorded snapshot
+    ScreensSnapshotTests.swift:91: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings_delete_all.ink_rtl.png"
+
+Turn record mode off and re-run "settings_delete_all" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SegmentedTests/segmented()
+    SegmentedTests.swift:37: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.porcelain_rtl.png"
+
+Turn record mode off and re-run "segmented" to assert against the newly-recorded snapshot
+    SegmentedTests.swift:37: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.ink_rtl.png"
+
+Turn record mode off and re-run "segmented" to assert against the newly-recorded snapshot
+    SegmentedTests.swift:39: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.ink_rtl_xxxLarge.png"
+
+Turn record mode off and re-run "segmented" to assert against the newly-recorded snapshot
+Passed: TercumanTests/SegmentedTests/eachSegmentIsAButtonAndTheChosenOneIsSelected()
+Passed: TercumanTests/SettingsScreenTests/eachRowWritesItsValueThroughTheSettingsStore()
+Passed: TercumanTests/SettingsScreenTests/deleteAllAsksFirstAndDeletesOnlyOnConfirmation()
+Passed: TercumanTests/SettingsScreenTests/aDeleteAllThatFailsLeavesTheQuestionOpenAndDeletesNothing()
+Passed: TercumanTests/SettingsScreenTests/theWayBackCallsBackAndTheModeIsTwoSegmentsUnderItsLabel()
+Passed: TercumanTests/SettingsStoreTests/aFreshInstallHasTheDefaultsAndAVersion4InstallIdInLowerCase()
+Passed: TercumanTests/SettingsStoreTests/everyFieldSurvivesARoundTripAndTheInstallIdIsKept()
+Passed: TercumanTests/SettingsStoreTests/onChangeIsCalledOnceForAChangeAndNeverForAnUpdateThatChangesNothing()
+Passed: TercumanTests/SettingsStoreTests/currentIsObservable()
+Passed: TercumanTests/SettingsStoreTests/aStoredValueThatDoesNotDecodeReadsAsTheDefaultOfThatField()
+Passed: TercumanTests/SettingsStoreTests/aRateThatIsNotAPositiveNumberReadsAsTheDefault()
+Passed: TercumanTests/SettingsStoreTests/anInstallIdThatIsNotALowerCaseVersion4UUIDIsReplacedOnce()
+Failed: TercumanTests/SheetsSnapshotTests/fixAWord()
+    SheetsSnapshotTests.swift:22: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/fix_a_word.ink.png"
+
+Turn record mode off and re-run "fix_a_word" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SheetsSnapshotTests/fixAWordXxxLarge()
+    SheetsSnapshotTests.swift:29: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/fix_a_word_xxxLarge.ink_xxxLarge.png"
+
+Turn record mode off and re-run "fix_a_word_xxxLarge" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SheetsSnapshotTests/languagesMine()
+    SheetsSnapshotTests.swift:37: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/languages_mine.ink.png"
+
+Turn record mode off and re-run "languages_mine" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SheetsSnapshotTests/languagesGuest()
+    SheetsSnapshotTests.swift:45: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/languages_guest.ink.png"
+
+Turn record mode off and re-run "languages_guest" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SheetsSnapshotTests/pushToTalk()
+    SheetsSnapshotTests.swift:52: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/push_to_talk.ink.png"
+
+Turn record mode off and re-run "push_to_talk" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SheetsSnapshotTests/handheld()
+    SheetsSnapshotTests.swift:59: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld.ink.png"
+
+Turn record mode off and re-run "handheld" to assert against the newly-recorded snapshot
+Failed: TercumanTests/SheetsSnapshotTests/handheldPtt()
+    SheetsSnapshotTests.swift:67: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld_ptt.ink.png"
+
+Turn record mode off and re-run "handheld_ptt" to assert against the newly-recorded snapshot
+Passed: TercumanTests/SheetsTests/choosingAnAlternativeCallsChooseFixAndTheCorrectButtonKeepWord()
+Passed: TercumanTests/SheetsTests/typeItMyselfShowsAFieldWhoseConfirmSendsTheTypedWordAndRefusesABlankOne()
+Passed: TercumanTests/SheetsTests/theFieldTakesAtMost200Characters()
+Passed: TercumanTests/SheetsTests/theSheetShowsAProgressRowUntilTheTwoOptionsArrive()
+Passed: TercumanTests/SheetsTests/theTypedWordSurvivesASwitchOfLayout()
+Passed: TercumanTests/SheetsTests/theFieldItsConfirmAndTheCorrectButtonCanEachBeReached(variant:)
+Passed: TercumanTests/SheetsTests/choosingAGuestLanguageSetsItAndClosesTheSheetAndTheSelectedOneOnlyClosesIt()
+Passed: TercumanTests/SheetsTests/withEnglishAsTheGuestLanguageTheGuestsSheetIsInEnglish()
+Passed: TercumanTests/SheetsTests/aFixThatOpensClosesALanguageSheetForGood()
+Passed: TercumanTests/SheetsTests/aSwitchOfLayoutClosesALanguageSheet()
+Passed: TercumanTests/SheetsTests/theEscapeGestureClosesASheet()
+Passed: TercumanTests/SheetsTests/theGuestsTalkButtonHoldsAndReleasesOnceAndOnlyOneButtonIsDownAtATime()
+Passed: TercumanTests/SheetsTests/theTalkButtonsStayUsableWhilePaused()
+Passed: TercumanTests/SheetsTests/handheldTheListenButtonTheLayoutButtonAndTheChips()
+Passed: TercumanTests/SheetsTests/handheldAnExchangeIsOneElementWhoseFixActionOpensTheFixAndItsReplaySpeaksTheTranslation()
+Passed: TercumanTests/SheetsTests/handheldReplayIsDisabledForATranslationOver2000CharactersAndEnabledAt2000()
+Passed: TercumanTests/SheetsTests/replayOfALineHoldingAGroupedNumberCarriesTheTextAsStored()
+Passed: TercumanTests/SheetsTests/handheldPushToTalkEachButtonSendsItsOwnWhoAndAnEndedConnectionRestartsFromTheCaption()
+Passed: TercumanTests/SheetsTests/handheldTheListFollowsTheScrollRule()
+Passed: TercumanTests/SnapshotRecordModeTests/recordModeReachesTheTestProcess()
+Passed: TercumanTests/SystemThemeTests/aLightSystemAppearanceGivesPorcelain()
+Passed: TercumanTests/SystemThemeTests/aDarkSystemAppearanceGivesInk()
+Passed: TercumanTests/ThemeParityTests/tokenFileHasTheShapeTheThemeCovers()
+Passed: TercumanTests/ThemeParityTests/everyColourTokenEqualsThePaletteInBothModes()
+Passed: TercumanTests/ThemeParityTests/spaceScaleEqualsTokens()
+Passed: TercumanTests/ThemeParityTests/radiusScaleEqualsTokens()
+Passed: TercumanTests/ThemeParityTests/everyRadiusNameIsAToken()
+Passed: TercumanTests/ThemeParityTests/typeStylesEqualTokens()
+Passed: TercumanTests/ThemeParityTests/lineSpacingIsTheLineMinusTheFontsOwnLineHeight()
+Passed: TercumanTests/ThemeParityTests/renderedLinesAreTheTokensLineHeight()
+Passed: TercumanTests/ThemeParityTests/readexProIsRegistered()
+Passed: TercumanTests/ThemeParityTests/everyWeightInTokensIsTheFontOfThatWeight()
+Passed: TercumanTests/ThemeParityTests/everyDesignIconResolvesToAnImage()
+Failed: TercumanTests/ThemeSnapshotTests/palette()
+    ThemeSnapshotTests.swift:14: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/palette.porcelain.png"
+
+Turn record mode off and re-run "palette" to assert against the newly-recorded snapshot
+    ThemeSnapshotTests.swift:14: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/palette.ink.png"
+
+Turn record mode off and re-run "palette" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ThemeSnapshotTests/icons()
+    ThemeSnapshotTests.swift:22: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/icons.porcelain.png"
+
+Turn record mode off and re-run "icons" to assert against the newly-recorded snapshot
+    ThemeSnapshotTests.swift:22: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/icons.ink.png"
+
+Turn record mode off and re-run "icons" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ThemeSnapshotTests/typeWeights()
+    ThemeSnapshotTests.swift:28: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/type_weights.porcelain.png"
+
+Turn record mode off and re-run "type_weights" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ThemeSnapshotTests/typeScale()
+    ThemeSnapshotTests.swift:33: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/type_scale.porcelain.png"
+
+Turn record mode off and re-run "type_scale" to assert against the newly-recorded snapshot
+Failed: TercumanTests/ThemeSnapshotTests/direction()
+    ThemeSnapshotTests.swift:40: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/direction.porcelain_rtl.png"
+
+Turn record mode off and re-run "direction" to assert against the newly-recorded snapshot
+    ThemeSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …
+
+open "file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/direction.porcelain_rtl_xxxLarge.png"
+
+Turn record mode off and re-run "direction" to assert against the newly-recorded snapshot
+Passed: TercumanTests/ThemeSnapshotTests/variantNames()
+Passed: TercumanTests/URLSessionTransportEndingTests/aSendErrorBeforeTheCloseStillReportsTheServersCode()
+Passed: TercumanTests/URLSessionTransportEndingTests/aPingErrorBeforeTheCloseStillReportsTheServersCode()
+Passed: TercumanTests/URLSessionTransportEndingTests/framesStillBufferedWhenTheCloseArrivesAreDeliveredBeforeIt()
+Passed: TercumanTests/URLSessionTransportEndingTests/theOrderSeenOnTheRunnerReportsTheServersCode()
+Passed: TercumanTests/URLSessionTransportEndingTests/aDropWithoutACloseFrameIsANetworkFailure()
+Passed: TercumanTests/URLSessionTransportEndingTests/aFailedSendWithNothingAfterItFailsOnceAfterTheSettleTime()
+Passed: TercumanTests/URLSessionTransportEndingTests/thereIsExactlyOneTerminalEvent()
+Passed: TercumanTests/URLSessionTransportEndingTests/aRefusedUpgradeReportsItsStatusWhicheverComesFirst()
+Passed: TercumanTests/URLSessionTransportTests/theUpgradeCarriesAuthorizationAndTheInstallIdAndARefusalReportsItsStatus401()
+Passed: TercumanTests/URLSessionTransportTests/aRefusedUpgradeReportsItsStatus503()
+Passed: TercumanTests/URLSessionTransportTests/aServerThatIsNotThereIsANetworkFailure()
+Passed: TercumanTests/URLSessionTransportTests/noAddressFailsWith404WithoutAConnection()
+Passed: TercumanTests/URLSessionTransportTests/anUpgradeThatGetsNoAnswerFailsAtTheOpenTimeoutOnce()
+Passed: TercumanTests/URLSessionTransportTests/closeBeforeTheUpgradeIsAnsweredReportsNothing()
+Passed: TercumanTests/URLSessionTransportTests/theDefaultTimesAreFifteenSecondsToOpenAndAPingEveryTwentySeconds()
+Passed: TercumanTests/URLSessionTransportTests/framesGoEachWayInOrderAndCloseSends1000AndReportsNothingAfter()
+Passed: TercumanTests/URLSessionTransportTests/theServersPingIsAnsweredByTheTask()
+Passed: TercumanTests/URLSessionTransportTests/aPrivateCloseCodeFromTheServerIsReportedOnceAsSent(code:)
+Passed: TercumanTests/URLSessionTransportTests/aNormalCloseFromTheServerIsReportedAs1000()
+Passed: TercumanTests/URLSessionTransportTests/aPingWithNoAnswerFailsTheConnectionOnce()
+Passed: TercumanTests/URLSessionTransportTests/answeredPingsKeepTheConnection()
+Passed: TercumanTests/URLSessionTransportTests/anOpenSocketThatStaysQuietLongerThanTheOpenTimeoutIsNotClosedByIt()
+Passed: TercumanTests/URLSessionTransportTests/aCloseFromTheServerWhileTheClientSendsIsReportedWithItsCodeOnce()
+Passed: TercumanTests/URLSessionTransportTests/framesSentJustBeforeACloseAreAllDeliveredBeforeIt(binarySecond:)
+Passed: TercumanTests/URLSessionTransportTests/aTransportReleasedWithoutCloseLetsGoOfItsConnection()
+Passed: TercumanTests/URLSessionTransportTests/everyEndingPathInvalidatesTheSession()
+Passed: TercumanTests/URLSessionTransportTests/printingATransportNeverShowsTheTokenOrTheAddress()
+Passed: TercumanTests/UtteranceTextTests/underlineAndColourSitOnExactlyTheFlaggedCharacters()
+Passed: TercumanTests/UtteranceTextTests/underlineFollowsTheMovedFlagInTheNumbersLine()
+Passed: TercumanTests/UtteranceTextTests/aFlagOutsideTheTextIsIgnored()
+Passed: TercumanTests/UtteranceTextTests/theLinkOfAFlagCallsOnFlagTapAndNoOtherURLDoes()
+Passed: TercumanTests/UtteranceTextTests/theAccessibilityLabelHoldsTheLineAsWritten()
+Passed: TercumanTests/UtteranceTextTests/theExchangeLabelHoldsBothTextsAsWrittenOrTheDescription()
+Passed: TercumanTests/UtteranceTextTests/theCustomActionOfAFlagCarriesTheWordAndCallsOnFlagTap()
+Passed: TercumanTests/UtteranceTextTests/theHoldBeginsOnceAndEndsOnce()
+Passed: TercumanTests/UtteranceTextTests/captionLookComesFromTheKind()
+Passed: TercumanTests/UtteranceTextTests/textDirectionIsThatOfTheFirstLetter()
+Passed: TercumanUITests/ConversationUITests/test1_theGuestChipOpensItsSheetWhichATapOutsideClosesAndATapOnItDoesNot()
+Passed: TercumanUITests/ConversationUITests/test2_aTapOnAFlaggedWordOpensTheFixOnTheOwnerHalfOnly()
+Passed: TercumanUITests/ConversationUITests/test3_aTapOnTheSeamTogglesListening()
+Passed: TercumanUITests/ConversationUITests/test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted()
+Passed: TercumanUITests/ConversationUITests/test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt()
+Passed: TercumanUITests/OnboardingUITests/testFirstLaunchWelcomeStartThenTheMicrophoneScreen()

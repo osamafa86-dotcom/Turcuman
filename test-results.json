@@ -1,0 +1,2985 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "7A654C94-4A1D-4F23-8C91-662448C37039",
+      "deviceName" : "iPhone 17",
+      "modelName" : "iPhone 17",
+      "osBuildNumber" : "23F77",
+      "osVersion" : "26.5",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0015361309051513672,
+                  "name" : "theHostedTestsSeeNoContainer()",
+                  "nodeIdentifier" : "AppContainerTests/theHostedTestsSeeNoContainer()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/theHostedTestsSeeNoContainer()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00073s",
+                  "durationInSeconds" : 0.0007262229919433594,
+                  "name" : "onlyXCTestsConfigurationMarksTheTestHost()",
+                  "nodeIdentifier" : "AppContainerTests/onlyXCTestsConfigurationMarksTheTestHost()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/onlyXCTestsConfigurationMarksTheTestHost()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.019s",
+                  "durationInSeconds" : 0.01922297477722168,
+                  "name" : "theConversationRunsOnTheContainersAudioAndConnectsWithTheInstallId()",
+                  "nodeIdentifier" : "AppContainerTests/theConversationRunsOnTheContainersAudioAndConnectsWithTheInstallId()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/theConversationRunsOnTheContainersAudioAndConnectsWithTheInstallId()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.017s",
+                  "durationInSeconds" : 0.016986846923828125,
+                  "name" : "theSettingsAreThoseOfTheDefaultsGivenAndReachTheConversation()",
+                  "nodeIdentifier" : "AppContainerTests/theSettingsAreThoseOfTheDefaultsGivenAndReachTheConversation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/theSettingsAreThoseOfTheDefaultsGivenAndReachTheConversation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.14s",
+                  "durationInSeconds" : 0.13855195045471191,
+                  "name" : "newSessionBuildsAClientThatConnectsWithTheInstallId()",
+                  "nodeIdentifier" : "AppContainerTests/newSessionBuildsAClientThatConnectsWithTheInstallId()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/newSessionBuildsAClientThatConnectsWithTheInstallId()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0018401145935058594,
+                  "name" : "theBundledStringsAreRead()",
+                  "nodeIdentifier" : "AppContainerTests/theBundledStringsAreRead()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/theBundledStringsAreRead()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.001522064208984375,
+                  "name" : "theEngineAddressIsBuiltFromTheBuildValuesAndTheTokenIsKept()",
+                  "nodeIdentifier" : "AppContainerTests/theEngineAddressIsBuiltFromTheBuildValuesAndTheTokenIsKept()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/theEngineAddressIsBuiltFromTheBuildValuesAndTheTokenIsKept()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00054s",
+                  "durationInSeconds" : 0.0005409717559814453,
+                  "name" : "anUnusableHostGivesNoAddress()",
+                  "nodeIdentifier" : "AppContainerTests/anUnusableHostGivesNoAddress()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/anUnusableHostGivesNoAddress()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.014s",
+                  "durationInSeconds" : 0.013917922973632812,
+                  "name" : "printingTheEngineConfigNeverShowsTheTokenOrTheAddress()",
+                  "nodeIdentifier" : "AppContainerTests/printingTheEngineConfigNeverShowsTheTokenOrTheAddress()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests/printingTheEngineConfigNeverShowsTheTokenOrTheAddress()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AppContainerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AppContainerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.94s",
+                  "durationInSeconds" : 0.939824104309082,
+                  "name" : "oneSecondOfA440HzSineAt48kHzStereoFloatGives32000BytesOf16kHzMono()",
+                  "nodeIdentifier" : "AudioConversionTests/oneSecondOfA440HzSineAt48kHzStereoFloatGives32000BytesOf16kHzMono()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests/oneSecondOfA440HzSineAt48kHzStereoFloatGives32000BytesOf16kHzMono()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.054s",
+                  "durationInSeconds" : 0.05431318283081055,
+                  "name" : "fortyEightThousandBytesOf24kHzMonoGiveOneSecondInTheOutputFormat()",
+                  "nodeIdentifier" : "AudioConversionTests/fortyEightThousandBytesOf24kHzMonoGiveOneSecondInTheOutputFormat()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests/fortyEightThousandBytesOf24kHzMonoGiveOneSecondInTheOutputFormat()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0056s",
+                  "durationInSeconds" : 0.005614042282104492,
+                  "name" : "twentyMillisecondSlicesEachGiveTheirOwnShareOfOutput()",
+                  "nodeIdentifier" : "AudioConversionTests/twentyMillisecondSlicesEachGiveTheirOwnShareOfOutput()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests/twentyMillisecondSlicesEachGiveTheirOwnShareOfOutput()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0014810562133789062,
+                  "name" : "aSliceOfLessThanOneOutputFrameAt16kHzGivesAnEmptyBufferNotAFailure()",
+                  "nodeIdentifier" : "AudioConversionTests/aSliceOfLessThanOneOutputFrameAt16kHzGivesAnEmptyBufferNotAFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests/aSliceOfLessThanOneOutputFrameAt16kHzGivesAnEmptyBufferNotAFailure()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00058s",
+                  "durationInSeconds" : 0.0005841255187988281,
+                  "name" : "playbackRefusesAFormatThatIsNotTheConvertersAndEmptyData()",
+                  "nodeIdentifier" : "AudioConversionTests/playbackRefusesAFormatThatIsNotTheConvertersAndEmptyData()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests/playbackRefusesAFormatThatIsNotTheConvertersAndEmptyData()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00023s",
+                  "durationInSeconds" : 0.00023102760314941406,
+                  "name" : "formats()",
+                  "nodeIdentifier" : "AudioConversionTests/formats()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests/formats()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AudioConversionTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioConversionTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0044s",
+                  "durationInSeconds" : 0.004392147064208984,
+                  "name" : "acquireSetsUpAVoiceChatOnTheLoudspeakerWithBluetoothAndActivates()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/acquireSetsUpAVoiceChatOnTheLoudspeakerWithBluetoothAndActivates()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/acquireSetsUpAVoiceChatOnTheLoudspeakerWithBluetoothAndActivates()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00049s",
+                  "durationInSeconds" : 0.0004870891571044922,
+                  "name" : "acquireMovesTheOutputFromTheEarpieceToTheLoudspeakerOnlyWhenOnTheEarpiece()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/acquireMovesTheOutputFromTheEarpieceToTheLoudspeakerOnlyWhenOnTheEarpiece()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/acquireMovesTheOutputFromTheEarpieceToTheLoudspeakerOnlyWhenOnTheEarpiece()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019969940185546875,
+                  "name" : "aRefusedActivationAnswersFalseAndReportsNothingAfterIt()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/aRefusedActivationAnswersFalseAndReportsNothingAfterIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/aRefusedActivationAnswersFalseAndReportsNothingAfterIt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00075s",
+                  "durationInSeconds" : 0.0007510185241699219,
+                  "name" : "anInterruptionBeganAndEndedReachOnInterruption()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/anInterruptionBeganAndEndedReachOnInterruption()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/anInterruptionBeganAndEndedReachOnInterruption()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00064s",
+                  "durationInSeconds" : 0.0006358623504638672,
+                  "name" : "nothingIsReportedWhileNotAcquired()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/nothingIsReportedWhileNotAcquired()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/nothingIsReportedWhileNotAcquired()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0.00037s",
+                      "durationInSeconds" : 0.00037097930908203125,
+                      "name" : ".mediaServicesReset",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.00041s",
+                      "durationInSeconds" : 0.00041103363037109375,
+                      "name" : ".newDevice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.037s",
+                      "durationInSeconds" : 0.03658008575439453,
+                      "name" : ".oldDevice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.012454032897949219,
+                  "name" : "aPermanentCauseReportsOneBeganAndDeactivatesTheSession(cause:)",
+                  "nodeIdentifier" : "AudioSessionControllerTests/aPermanentCauseReportsOneBeganAndDeactivatesTheSession(cause:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/aPermanentCauseReportsOneBeganAndDeactivatesTheSession(cause:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0.00021s",
+                      "durationInSeconds" : 0.0002110004425048828,
+                      "name" : ".mediaServicesReset",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.00028s",
+                      "durationInSeconds" : 0.0002849102020263672,
+                      "name" : ".newDevice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.0043s",
+                      "durationInSeconds" : 0.004292964935302734,
+                      "name" : ".oldDevice",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015962918599446614,
+                  "name" : "aPermanentCauseIsReportedBeforeTheSessionIsDeactivated(cause:)",
+                  "nodeIdentifier" : "AudioSessionControllerTests/aPermanentCauseIsReportedBeforeTheSessionIsDeactivated(cause:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/aPermanentCauseIsReportedBeforeTheSessionIsDeactivated(cause:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.028s",
+                  "durationInSeconds" : 0.027981996536254883,
+                  "name" : "acquireAfterAPermanentCauseActivatesAgainAndReportsAgain()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/acquireAfterAPermanentCauseActivatesAgainAndReportsAgain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/acquireAfterAPermanentCauseActivatesAgainAndReportsAgain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00062s",
+                  "durationInSeconds" : 0.00061798095703125,
+                  "name" : "releaseDeactivatesOnlyWhenAcquired()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/releaseDeactivatesOnlyWhenAcquired()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/releaseDeactivatesOnlyWhenAcquired()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0.00035s",
+                      "durationInSeconds" : 0.00035190582275390625,
+                      "name" : "AVAudioSessionRouteChangeReason(rawValue: 0)",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.0004s",
+                      "durationInSeconds" : 0.0004019737243652344,
+                      "name" : "AVAudioSessionRouteChangeReason(rawValue: 3)",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.00043s",
+                      "durationInSeconds" : 0.00043487548828125,
+                      "name" : "AVAudioSessionRouteChangeReason(rawValue: 4)",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.00041s",
+                      "durationInSeconds" : 0.00041103363037109375,
+                      "name" : "AVAudioSessionRouteChangeReason(rawValue: 6)",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.00068s",
+                      "durationInSeconds" : 0.0006799697875976562,
+                      "name" : "AVAudioSessionRouteChangeReason(rawValue: 7)",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.00041s",
+                      "durationInSeconds" : 0.0004069805145263672,
+                      "name" : "AVAudioSessionRouteChangeReason(rawValue: 8)",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "0.00045s",
+                  "durationInSeconds" : 0.00044778982798258465,
+                  "name" : "aRouteChangeForAnyOtherReasonIsIgnored(reason:)",
+                  "nodeIdentifier" : "AudioSessionControllerTests/aRouteChangeForAnyOtherReasonIsIgnored(reason:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/aRouteChangeForAnyOtherReasonIsIgnored(reason:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0005s",
+                  "durationInSeconds" : 0.0004980564117431641,
+                  "name" : "notificationsWithoutAUsableValueAreIgnored()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/notificationsWithoutAUsableValueAreIgnored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/notificationsWithoutAUsableValueAreIgnored()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00048s",
+                  "durationInSeconds" : 0.0004780292510986328,
+                  "name" : "everyReasonMapsToTheRulesReasonCaseForCase()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/everyReasonMapsToTheRulesReasonCaseForCase()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/everyReasonMapsToTheRulesReasonCaseForCase()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.015s",
+                  "durationInSeconds" : 0.014672994613647461,
+                  "name" : "aNotificationPostedOnAnotherThreadIsReportedOnTheMainActor()",
+                  "nodeIdentifier" : "AudioSessionControllerTests/aNotificationPostedOnAnotherThreadIsReportedOnTheMainActor()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests/aNotificationPostedOnAnotherThreadIsReportedOnTheMainActor()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AudioSessionControllerTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/AudioSessionControllerTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.28s",
+                  "durationInSeconds" : 0.2784240245819092,
+                  "name" : "theTaskIsEndedOnceAfterTheGrace()",
+                  "nodeIdentifier" : "BackgroundTaskTests/theTaskIsEndedOnceAfterTheGrace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BackgroundTaskTests/theTaskIsEndedOnceAfterTheGrace()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.61s",
+                  "durationInSeconds" : 0.6051509380340576,
+                  "name" : "theTaskIsEndedOnceWhenItExpiresBeforeTheGrace()",
+                  "nodeIdentifier" : "BackgroundTaskTests/theTaskIsEndedOnceWhenItExpiresBeforeTheGrace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BackgroundTaskTests/theTaskIsEndedOnceWhenItExpiresBeforeTheGrace()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.62s",
+                  "durationInSeconds" : 0.6150951385498047,
+                  "name" : "anExpirationBeforeTheIdIsKnownEndsThatTaskOnce()",
+                  "nodeIdentifier" : "BackgroundTaskTests/anExpirationBeforeTheIdIsKnownEndsThatTaskOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BackgroundTaskTests/anExpirationBeforeTheIdIsKnownEndsThatTaskOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.28s",
+                  "durationInSeconds" : 0.2782459259033203,
+                  "name" : "onHiddenTwiceInARowBeginsTwoTasksEachEndedOnce()",
+                  "nodeIdentifier" : "BackgroundTaskTests/onHiddenTwiceInARowBeginsTwoTasksEachEndedOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BackgroundTaskTests/onHiddenTwiceInARowBeginsTwoTasksEachEndedOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "BackgroundTaskTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BackgroundTaskTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0011s",
+                  "durationInSeconds" : 0.001132965087890625,
+                  "name" : "microphoneUsageDescriptionIsMicBody()",
+                  "nodeIdentifier" : "BundleTests/microphoneUsageDescriptionIsMicBody()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BundleTests/microphoneUsageDescriptionIsMicBody()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00034s",
+                  "durationInSeconds" : 0.0003371238708496094,
+                  "name" : "displayNameIsAppName()",
+                  "nodeIdentifier" : "BundleTests/displayNameIsAppName()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BundleTests/displayNameIsAppName()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0012s",
+                  "durationInSeconds" : 0.0012221336364746094,
+                  "name" : "designFilesAreBundled()",
+                  "nodeIdentifier" : "BundleTests/designFilesAreBundled()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BundleTests/designFilesAreBundled()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00012s",
+                  "durationInSeconds" : 0.00012087821960449219,
+                  "name" : "buildValuesArePresentAsStrings()",
+                  "nodeIdentifier" : "BundleTests/buildValuesArePresentAsStrings()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BundleTests/buildValuesArePresentAsStrings()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00013s",
+                  "durationInSeconds" : 0.00013399124145507812,
+                  "name" : "enginePathComesFromBaseXcconfig()",
+                  "nodeIdentifier" : "BundleTests/enginePathComesFromBaseXcconfig()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BundleTests/enginePathComesFromBaseXcconfig()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "BundleTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/BundleTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:31: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/seam.ink.png\"\n\nTurn record mode off and re-run \"seam\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.31s",
+                  "durationInSeconds" : 0.3146331310272217,
+                  "name" : "seam()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/seam()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/seam()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:55: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance.porcelain.png\"\n\nTurn record mode off and re-run \"utterance\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:55: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance.ink.png\"\n\nTurn record mode off and re-run \"utterance\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.63s",
+                  "durationInSeconds" : 0.6253561973571777,
+                  "name" : "utterance()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/utterance()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utterance()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:76: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_flagged.ink.png\"\n\nTurn record mode off and re-run \"utterance_flagged\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.59s",
+                  "durationInSeconds" : 0.5901038646697998,
+                  "name" : "utteranceFlagged()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/utteranceFlagged()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utteranceFlagged()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:100: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_mixed.ink.png\"\n\nTurn record mode off and re-run \"utterance_mixed\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:101: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_mixed.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"utterance_mixed\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.17s",
+                  "durationInSeconds" : 0.17316508293151855,
+                  "name" : "utteranceMixed()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/utteranceMixed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utteranceMixed()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:120: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/utterance_numbers.ink.png\"\n\nTurn record mode off and re-run \"utterance_numbers\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.12s",
+                  "durationInSeconds" : 0.12048888206481934,
+                  "name" : "utteranceNumbers()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/utteranceNumbers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/utteranceNumbers()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:149: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/status.porcelain.png\"\n\nTurn record mode off and re-run \"status\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:149: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/status.ink.png\"\n\nTurn record mode off and re-run \"status\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.57s",
+                  "durationInSeconds" : 0.5746221542358398,
+                  "name" : "status()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/status()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/status()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:158: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.porcelain.png\"\n\nTurn record mode off and re-run \"controls\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:158: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.ink.png\"\n\nTurn record mode off and re-run \"controls\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:160: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/controls.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"controls\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.35s",
+                  "durationInSeconds" : 0.35016608238220215,
+                  "name" : "controls()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/controls()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/controls()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:217: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/talk_listen.porcelain.png\"\n\nTurn record mode off and re-run \"talk_listen\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:217: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/talk_listen.ink.png\"\n\nTurn record mode off and re-run \"talk_listen\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.18s",
+                  "durationInSeconds" : 0.18160414695739746,
+                  "name" : "talkListen()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/talkListen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/talkListen()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:226: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.porcelain.png\"\n\nTurn record mode off and re-run \"rows\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:226: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.ink.png\"\n\nTurn record mode off and re-run \"rows\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:228: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/rows.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"rows\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.37393999099731445,
+                  "name" : "rows()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/rows()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/rows()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:269: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet.porcelain.png\"\n\nTurn record mode off and re-run \"half_sheet\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:269: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet.ink.png\"\n\nTurn record mode off and re-run \"half_sheet\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.24s",
+                  "durationInSeconds" : 0.23626112937927246,
+                  "name" : "halfSheet()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/halfSheet()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/halfSheet()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:275: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet_tall.ink.png\"\n\nTurn record mode off and re-run \"half_sheet_tall\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:276: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/half_sheet_tall_end.ink.png\"\n\nTurn record mode off and re-run \"half_sheet_tall_end\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.26s",
+                  "durationInSeconds" : 0.25980687141418457,
+                  "name" : "halfSheetTall()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/halfSheetTall()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/halfSheetTall()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:303: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/exchange.porcelain.png\"\n\nTurn record mode off and re-run \"exchange\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ComponentsSnapshotTests.swift:303: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ComponentsSnapshotTests/exchange.ink.png\"\n\nTurn record mode off and re-run \"exchange\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.14s",
+                  "durationInSeconds" : 0.13787198066711426,
+                  "name" : "exchange()",
+                  "nodeIdentifier" : "ComponentsSnapshotTests/exchange()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests/exchange()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "ComponentsSnapshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ComponentsSnapshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0011s",
+                  "durationInSeconds" : 0.001100778579711914,
+                  "name" : "theModelStartsAsTheControllersUi()",
+                  "nodeIdentifier" : "ConversationModelTests/theModelStartsAsTheControllersUi()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/theModelStartsAsTheControllersUi()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0097s",
+                  "durationInSeconds" : 0.009741067886352539,
+                  "name" : "everyChangeOfTheControllersUiIsMirrored()",
+                  "nodeIdentifier" : "ConversationModelTests/everyChangeOfTheControllersUiIsMirrored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/everyChangeOfTheControllersUiIsMirrored()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0025s",
+                  "durationInSeconds" : 0.00251007080078125,
+                  "name" : "onHiddenRunsInsideTheBackgroundTaskAndSendsPauseThere()",
+                  "nodeIdentifier" : "ConversationModelTests/onHiddenRunsInsideTheBackgroundTaskAndSendsPauseThere()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/onHiddenRunsInsideTheBackgroundTaskAndSendsPauseThere()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.024583101272583008,
+                  "name" : "theFixSheetIsForwardedBothWays()",
+                  "nodeIdentifier" : "ConversationModelTests/theFixSheetIsForwardedBothWays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/theFixSheetIsForwardedBothWays()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.0013489723205566406,
+                  "name" : "replayAndReplayForGuestAreForwarded()",
+                  "nodeIdentifier" : "ConversationModelTests/replayAndReplayForGuestAreForwarded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/replayAndReplayForGuestAreForwarded()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0021s",
+                  "durationInSeconds" : 0.002117156982421875,
+                  "name" : "talkIsForwardedInPushToTalkMode()",
+                  "nodeIdentifier" : "ConversationModelTests/talkIsForwardedInPushToTalkMode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/talkIsForwardedInPushToTalkMode()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0015048980712890625,
+                  "name" : "theGuestLanguageAndHandheldReachTheSettings()",
+                  "nodeIdentifier" : "ConversationModelTests/theGuestLanguageAndHandheldReachTheSettings()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/theGuestLanguageAndHandheldReachTheSettings()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015859603881835938,
+                  "name" : "continueSavedThroughConversationScreenShowsTheSavedLines()",
+                  "nodeIdentifier" : "ConversationModelTests/continueSavedThroughConversationScreenShowsTheSavedLines()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests/continueSavedThroughConversationScreenShowsTheSavedLines()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ConversationModelTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.013s",
+                  "durationInSeconds" : 0.012927055358886719,
+                  "name" : "aDiscardedModelShutsItsControllerDown()",
+                  "nodeIdentifier" : "ConversationModelLifetimeTests/aDiscardedModelShutsItsControllerDown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelLifetimeTests/aDiscardedModelShutsItsControllerDown()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0017218589782714844,
+                  "name" : "theAppsBackgroundTaskRunsTheWorkAtOnce()",
+                  "nodeIdentifier" : "ConversationModelLifetimeTests/theAppsBackgroundTaskRunsTheWorkAtOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelLifetimeTests/theAppsBackgroundTaskRunsTheWorkAtOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ConversationModelLifetimeTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationModelLifetimeTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.9723320007324219,
+                  "name" : "theOwnersButtonsAndChipCallTheirActions()",
+                  "nodeIdentifier" : "ConversationScreenTests/theOwnersButtonsAndChipCallTheirActions()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theOwnersButtonsAndChipCallTheirActions()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.5922038555145264,
+                  "name" : "theGuestsSpeakerReplaysAndIsDisabledWhenThereIsNothingToReplay()",
+                  "nodeIdentifier" : "ConversationScreenTests/theGuestsSpeakerReplaysAndIsDisabledWhenThereIsNothingToReplay()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theGuestsSpeakerReplaysAndIsDisabledWhenThereIsNothingToReplay()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.54s",
+                  "durationInSeconds" : 0.5406091213226318,
+                  "name" : "withAnEndedConnectionEachCaptionAndTheSeamStartAgainOnce()",
+                  "nodeIdentifier" : "ConversationScreenTests/withAnEndedConnectionEachCaptionAndTheSeamStartAgainOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/withAnEndedConnectionEachCaptionAndTheSeamStartAgainOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.0395491123199463,
+                  "name" : "theSeamSaysWhatATapDoesAndIsSilentWhenATapDoesNothing()",
+                  "nodeIdentifier" : "ConversationScreenTests/theSeamSaysWhatATapDoesAndIsSilentWhenATapDoesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theSeamSaysWhatATapDoesAndIsSilentWhenATapDoesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.37348198890686035,
+                  "name" : "eachHalfIsAContainerNamedByItsLanguageAndEachLineReadsItsSpeakerFirst()",
+                  "nodeIdentifier" : "ConversationScreenTests/eachHalfIsAContainerNamedByItsLanguageAndEachLineReadsItsSpeakerFirst()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/eachHalfIsAContainerNamedByItsLanguageAndEachLineReadsItsSpeakerFirst()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.41s",
+                  "durationInSeconds" : 0.41074204444885254,
+                  "name" : "aFlagOnTheOwnerHalfIsACustomActionThatOpensTheFixAndTheGuestHalfHasNone()",
+                  "nodeIdentifier" : "ConversationScreenTests/aFlagOnTheOwnerHalfIsACustomActionThatOpensTheFixAndTheGuestHalfHasNone()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/aFlagOnTheOwnerHalfIsACustomActionThatOpensTheFixAndTheGuestHalfHasNone()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.8s",
+                  "durationInSeconds" : 0.797961950302124,
+                  "name" : "theNewestLineIsAtTheOuterEdgeOnBothHalvesAndStaysThereWhenALineIsAdded()",
+                  "nodeIdentifier" : "ConversationScreenTests/theNewestLineIsAtTheOuterEdgeOnBothHalvesAndStaysThereWhenALineIsAdded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theNewestLineIsAtTheOuterEdgeOnBothHalvesAndStaysThereWhenALineIsAdded()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.103485107421875,
+                  "name" : "theLiveLineGrowingScrollsNothing()",
+                  "nodeIdentifier" : "ConversationScreenTests/theLiveLineGrowingScrollsNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theLiveLineGrowingScrollsNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.107254981994629,
+                  "name" : "atTheNewestLineTheGrowingLiveLineStaysWhollyAtTheOuterEdge()",
+                  "nodeIdentifier" : "ConversationScreenTests/atTheNewestLineTheGrowingLiveLineStaysWhollyAtTheOuterEdge()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/atTheNewestLineTheGrowingLiveLineStaysWhollyAtTheOuterEdge()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.510024070739746,
+                  "name" : "linesComingBackAfterAnEmptyHalfOpenAtTheNewest()",
+                  "nodeIdentifier" : "ConversationScreenTests/linesComingBackAfterAnEmptyHalfOpenAtTheNewest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/linesComingBackAfterAnEmptyHalfOpenAtTheNewest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.010781049728393555,
+                  "name" : "theModelKeepsThePhoneAwakeExactlyWhileTheConversationIsVisible()",
+                  "nodeIdentifier" : "ConversationScreenTests/theModelKeepsThePhoneAwakeExactlyWhileTheConversationIsVisible()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theModelKeepsThePhoneAwakeExactlyWhileTheConversationIsVisible()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.7410850524902344,
+                  "name" : "entriesAppearingAndDisappearingInAnyOrderLeaveThePhoneAwakeWhileVisible()",
+                  "nodeIdentifier" : "ConversationScreenTests/entriesAppearingAndDisappearingInAnyOrderLeaveThePhoneAwakeWhileVisible()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/entriesAppearingAndDisappearingInAnyOrderLeaveThePhoneAwakeWhileVisible()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.76s",
+                  "durationInSeconds" : 0.7570891380310059,
+                  "name" : "theEntryForwardsTheControlsToTheModelAndTheNavigation()",
+                  "nodeIdentifier" : "ConversationScreenTests/theEntryForwardsTheControlsToTheModelAndTheNavigation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theEntryForwardsTheControlsToTheModelAndTheNavigation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.513106107711792,
+                  "name" : "theLayoutButtonTheFlagsAndTheChipsWork()",
+                  "nodeIdentifier" : "ConversationScreenTests/theLayoutButtonTheFlagsAndTheChipsWork()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests/theLayoutButtonTheFlagsAndTheChipsWork()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ConversationScreenTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationScreenTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:24: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/ready.ink.png\"\n\nTurn record mode off and re-run \"ready\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.1s",
+                  "durationInSeconds" : 0.10018014907836914,
+                  "name" : "ready()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/ready()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/ready()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:31: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/i_speak.ink.png\"\n\nTurn record mode off and re-run \"i_speak\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.088s",
+                  "durationInSeconds" : 0.08779001235961914,
+                  "name" : "iSpeak()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/iSpeak()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/iSpeak()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/guest_replies.ink.png\"\n\nTurn record mode off and re-run \"guest_replies\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.18s",
+                  "durationInSeconds" : 0.18451499938964844,
+                  "name" : "guestReplies()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/guestReplies()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/guestReplies()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:49: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/idle_with_lines.ink.png\"\n\nTurn record mode off and re-run \"idle_with_lines\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.087s",
+                  "durationInSeconds" : 0.08729100227355957,
+                  "name" : "idleWithLines()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/idleWithLines()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/idleWithLines()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:66: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/offline.ink.png\"\n\nTurn record mode off and re-run \"offline\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.12s",
+                  "durationInSeconds" : 0.11756086349487305,
+                  "name" : "offline()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/offline()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/offline()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:74: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/ended.ink.png\"\n\nTurn record mode off and re-run \"ended\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.097s",
+                  "durationInSeconds" : 0.0970609188079834,
+                  "name" : "ended()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/ended()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/ended()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ConversationSnapshotTests.swift:82: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ConversationSnapshotTests/long.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"long\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.23s",
+                  "durationInSeconds" : 0.2339460849761963,
+                  "name" : "long()",
+                  "nodeIdentifier" : "ConversationSnapshotTests/long()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests/long()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "ConversationSnapshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ConversationSnapshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.84s",
+                  "durationInSeconds" : 0.8375949859619141,
+                  "name" : "contentKeepsItsStateWhenTheRoomChanges()",
+                  "nodeIdentifier" : "HalfSheetTests/contentKeepsItsStateWhenTheRoomChanges()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HalfSheetTests/contentKeepsItsStateWhenTheRoomChanges()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HalfSheetTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HalfSheetTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.86s",
+                  "durationInSeconds" : 0.8626410961151123,
+                  "name" : "theRowsAreUnderTheirDayHeadersAndEachOpensItsConversation()",
+                  "nodeIdentifier" : "HistoryScreenTests/theRowsAreUnderTheirDayHeadersAndEachOpensItsConversation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/theRowsAreUnderTheirDayHeadersAndEachOpensItsConversation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.1758379936218262,
+                  "name" : "theScreenReadersDeleteActionDeletesTheRowAndADayWithNoRowLeftLosesItsHeader()",
+                  "nodeIdentifier" : "HistoryScreenTests/theScreenReadersDeleteActionDeletesTheRowAndADayWithNoRowLeftLosesItsHeader()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/theScreenReadersDeleteActionDeletesTheRowAndADayWithNoRowLeftLosesItsHeader()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.081s",
+                  "durationInSeconds" : 0.08102583885192871,
+                  "name" : "theSwipeActionsDeleteDeletesTheConversationAndListsAgain()",
+                  "nodeIdentifier" : "HistoryScreenTests/theSwipeActionsDeleteDeletesTheConversationAndListsAgain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/theSwipeActionsDeleteDeletesTheConversationAndListsAgain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.022s",
+                  "durationInSeconds" : 0.02173900604248047,
+                  "name" : "theQueryListsOnlyTheConversationsThatMatch()",
+                  "nodeIdentifier" : "HistoryScreenTests/theQueryListsOnlyTheConversationsThatMatch()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/theQueryListsOnlyTheConversationsThatMatch()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.82s",
+                  "durationInSeconds" : 0.822443962097168,
+                  "name" : "aListReadThatFailsKeepsTheRowsAlreadyShown()",
+                  "nodeIdentifier" : "HistoryScreenTests/aListReadThatFailsKeepsTheRowsAlreadyShown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/aListReadThatFailsKeepsTheRowsAlreadyShown()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.8s",
+                  "durationInSeconds" : 0.799095869064331,
+                  "name" : "aDeleteThatFailsLeavesTheRow()",
+                  "nodeIdentifier" : "HistoryScreenTests/aDeleteThatFailsLeavesTheRow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/aDeleteThatFailsLeavesTheRow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.37270498275756836,
+                  "name" : "anEmptyHistoryShowsTheWayBackTheTitleAndTheSearchFieldOnly()",
+                  "nodeIdentifier" : "HistoryScreenTests/anEmptyHistoryShowsTheWayBackTheTitleAndTheSearchFieldOnly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests/anEmptyHistoryShowsTheWayBackTheTitleAndTheSearchFieldOnly()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HistoryScreenTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryScreenTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.42s",
+                  "durationInSeconds" : 0.41925597190856934,
+                  "name" : "theBarSaysTheDayAndTimeAndTheLineUnderItTheTwoLanguages()",
+                  "nodeIdentifier" : "SavedConversationScreenTests/theBarSaysTheDayAndTimeAndTheLineUnderItTheTwoLanguages()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/theBarSaysTheDayAndTimeAndTheLineUnderItTheTwoLanguages()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.4s",
+                  "durationInSeconds" : 0.4042041301727295,
+                  "name" : "aReplayTapSpeaksTheStoredTranslationInItsLanguage()",
+                  "nodeIdentifier" : "SavedConversationScreenTests/aReplayTapSpeaksTheStoredTranslationInItsLanguage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/aReplayTapSpeaksTheStoredTranslationInItsLanguage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0.36s",
+                      "durationInSeconds" : 0.3591599464416504,
+                      "name" : "2000, true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.38s",
+                      "durationInSeconds" : 0.38085198402404785,
+                      "name" : "2001, false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.3700059652328491,
+                  "name" : "aLineWithoutTranslationHasNoReplayAndOneTooLongHasItDisabled(length:enabled:)",
+                  "nodeIdentifier" : "SavedConversationScreenTests/aLineWithoutTranslationHasNoReplayAndOneTooLongHasItDisabled(length:enabled:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/aLineWithoutTranslationHasNoReplayAndOneTooLongHasItDisabled(length:enabled:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.76s",
+                  "durationInSeconds" : 0.7557070255279541,
+                  "name" : "anEndedConnectionWhileAReplayWaitsShowsTheEndedCaption()",
+                  "nodeIdentifier" : "SavedConversationScreenTests/anEndedConnectionWhileAReplayWaitsShowsTheEndedCaption()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/anEndedConnectionWhileAReplayWaitsShowsTheEndedCaption()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.3719520568847656,
+                  "name" : "copyAndShareGetTheStoredTextAndContinueGetsTheId()",
+                  "nodeIdentifier" : "SavedConversationScreenTests/copyAndShareGetTheStoredTextAndContinueGetsTheId()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/copyAndShareGetTheStoredTextAndContinueGetsTheId()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "0.39s",
+                      "durationInSeconds" : 0.3853189945220947,
+                      "name" : ".back",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.39s",
+                      "durationInSeconds" : 0.38755202293395996,
+                      "name" : ".continued",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.73s",
+                      "durationInSeconds" : 0.7307698726654053,
+                      "name" : ".removed",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "0.5s",
+                  "durationInSeconds" : 0.5012136300404867,
+                  "name" : "everyWayOutShutsTheReplayDown(_:)",
+                  "nodeIdentifier" : "SavedConversationScreenTests/everyWayOutShutsTheReplayDown(_:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/everyWayOutShutsTheReplayDown(_:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.002783060073852539,
+                  "name" : "aDiscardedMirrorShutsItsControllerDown()",
+                  "nodeIdentifier" : "SavedConversationScreenTests/aDiscardedMirrorShutsItsControllerDown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/aDiscardedMirrorShutsItsControllerDown()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0014410018920898438,
+                  "name" : "theFirstControllerAttachedStaysTheScreens()",
+                  "nodeIdentifier" : "SavedConversationScreenTests/theFirstControllerAttachedStaysTheScreens()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests/theFirstControllerAttachedStaysTheScreens()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SavedConversationScreenTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SavedConversationScreenTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.022s",
+                  "durationInSeconds" : 0.021816015243530273,
+                  "name" : "theRentDialogueIsListedWithItsFirstSourceLineAndFourExchanges()",
+                  "nodeIdentifier" : "HistoryStoreTests/theRentDialogueIsListedWithItsFirstSourceLineAndFourExchanges()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/theRentDialogueIsListedWithItsFirstSourceLineAndFourExchanges()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.022s",
+                  "durationInSeconds" : 0.02243804931640625,
+                  "name" : "savingAgainWithTheSameIdReplacesTheConversationInPlace()",
+                  "nodeIdentifier" : "HistoryStoreTests/savingAgainWithTheSameIdReplacesTheConversationInPlace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/savingAgainWithTheSameIdReplacesTheConversationInPlace()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.03s",
+                  "durationInSeconds" : 0.030241012573242188,
+                  "name" : "aSaveUnderAnIdTheStoreDoesNotHaveWritesNothing()",
+                  "nodeIdentifier" : "HistoryStoreTests/aSaveUnderAnIdTheStoreDoesNotHaveWritesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/aSaveUnderAnIdTheStoreDoesNotHaveWritesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.035s",
+                  "durationInSeconds" : 0.0350649356842041,
+                  "name" : "theListIsNewestFirst()",
+                  "nodeIdentifier" : "HistoryStoreTests/theListIsNewestFirst()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/theListIsNewestFirst()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.051s",
+                  "durationInSeconds" : 0.05085301399230957,
+                  "name" : "idsKeepCountingUpAfterADeleteAndAfterDeletingAll()",
+                  "nodeIdentifier" : "HistoryStoreTests/idsKeepCountingUpAfterADeleteAndAfterDeletingAll()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/idsKeepCountingUpAfterADeleteAndAfterDeletingAll()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.028s",
+                  "durationInSeconds" : 0.027815818786621094,
+                  "name" : "deletingOneRemovesItAndItsExchanges()",
+                  "nodeIdentifier" : "HistoryStoreTests/deletingOneRemovesItAndItsExchanges()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/deletingOneRemovesItAndItsExchanges()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.029s",
+                  "durationInSeconds" : 0.02939295768737793,
+                  "name" : "deletingAllRemovesEveryConversationAndExchange()",
+                  "nodeIdentifier" : "HistoryStoreTests/deletingAllRemovesEveryConversationAndExchange()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/deletingAllRemovesEveryConversationAndExchange()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.031s",
+                  "durationInSeconds" : 0.030758142471313477,
+                  "name" : "searchFindsArabicWithoutTheAlefsHamzaAndTurkishInEitherCase()",
+                  "nodeIdentifier" : "HistoryStoreTests/searchFindsArabicWithoutTheAlefsHamzaAndTurkishInEitherCase()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/searchFindsArabicWithoutTheAlefsHamzaAndTurkishInEitherCase()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.013s",
+                  "durationInSeconds" : 0.012756109237670898,
+                  "name" : "searchFindsAnEnglishIsWithALowerCaseQuery()",
+                  "nodeIdentifier" : "HistoryStoreTests/searchFindsAnEnglishIsWithALowerCaseQuery()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/searchFindsAnEnglishIsWithALowerCaseQuery()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.023s",
+                  "durationInSeconds" : 0.023496150970458984,
+                  "name" : "aPercentSignIsAPlainCharacter()",
+                  "nodeIdentifier" : "HistoryStoreTests/aPercentSignIsAPlainCharacter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/aPercentSignIsAPlainCharacter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.019s",
+                  "durationInSeconds" : 0.01863408088684082,
+                  "name" : "aGroupedNumberIsFoundByTheQueryTypedWithPlainSpaces()",
+                  "nodeIdentifier" : "HistoryStoreTests/aGroupedNumberIsFoundByTheQueryTypedWithPlainSpaces()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/aGroupedNumberIsFoundByTheQueryTypedWithPlainSpaces()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.011096954345703125,
+                  "name" : "aSearchKeyIsItsOwnKey()",
+                  "nodeIdentifier" : "HistoryStoreTests/aSearchKeyIsItsOwnKey()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/aSearchKeyIsItsOwnKey()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.084s",
+                  "durationInSeconds" : 0.08383011817932129,
+                  "name" : "theStoreOnDiskIsExcludedFromBackupsAndKeepsWhatWasSaved()",
+                  "nodeIdentifier" : "HistoryStoreTests/theStoreOnDiskIsExcludedFromBackupsAndKeepsWhatWasSaved()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests/theStoreOnDiskIsExcludedFromBackupsAndKeepsWhatWasSaved()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "HistoryStoreTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/HistoryStoreTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "0.023s",
+                      "durationInSeconds" : 0.022825956344604492,
+                      "name" : "false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "0.027s",
+                      "durationInSeconds" : 0.027473926544189453,
+                      "name" : "true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.025149941444396973,
+                  "name" : "aConversationDeletedFromTheHistoryLeavesTheConversationScreen(deleteAll:)",
+                  "nodeIdentifier" : "DeletedConversationTests/aConversationDeletedFromTheHistoryLeavesTheConversationScreen(deleteAll:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/DeletedConversationTests/aConversationDeletedFromTheHistoryLeavesTheConversationScreen(deleteAll:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DeletedConversationTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/DeletedConversationTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "OnboardingSnapshotTests.swift:19: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/welcome.ink.png\"\n\nTurn record mode off and re-run \"welcome\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.075s",
+                  "durationInSeconds" : 0.07455587387084961,
+                  "name" : "welcome()",
+                  "nodeIdentifier" : "OnboardingSnapshotTests/welcome()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/welcome()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "OnboardingSnapshotTests.swift:25: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/welcome_small_large_type.ink_accessibility3.png\"\n\nTurn record mode off and re-run \"welcome_small_large_type\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.06s",
+                  "durationInSeconds" : 0.05971097946166992,
+                  "name" : "welcomeSmallLargeType()",
+                  "nodeIdentifier" : "OnboardingSnapshotTests/welcomeSmallLargeType()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/welcomeSmallLargeType()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "OnboardingSnapshotTests.swift:32: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/microphone.porcelain.png\"\n\nTurn record mode off and re-run \"microphone\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.098s",
+                  "durationInSeconds" : 0.09806990623474121,
+                  "name" : "microphone()",
+                  "nodeIdentifier" : "OnboardingSnapshotTests/microphone()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/microphone()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "OnboardingSnapshotTests.swift:38: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/OnboardingSnapshotTests/microphone_in_place_dark.ink.png\"\n\nTurn record mode off and re-run \"microphone_in_place_dark\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.034s",
+                  "durationInSeconds" : 0.03366994857788086,
+                  "name" : "microphoneInPlaceDark()",
+                  "nodeIdentifier" : "OnboardingSnapshotTests/microphoneInPlaceDark()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests/microphoneInPlaceDark()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "OnboardingSnapshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingSnapshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.89s",
+                  "durationInSeconds" : 0.8852009773254395,
+                  "name" : "firstLaunchShowsWelcomeAndStartLeadsToTheMicrophoneScreenWithNotNow()",
+                  "nodeIdentifier" : "OnboardingTests/firstLaunchShowsWelcomeAndStartLeadsToTheMicrophoneScreenWithNotNow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/firstLaunchShowsWelcomeAndStartLeadsToTheMicrophoneScreenWithNotNow()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0956120491027832,
+                  "name" : "undeterminedTheMainButtonAsksTheSystemAndAGrantOpensTheConversation()",
+                  "nodeIdentifier" : "OnboardingTests/undeterminedTheMainButtonAsksTheSystemAndAGrantOpensTheConversation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/undeterminedTheMainButtonAsksTheSystemAndAGrantOpensTheConversation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0924758911132812,
+                  "name" : "aRefusalTurnsTheMainButtonIntoOpenSettings()",
+                  "nodeIdentifier" : "OnboardingTests/aRefusalTurnsTheMainButtonIntoOpenSettings()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/aRefusalTurnsTheMainButtonIntoOpenSettings()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0692660808563232,
+                  "name" : "deniedTheMainButtonOpensTheAppsSettingsPageAndNeverAsks()",
+                  "nodeIdentifier" : "OnboardingTests/deniedTheMainButtonOpensTheAppsSettingsPageAndNeverAsks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/deniedTheMainButtonOpensTheAppsSettingsPageAndNeverAsks()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0064s",
+                  "durationInSeconds" : 0.006407976150512695,
+                  "name" : "theSettingsPageIsTheAppsOwnPage()",
+                  "nodeIdentifier" : "OnboardingTests/theSettingsPageIsTheAppsOwnPage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/theSettingsPageIsTheAppsOwnPage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00081s",
+                  "durationInSeconds" : 0.0008139610290527344,
+                  "name" : "theSystemsRecordPermissionMapsToTheCoresStatus()",
+                  "nodeIdentifier" : "OnboardingTests/theSystemsRecordPermissionMapsToTheCoresStatus()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/theSystemsRecordPermissionMapsToTheCoresStatus()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.497177839279175,
+                  "name" : "notNowIsOnlyInTheFirstPlaceAndTheSecondOpensHistoryAndSettings()",
+                  "nodeIdentifier" : "OnboardingTests/notNowIsOnlyInTheFirstPlaceAndTheSecondOpensHistoryAndSettings()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/notNowIsOnlyInTheFirstPlaceAndTheSecondOpensHistoryAndSettings()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.4s",
+                  "durationInSeconds" : 0.39538002014160156,
+                  "name" : "aLaunchWithThePermissionRevokedShowsTheMicrophoneScreenInTheConversationsPlace()",
+                  "nodeIdentifier" : "OnboardingTests/aLaunchWithThePermissionRevokedShowsTheMicrophoneScreenInTheConversationsPlace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/aLaunchWithThePermissionRevokedShowsTheMicrophoneScreenInTheConversationsPlace()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.4018089771270752,
+                  "name" : "theScenesPhaseIsForwarded()",
+                  "nodeIdentifier" : "OnboardingTests/theScenesPhaseIsForwarded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/theScenesPhaseIsForwarded()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0531389713287354,
+                  "name" : "aPermissionRevokedWhileAwayShowsTheMicrophoneScreenOnReturn()",
+                  "nodeIdentifier" : "OnboardingTests/aPermissionRevokedWhileAwayShowsTheMicrophoneScreenOnReturn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/aPermissionRevokedWhileAwayShowsTheMicrophoneScreenOnReturn()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0347669124603271,
+                  "name" : "thePathShrinkingByTwoClosesBothScreens()",
+                  "nodeIdentifier" : "OnboardingTests/thePathShrinkingByTwoClosesBothScreens()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/thePathShrinkingByTwoClosesBothScreens()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.8989529609680176,
+                  "name" : "onlyWelcomeAndTheConversationAskForTheLightScheme()",
+                  "nodeIdentifier" : "OnboardingTests/onlyWelcomeAndTheConversationAskForTheLightScheme()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/onlyWelcomeAndTheConversationAskForTheLightScheme()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.452981948852539,
+                  "name" : "theHandheldConversationAsksForTheDarkScheme()",
+                  "nodeIdentifier" : "OnboardingTests/theHandheldConversationAsksForTheDarkScheme()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/theHandheldConversationAsksForTheDarkScheme()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.73s",
+                  "durationInSeconds" : 0.730273962020874,
+                  "name" : "theTextSizeIsCappedAtAccessibility3()",
+                  "nodeIdentifier" : "OnboardingTests/theTextSizeIsCappedAtAccessibility3()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/theTextSizeIsCappedAtAccessibility3()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.36s",
+                  "durationInSeconds" : 0.3629729747772217,
+                  "name" : "startIsWholeOnASmallScreenAtALargeTextSize()",
+                  "nodeIdentifier" : "OnboardingTests/startIsWholeOnASmallScreenAtALargeTextSize()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/startIsWholeOnASmallScreenAtALargeTextSize()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.022s",
+                  "durationInSeconds" : 0.0218198299407959,
+                  "name" : "theWordmarksAreTheDesignFilesInThreeLayers()",
+                  "nodeIdentifier" : "OnboardingTests/theWordmarksAreTheDesignFilesInThreeLayers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests/theWordmarksAreTheDesignFilesInThreeLayers()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "OnboardingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/OnboardingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "ScreensSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"history\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.ink_rtl.png\"\n\nTurn record mode off and re-run \"history\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:44: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/history.porcelain_rtl_xxxLarge.png\"\n\nTurn record mode off and re-run \"history\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.65s",
+                  "durationInSeconds" : 0.6509480476379395,
+                  "name" : "history()",
+                  "nodeIdentifier" : "ScreensSnapshotTests/history()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/history()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ScreensSnapshotTests.swift:54: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"saved\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:54: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.ink_rtl.png\"\n\nTurn record mode off and re-run \"saved\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:59: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved.porcelain_rtl_xxxLarge.png\"\n\nTurn record mode off and re-run \"saved\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.23s",
+                  "durationInSeconds" : 0.22890090942382812,
+                  "name" : "saved()",
+                  "nodeIdentifier" : "ScreensSnapshotTests/saved()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/saved()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ScreensSnapshotTests.swift:74: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/saved_offline.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"saved_offline\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.069s",
+                  "durationInSeconds" : 0.06915998458862305,
+                  "name" : "savedOffline()",
+                  "nodeIdentifier" : "ScreensSnapshotTests/savedOffline()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/savedOffline()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ScreensSnapshotTests.swift:80: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.ink_rtl.png\"\n\nTurn record mode off and re-run \"settings\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:80: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"settings\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:82: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings.ink_rtl_xxxLarge.png\"\n\nTurn record mode off and re-run \"settings\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.22s",
+                  "durationInSeconds" : 0.224412202835083,
+                  "name" : "settings()",
+                  "nodeIdentifier" : "ScreensSnapshotTests/settings()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/settings()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ScreensSnapshotTests.swift:88: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings_voice.ink_rtl.png\"\n\nTurn record mode off and re-run \"settings_voice\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ScreensSnapshotTests.swift:91: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ScreensSnapshotTests/settings_delete_all.ink_rtl.png\"\n\nTurn record mode off and re-run \"settings_delete_all\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.29s",
+                  "durationInSeconds" : 0.28919100761413574,
+                  "name" : "settingsSheets()",
+                  "nodeIdentifier" : "ScreensSnapshotTests/settingsSheets()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests/settingsSheets()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "ScreensSnapshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ScreensSnapshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "SegmentedTests.swift:37: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"segmented\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "SegmentedTests.swift:37: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.ink_rtl.png\"\n\nTurn record mode off and re-run \"segmented\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "SegmentedTests.swift:39: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SegmentedTests/segmented.ink_rtl_xxxLarge.png\"\n\nTurn record mode off and re-run \"segmented\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.099s",
+                  "durationInSeconds" : 0.09876489639282227,
+                  "name" : "segmented()",
+                  "nodeIdentifier" : "SegmentedTests/segmented()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SegmentedTests/segmented()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "0.34s",
+                  "durationInSeconds" : 0.3405289649963379,
+                  "name" : "eachSegmentIsAButtonAndTheChosenOneIsSelected()",
+                  "nodeIdentifier" : "SegmentedTests/eachSegmentIsAButtonAndTheChosenOneIsSelected()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SegmentedTests/eachSegmentIsAButtonAndTheChosenOneIsSelected()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SegmentedTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SegmentedTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.8243210315704346,
+                  "name" : "eachRowWritesItsValueThroughTheSettingsStore()",
+                  "nodeIdentifier" : "SettingsScreenTests/eachRowWritesItsValueThroughTheSettingsStore()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsScreenTests/eachRowWritesItsValueThroughTheSettingsStore()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.8063931465148926,
+                  "name" : "deleteAllAsksFirstAndDeletesOnlyOnConfirmation()",
+                  "nodeIdentifier" : "SettingsScreenTests/deleteAllAsksFirstAndDeletesOnlyOnConfirmation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsScreenTests/deleteAllAsksFirstAndDeletesOnlyOnConfirmation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0887761116027832,
+                  "name" : "aDeleteAllThatFailsLeavesTheQuestionOpenAndDeletesNothing()",
+                  "nodeIdentifier" : "SettingsScreenTests/aDeleteAllThatFailsLeavesTheQuestionOpenAndDeletesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsScreenTests/aDeleteAllThatFailsLeavesTheQuestionOpenAndDeletesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.38s",
+                  "durationInSeconds" : 0.37575507164001465,
+                  "name" : "theWayBackCallsBackAndTheModeIsTwoSegmentsUnderItsLabel()",
+                  "nodeIdentifier" : "SettingsScreenTests/theWayBackCallsBackAndTheModeIsTwoSegmentsUnderItsLabel()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsScreenTests/theWayBackCallsBackAndTheModeIsTwoSegmentsUnderItsLabel()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SettingsScreenTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsScreenTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.010759830474853516,
+                  "name" : "aFreshInstallHasTheDefaultsAndAVersion4InstallIdInLowerCase()",
+                  "nodeIdentifier" : "SettingsStoreTests/aFreshInstallHasTheDefaultsAndAVersion4InstallIdInLowerCase()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/aFreshInstallHasTheDefaultsAndAVersion4InstallIdInLowerCase()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.018s",
+                  "durationInSeconds" : 0.017910003662109375,
+                  "name" : "everyFieldSurvivesARoundTripAndTheInstallIdIsKept()",
+                  "nodeIdentifier" : "SettingsStoreTests/everyFieldSurvivesARoundTripAndTheInstallIdIsKept()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/everyFieldSurvivesARoundTripAndTheInstallIdIsKept()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0055s",
+                  "durationInSeconds" : 0.00550389289855957,
+                  "name" : "onChangeIsCalledOnceForAChangeAndNeverForAnUpdateThatChangesNothing()",
+                  "nodeIdentifier" : "SettingsStoreTests/onChangeIsCalledOnceForAChangeAndNeverForAnUpdateThatChangesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/onChangeIsCalledOnceForAChangeAndNeverForAnUpdateThatChangesNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0074s",
+                  "durationInSeconds" : 0.007425069808959961,
+                  "name" : "currentIsObservable()",
+                  "nodeIdentifier" : "SettingsStoreTests/currentIsObservable()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/currentIsObservable()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.021s",
+                  "durationInSeconds" : 0.020503997802734375,
+                  "name" : "aStoredValueThatDoesNotDecodeReadsAsTheDefaultOfThatField()",
+                  "nodeIdentifier" : "SettingsStoreTests/aStoredValueThatDoesNotDecodeReadsAsTheDefaultOfThatField()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/aStoredValueThatDoesNotDecodeReadsAsTheDefaultOfThatField()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.017s",
+                  "durationInSeconds" : 0.01664900779724121,
+                  "name" : "aRateThatIsNotAPositiveNumberReadsAsTheDefault()",
+                  "nodeIdentifier" : "SettingsStoreTests/aRateThatIsNotAPositiveNumberReadsAsTheDefault()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/aRateThatIsNotAPositiveNumberReadsAsTheDefault()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0054s",
+                  "durationInSeconds" : 0.005414009094238281,
+                  "name" : "anInstallIdThatIsNotALowerCaseVersion4UUIDIsReplacedOnce()",
+                  "nodeIdentifier" : "SettingsStoreTests/anInstallIdThatIsNotALowerCaseVersion4UUIDIsReplacedOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests/anInstallIdThatIsNotALowerCaseVersion4UUIDIsReplacedOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SettingsStoreTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SettingsStoreTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:22: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/fix_a_word.ink.png\"\n\nTurn record mode off and re-run \"fix_a_word\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.24s",
+                  "durationInSeconds" : 0.23600506782531738,
+                  "name" : "fixAWord()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/fixAWord()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/fixAWord()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:29: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/fix_a_word_xxxLarge.ink_xxxLarge.png\"\n\nTurn record mode off and re-run \"fix_a_word_xxxLarge\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.23s",
+                  "durationInSeconds" : 0.2313990592956543,
+                  "name" : "fixAWordXxxLarge()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/fixAWordXxxLarge()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/fixAWordXxxLarge()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:37: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/languages_mine.ink.png\"\n\nTurn record mode off and re-run \"languages_mine\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.18s",
+                  "durationInSeconds" : 0.17578697204589844,
+                  "name" : "languagesMine()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/languagesMine()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/languagesMine()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:45: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/languages_guest.ink.png\"\n\nTurn record mode off and re-run \"languages_guest\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.19s",
+                  "durationInSeconds" : 0.18727898597717285,
+                  "name" : "languagesGuest()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/languagesGuest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/languagesGuest()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:52: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/push_to_talk.ink.png\"\n\nTurn record mode off and re-run \"push_to_talk\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.072s",
+                  "durationInSeconds" : 0.07209992408752441,
+                  "name" : "pushToTalk()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/pushToTalk()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/pushToTalk()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:59: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld.ink.png\"\n\nTurn record mode off and re-run \"handheld\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.22s",
+                  "durationInSeconds" : 0.2208080291748047,
+                  "name" : "handheld()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/handheld()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/handheld()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "SheetsSnapshotTests.swift:67: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/SheetsSnapshotTests/handheld_ptt.ink.png\"\n\nTurn record mode off and re-run \"handheld_ptt\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.16s",
+                  "durationInSeconds" : 0.15840983390808105,
+                  "name" : "handheldPtt()",
+                  "nodeIdentifier" : "SheetsSnapshotTests/handheldPtt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests/handheldPtt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "SheetsSnapshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsSnapshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.41s",
+                  "durationInSeconds" : 0.4142289161682129,
+                  "name" : "choosingAnAlternativeCallsChooseFixAndTheCorrectButtonKeepWord()",
+                  "nodeIdentifier" : "SheetsTests/choosingAnAlternativeCallsChooseFixAndTheCorrectButtonKeepWord()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/choosingAnAlternativeCallsChooseFixAndTheCorrectButtonKeepWord()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "3s",
+                  "durationInSeconds" : 3.0898067951202393,
+                  "name" : "typeItMyselfShowsAFieldWhoseConfirmSendsTheTypedWordAndRefusesABlankOne()",
+                  "nodeIdentifier" : "SheetsTests/typeItMyselfShowsAFieldWhoseConfirmSendsTheTypedWordAndRefusesABlankOne()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/typeItMyselfShowsAFieldWhoseConfirmSendsTheTypedWordAndRefusesABlankOne()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.83262300491333,
+                  "name" : "theFieldTakesAtMost200Characters()",
+                  "nodeIdentifier" : "SheetsTests/theFieldTakesAtMost200Characters()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theFieldTakesAtMost200Characters()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.74s",
+                  "durationInSeconds" : 0.7381670475006104,
+                  "name" : "theSheetShowsAProgressRowUntilTheTwoOptionsArrive()",
+                  "nodeIdentifier" : "SheetsTests/theSheetShowsAProgressRowUntilTheTwoOptionsArrive()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theSheetShowsAProgressRowUntilTheTwoOptionsArrive()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.168052911758423,
+                  "name" : "theTypedWordSurvivesASwitchOfLayout()",
+                  "nodeIdentifier" : "SheetsTests/theTypedWordSurvivesASwitchOfLayout()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theTypedWordSurvivesASwitchOfLayout()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.7821869850158691,
+                      "name" : "0",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.7827270030975342,
+                      "name" : "1",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.7824569940567017,
+                  "name" : "theFieldItsConfirmAndTheCorrectButtonCanEachBeReached(variant:)",
+                  "nodeIdentifier" : "SheetsTests/theFieldItsConfirmAndTheCorrectButtonCanEachBeReached(variant:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theFieldItsConfirmAndTheCorrectButtonCanEachBeReached(variant:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "3s",
+                  "durationInSeconds" : 3.2057299613952637,
+                  "name" : "choosingAGuestLanguageSetsItAndClosesTheSheetAndTheSelectedOneOnlyClosesIt()",
+                  "nodeIdentifier" : "SheetsTests/choosingAGuestLanguageSetsItAndClosesTheSheetAndTheSelectedOneOnlyClosesIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/choosingAGuestLanguageSetsItAndClosesTheSheetAndTheSelectedOneOnlyClosesIt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.71s",
+                  "durationInSeconds" : 0.7135329246520996,
+                  "name" : "withEnglishAsTheGuestLanguageTheGuestsSheetIsInEnglish()",
+                  "nodeIdentifier" : "SheetsTests/withEnglishAsTheGuestLanguageTheGuestsSheetIsInEnglish()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/withEnglishAsTheGuestLanguageTheGuestsSheetIsInEnglish()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.4334039688110352,
+                  "name" : "aFixThatOpensClosesALanguageSheetForGood()",
+                  "nodeIdentifier" : "SheetsTests/aFixThatOpensClosesALanguageSheetForGood()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/aFixThatOpensClosesALanguageSheetForGood()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.2543158531188965,
+                  "name" : "aSwitchOfLayoutClosesALanguageSheet()",
+                  "nodeIdentifier" : "SheetsTests/aSwitchOfLayoutClosesALanguageSheet()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/aSwitchOfLayoutClosesALanguageSheet()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.449634075164795,
+                  "name" : "theEscapeGestureClosesASheet()",
+                  "nodeIdentifier" : "SheetsTests/theEscapeGestureClosesASheet()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theEscapeGestureClosesASheet()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.7175889015197754,
+                  "name" : "theGuestsTalkButtonHoldsAndReleasesOnceAndOnlyOneButtonIsDownAtATime()",
+                  "nodeIdentifier" : "SheetsTests/theGuestsTalkButtonHoldsAndReleasesOnceAndOnlyOneButtonIsDownAtATime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theGuestsTalkButtonHoldsAndReleasesOnceAndOnlyOneButtonIsDownAtATime()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.37s",
+                  "durationInSeconds" : 0.3695650100708008,
+                  "name" : "theTalkButtonsStayUsableWhilePaused()",
+                  "nodeIdentifier" : "SheetsTests/theTalkButtonsStayUsableWhilePaused()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/theTalkButtonsStayUsableWhilePaused()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.7598810195922852,
+                  "name" : "handheldTheListenButtonTheLayoutButtonAndTheChips()",
+                  "nodeIdentifier" : "SheetsTests/handheldTheListenButtonTheLayoutButtonAndTheChips()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/handheldTheListenButtonTheLayoutButtonAndTheChips()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.71s",
+                  "durationInSeconds" : 0.713284969329834,
+                  "name" : "handheldAnExchangeIsOneElementWhoseFixActionOpensTheFixAndItsReplaySpeaksTheTranslation()",
+                  "nodeIdentifier" : "SheetsTests/handheldAnExchangeIsOneElementWhoseFixActionOpensTheFixAndItsReplaySpeaksTheTranslation()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/handheldAnExchangeIsOneElementWhoseFixActionOpensTheFixAndItsReplaySpeaksTheTranslation()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.72s",
+                  "durationInSeconds" : 0.7182941436767578,
+                  "name" : "handheldReplayIsDisabledForATranslationOver2000CharactersAndEnabledAt2000()",
+                  "nodeIdentifier" : "SheetsTests/handheldReplayIsDisabledForATranslationOver2000CharactersAndEnabledAt2000()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/handheldReplayIsDisabledForATranslationOver2000CharactersAndEnabledAt2000()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.36s",
+                  "durationInSeconds" : 0.3604731559753418,
+                  "name" : "replayOfALineHoldingAGroupedNumberCarriesTheTextAsStored()",
+                  "nodeIdentifier" : "SheetsTests/replayOfALineHoldingAGroupedNumberCarriesTheTextAsStored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/replayOfALineHoldingAGroupedNumberCarriesTheTextAsStored()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.7483770847320557,
+                  "name" : "handheldPushToTalkEachButtonSendsItsOwnWhoAndAnEndedConnectionRestartsFromTheCaption()",
+                  "nodeIdentifier" : "SheetsTests/handheldPushToTalkEachButtonSendsItsOwnWhoAndAnEndedConnectionRestartsFromTheCaption()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/handheldPushToTalkEachButtonSendsItsOwnWhoAndAnEndedConnectionRestartsFromTheCaption()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.4690728187561035,
+                  "name" : "handheldTheListFollowsTheScrollRule()",
+                  "nodeIdentifier" : "SheetsTests/handheldTheListFollowsTheScrollRule()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests/handheldTheListFollowsTheScrollRule()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SheetsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SheetsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0034s",
+                  "durationInSeconds" : 0.003381967544555664,
+                  "name" : "recordModeReachesTheTestProcess()",
+                  "nodeIdentifier" : "SnapshotRecordModeTests/recordModeReachesTheTestProcess()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SnapshotRecordModeTests/recordModeReachesTheTestProcess()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SnapshotRecordModeTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SnapshotRecordModeTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.033s",
+                  "durationInSeconds" : 0.03342485427856445,
+                  "name" : "aLightSystemAppearanceGivesPorcelain()",
+                  "nodeIdentifier" : "SystemThemeTests/aLightSystemAppearanceGivesPorcelain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SystemThemeTests/aLightSystemAppearanceGivesPorcelain()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.034s",
+                  "durationInSeconds" : 0.034173011779785156,
+                  "name" : "aDarkSystemAppearanceGivesInk()",
+                  "nodeIdentifier" : "SystemThemeTests/aDarkSystemAppearanceGivesInk()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SystemThemeTests/aDarkSystemAppearanceGivesInk()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SystemThemeTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/SystemThemeTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.010822057723999023,
+                  "name" : "tokenFileHasTheShapeTheThemeCovers()",
+                  "nodeIdentifier" : "ThemeParityTests/tokenFileHasTheShapeTheThemeCovers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/tokenFileHasTheShapeTheThemeCovers()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0034s",
+                  "durationInSeconds" : 0.0033779144287109375,
+                  "name" : "everyColourTokenEqualsThePaletteInBothModes()",
+                  "nodeIdentifier" : "ThemeParityTests/everyColourTokenEqualsThePaletteInBothModes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/everyColourTokenEqualsThePaletteInBothModes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.011972188949584961,
+                  "name" : "spaceScaleEqualsTokens()",
+                  "nodeIdentifier" : "ThemeParityTests/spaceScaleEqualsTokens()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/spaceScaleEqualsTokens()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00083s",
+                  "durationInSeconds" : 0.0008301734924316406,
+                  "name" : "radiusScaleEqualsTokens()",
+                  "nodeIdentifier" : "ThemeParityTests/radiusScaleEqualsTokens()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/radiusScaleEqualsTokens()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0011s",
+                  "durationInSeconds" : 0.001104116439819336,
+                  "name" : "everyRadiusNameIsAToken()",
+                  "nodeIdentifier" : "ThemeParityTests/everyRadiusNameIsAToken()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/everyRadiusNameIsAToken()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0022s",
+                  "durationInSeconds" : 0.0021860599517822266,
+                  "name" : "typeStylesEqualTokens()",
+                  "nodeIdentifier" : "ThemeParityTests/typeStylesEqualTokens()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/typeStylesEqualTokens()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0019068717956542969,
+                  "name" : "lineSpacingIsTheLineMinusTheFontsOwnLineHeight()",
+                  "nodeIdentifier" : "ThemeParityTests/lineSpacingIsTheLineMinusTheFontsOwnLineHeight()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/lineSpacingIsTheLineMinusTheFontsOwnLineHeight()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.072s",
+                  "durationInSeconds" : 0.07172894477844238,
+                  "name" : "renderedLinesAreTheTokensLineHeight()",
+                  "nodeIdentifier" : "ThemeParityTests/renderedLinesAreTheTokensLineHeight()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/renderedLinesAreTheTokensLineHeight()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00045s",
+                  "durationInSeconds" : 0.0004489421844482422,
+                  "name" : "readexProIsRegistered()",
+                  "nodeIdentifier" : "ThemeParityTests/readexProIsRegistered()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/readexProIsRegistered()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.042s",
+                  "durationInSeconds" : 0.04185891151428223,
+                  "name" : "everyWeightInTokensIsTheFontOfThatWeight()",
+                  "nodeIdentifier" : "ThemeParityTests/everyWeightInTokensIsTheFontOfThatWeight()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/everyWeightInTokensIsTheFontOfThatWeight()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0031s",
+                  "durationInSeconds" : 0.0030679702758789062,
+                  "name" : "everyDesignIconResolvesToAnImage()",
+                  "nodeIdentifier" : "ThemeParityTests/everyDesignIconResolvesToAnImage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests/everyDesignIconResolvesToAnImage()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ThemeParityTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeParityTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "ThemeSnapshotTests.swift:14: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/palette.porcelain.png\"\n\nTurn record mode off and re-run \"palette\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ThemeSnapshotTests.swift:14: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/palette.ink.png\"\n\nTurn record mode off and re-run \"palette\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.17s",
+                  "durationInSeconds" : 0.16721606254577637,
+                  "name" : "palette()",
+                  "nodeIdentifier" : "ThemeSnapshotTests/palette()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/palette()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ThemeSnapshotTests.swift:22: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/icons.porcelain.png\"\n\nTurn record mode off and re-run \"icons\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ThemeSnapshotTests.swift:22: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/icons.ink.png\"\n\nTurn record mode off and re-run \"icons\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.18s",
+                  "durationInSeconds" : 0.1828930377960205,
+                  "name" : "icons()",
+                  "nodeIdentifier" : "ThemeSnapshotTests/icons()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/icons()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ThemeSnapshotTests.swift:28: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/type_weights.porcelain.png\"\n\nTurn record mode off and re-run \"type_weights\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.067s",
+                  "durationInSeconds" : 0.06720590591430664,
+                  "name" : "typeWeights()",
+                  "nodeIdentifier" : "ThemeSnapshotTests/typeWeights()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/typeWeights()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ThemeSnapshotTests.swift:33: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/type_scale.porcelain.png\"\n\nTurn record mode off and re-run \"type_scale\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.033s",
+                  "durationInSeconds" : 0.03327608108520508,
+                  "name" : "typeScale()",
+                  "nodeIdentifier" : "ThemeSnapshotTests/typeScale()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/typeScale()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "ThemeSnapshotTests.swift:40: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/direction.porcelain_rtl.png\"\n\nTurn record mode off and re-run \"direction\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    },
+                    {
+                      "name" : "ThemeSnapshotTests.swift:41: Issue recorded: Record mode is on. Automatically recorded snapshot: …\n\nopen \"file:///Users/runner/work/Turcuman/Turcuman/ios/AppTests/__Snapshots__/ThemeSnapshotTests/direction.porcelain_rtl_xxxLarge.png\"\n\nTurn record mode off and re-run \"direction\" to assert against the newly-recorded snapshot",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "0.087s",
+                  "durationInSeconds" : 0.08661603927612305,
+                  "name" : "direction()",
+                  "nodeIdentifier" : "ThemeSnapshotTests/direction()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/direction()",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "0.0084s",
+                  "durationInSeconds" : 0.008383035659790039,
+                  "name" : "variantNames()",
+                  "nodeIdentifier" : "ThemeSnapshotTests/variantNames()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests/variantNames()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ThemeSnapshotTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/ThemeSnapshotTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015540122985839844,
+                  "name" : "aSendErrorBeforeTheCloseStillReportsTheServersCode()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/aSendErrorBeforeTheCloseStillReportsTheServersCode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/aSendErrorBeforeTheCloseStillReportsTheServersCode()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00075s",
+                  "durationInSeconds" : 0.0007479190826416016,
+                  "name" : "aPingErrorBeforeTheCloseStillReportsTheServersCode()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/aPingErrorBeforeTheCloseStillReportsTheServersCode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/aPingErrorBeforeTheCloseStillReportsTheServersCode()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.11s",
+                  "durationInSeconds" : 0.11407113075256348,
+                  "name" : "framesStillBufferedWhenTheCloseArrivesAreDeliveredBeforeIt()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/framesStillBufferedWhenTheCloseArrivesAreDeliveredBeforeIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/framesStillBufferedWhenTheCloseArrivesAreDeliveredBeforeIt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00086s",
+                  "durationInSeconds" : 0.0008602142333984375,
+                  "name" : "theOrderSeenOnTheRunnerReportsTheServersCode()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/theOrderSeenOnTheRunnerReportsTheServersCode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/theOrderSeenOnTheRunnerReportsTheServersCode()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00078s",
+                  "durationInSeconds" : 0.0007770061492919922,
+                  "name" : "aDropWithoutACloseFrameIsANetworkFailure()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/aDropWithoutACloseFrameIsANetworkFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/aDropWithoutACloseFrameIsANetworkFailure()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.326744794845581,
+                  "name" : "aFailedSendWithNothingAfterItFailsOnceAfterTheSettleTime()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/aFailedSendWithNothingAfterItFailsOnceAfterTheSettleTime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/aFailedSendWithNothingAfterItFailsOnceAfterTheSettleTime()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.001322031021118164,
+                  "name" : "thereIsExactlyOneTerminalEvent()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/thereIsExactlyOneTerminalEvent()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/thereIsExactlyOneTerminalEvent()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00055s",
+                  "durationInSeconds" : 0.0005459785461425781,
+                  "name" : "aRefusedUpgradeReportsItsStatusWhicheverComesFirst()",
+                  "nodeIdentifier" : "URLSessionTransportEndingTests/aRefusedUpgradeReportsItsStatusWhicheverComesFirst()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests/aRefusedUpgradeReportsItsStatusWhicheverComesFirst()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "URLSessionTransportEndingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportEndingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.1445159912109375,
+                  "name" : "theUpgradeCarriesAuthorizationAndTheInstallIdAndARefusalReportsItsStatus401()",
+                  "nodeIdentifier" : "URLSessionTransportTests/theUpgradeCarriesAuthorizationAndTheInstallIdAndARefusalReportsItsStatus401()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/theUpgradeCarriesAuthorizationAndTheInstallIdAndARefusalReportsItsStatus401()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0772321224212646,
+                  "name" : "aRefusedUpgradeReportsItsStatus503()",
+                  "nodeIdentifier" : "URLSessionTransportTests/aRefusedUpgradeReportsItsStatus503()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aRefusedUpgradeReportsItsStatus503()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.1957619190216064,
+                  "name" : "aServerThatIsNotThereIsANetworkFailure()",
+                  "nodeIdentifier" : "URLSessionTransportTests/aServerThatIsNotThereIsANetworkFailure()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aServerThatIsNotThereIsANetworkFailure()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.022s",
+                  "durationInSeconds" : 0.022103071212768555,
+                  "name" : "noAddressFailsWith404WithoutAConnection()",
+                  "nodeIdentifier" : "URLSessionTransportTests/noAddressFailsWith404WithoutAConnection()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/noAddressFailsWith404WithoutAConnection()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.5468220710754395,
+                  "name" : "anUpgradeThatGetsNoAnswerFailsAtTheOpenTimeoutOnce()",
+                  "nodeIdentifier" : "URLSessionTransportTests/anUpgradeThatGetsNoAnswerFailsAtTheOpenTimeoutOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/anUpgradeThatGetsNoAnswerFailsAtTheOpenTimeoutOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.0682759284973145,
+                  "name" : "closeBeforeTheUpgradeIsAnsweredReportsNothing()",
+                  "nodeIdentifier" : "URLSessionTransportTests/closeBeforeTheUpgradeIsAnsweredReportsNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/closeBeforeTheUpgradeIsAnsweredReportsNothing()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.001s",
+                  "durationInSeconds" : 0.0010068416595458984,
+                  "name" : "theDefaultTimesAreFifteenSecondsToOpenAndAPingEveryTwentySeconds()",
+                  "nodeIdentifier" : "URLSessionTransportTests/theDefaultTimesAreFifteenSecondsToOpenAndAPingEveryTwentySeconds()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/theDefaultTimesAreFifteenSecondsToOpenAndAPingEveryTwentySeconds()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.1183009147644043,
+                  "name" : "framesGoEachWayInOrderAndCloseSends1000AndReportsNothingAfter()",
+                  "nodeIdentifier" : "URLSessionTransportTests/framesGoEachWayInOrderAndCloseSends1000AndReportsNothingAfter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/framesGoEachWayInOrderAndCloseSends1000AndReportsNothingAfter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.055s",
+                  "durationInSeconds" : 0.05538511276245117,
+                  "name" : "theServersPingIsAnsweredByTheTask()",
+                  "nodeIdentifier" : "URLSessionTransportTests/theServersPingIsAnsweredByTheTask()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/theServersPingIsAnsweredByTheTask()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.0742661952972412,
+                      "name" : "4400",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.0743858814239502,
+                      "name" : "4401",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.0775330066680908,
+                      "name" : "4408",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.0775508880615234,
+                      "name" : "4409",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1s",
+                      "durationInSeconds" : 1.071429967880249,
+                      "name" : "4429",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.075033187866211,
+                  "name" : "aPrivateCloseCodeFromTheServerIsReportedOnceAsSent(code:)",
+                  "nodeIdentifier" : "URLSessionTransportTests/aPrivateCloseCodeFromTheServerIsReportedOnceAsSent(code:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aPrivateCloseCodeFromTheServerIsReportedOnceAsSent(code:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.058s",
+                  "durationInSeconds" : 0.0577549934387207,
+                  "name" : "aNormalCloseFromTheServerIsReportedAs1000()",
+                  "nodeIdentifier" : "URLSessionTransportTests/aNormalCloseFromTheServerIsReportedAs1000()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aNormalCloseFromTheServerIsReportedAs1000()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.6487140655517578,
+                  "name" : "aPingWithNoAnswerFailsTheConnectionOnce()",
+                  "nodeIdentifier" : "URLSessionTransportTests/aPingWithNoAnswerFailsTheConnectionOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aPingWithNoAnswerFailsTheConnectionOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.5625419616699219,
+                  "name" : "answeredPingsKeepTheConnection()",
+                  "nodeIdentifier" : "URLSessionTransportTests/answeredPingsKeepTheConnection()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/answeredPingsKeepTheConnection()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.3238518238067627,
+                  "name" : "anOpenSocketThatStaysQuietLongerThanTheOpenTimeoutIsNotClosedByIt()",
+                  "nodeIdentifier" : "URLSessionTransportTests/anOpenSocketThatStaysQuietLongerThanTheOpenTimeoutIsNotClosedByIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/anOpenSocketThatStaysQuietLongerThanTheOpenTimeoutIsNotClosedByIt()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "8s",
+                  "durationInSeconds" : 8.305304050445557,
+                  "name" : "aCloseFromTheServerWhileTheClientSendsIsReportedWithItsCodeOnce()",
+                  "nodeIdentifier" : "URLSessionTransportTests/aCloseFromTheServerWhileTheClientSendsIsReportedWithItsCodeOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aCloseFromTheServerWhileTheClientSendsIsReportedWithItsCodeOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "3s",
+                      "durationInSeconds" : 3.7166988849639893,
+                      "name" : "false",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "3s",
+                      "durationInSeconds" : 3.6907758712768555,
+                      "name" : "true",
+                      "nodeType" : "Arguments",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "3s",
+                  "durationInSeconds" : 3.7037373781204224,
+                  "name" : "framesSentJustBeforeACloseAreAllDeliveredBeforeIt(binarySecond:)",
+                  "nodeIdentifier" : "URLSessionTransportTests/framesSentJustBeforeACloseAreAllDeliveredBeforeIt(binarySecond:)",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/framesSentJustBeforeACloseAreAllDeliveredBeforeIt(binarySecond:)",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.058s",
+                  "durationInSeconds" : 0.05776214599609375,
+                  "name" : "aTransportReleasedWithoutCloseLetsGoOfItsConnection()",
+                  "nodeIdentifier" : "URLSessionTransportTests/aTransportReleasedWithoutCloseLetsGoOfItsConnection()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/aTransportReleasedWithoutCloseLetsGoOfItsConnection()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0702919960021973,
+                  "name" : "everyEndingPathInvalidatesTheSession()",
+                  "nodeIdentifier" : "URLSessionTransportTests/everyEndingPathInvalidatesTheSession()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/everyEndingPathInvalidatesTheSession()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.02s",
+                  "durationInSeconds" : 0.020238876342773438,
+                  "name" : "printingATransportNeverShowsTheTokenOrTheAddress()",
+                  "nodeIdentifier" : "URLSessionTransportTests/printingATransportNeverShowsTheTokenOrTheAddress()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests/printingATransportNeverShowsTheTokenOrTheAddress()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "URLSessionTransportTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/URLSessionTransportTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0077s",
+                  "durationInSeconds" : 0.0077130794525146484,
+                  "name" : "underlineAndColourSitOnExactlyTheFlaggedCharacters()",
+                  "nodeIdentifier" : "UtteranceTextTests/underlineAndColourSitOnExactlyTheFlaggedCharacters()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/underlineAndColourSitOnExactlyTheFlaggedCharacters()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0016880035400390625,
+                  "name" : "underlineFollowsTheMovedFlagInTheNumbersLine()",
+                  "nodeIdentifier" : "UtteranceTextTests/underlineFollowsTheMovedFlagInTheNumbersLine()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/underlineFollowsTheMovedFlagInTheNumbersLine()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0013880729675292969,
+                  "name" : "aFlagOutsideTheTextIsIgnored()",
+                  "nodeIdentifier" : "UtteranceTextTests/aFlagOutsideTheTextIsIgnored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/aFlagOutsideTheTextIsIgnored()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0066s",
+                  "durationInSeconds" : 0.00656890869140625,
+                  "name" : "theLinkOfAFlagCallsOnFlagTapAndNoOtherURLDoes()",
+                  "nodeIdentifier" : "UtteranceTextTests/theLinkOfAFlagCallsOnFlagTapAndNoOtherURLDoes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/theLinkOfAFlagCallsOnFlagTapAndNoOtherURLDoes()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.011829137802124023,
+                  "name" : "theAccessibilityLabelHoldsTheLineAsWritten()",
+                  "nodeIdentifier" : "UtteranceTextTests/theAccessibilityLabelHoldsTheLineAsWritten()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/theAccessibilityLabelHoldsTheLineAsWritten()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00063s",
+                  "durationInSeconds" : 0.0006339550018310547,
+                  "name" : "theExchangeLabelHoldsBothTextsAsWrittenOrTheDescription()",
+                  "nodeIdentifier" : "UtteranceTextTests/theExchangeLabelHoldsBothTextsAsWrittenOrTheDescription()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/theExchangeLabelHoldsBothTextsAsWrittenOrTheDescription()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0012s",
+                  "durationInSeconds" : 0.0012009143829345703,
+                  "name" : "theCustomActionOfAFlagCarriesTheWordAndCallsOnFlagTap()",
+                  "nodeIdentifier" : "UtteranceTextTests/theCustomActionOfAFlagCarriesTheWordAndCallsOnFlagTap()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/theCustomActionOfAFlagCarriesTheWordAndCallsOnFlagTap()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00098s",
+                  "durationInSeconds" : 0.0009799003601074219,
+                  "name" : "theHoldBeginsOnceAndEndsOnce()",
+                  "nodeIdentifier" : "UtteranceTextTests/theHoldBeginsOnceAndEndsOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/theHoldBeginsOnceAndEndsOnce()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.00044s",
+                  "durationInSeconds" : 0.0004382133483886719,
+                  "name" : "captionLookComesFromTheKind()",
+                  "nodeIdentifier" : "UtteranceTextTests/captionLookComesFromTheKind()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/captionLookComesFromTheKind()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.1s",
+                  "durationInSeconds" : 0.10394501686096191,
+                  "name" : "textDirectionIsThatOfTheFirstLetter()",
+                  "nodeIdentifier" : "UtteranceTextTests/textDirectionIsThatOfTheFirstLetter()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests/textDirectionIsThatOfTheFirstLetter()",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "UtteranceTextTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests/UtteranceTextTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "TercumanTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        },
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "30s",
+                  "durationInSeconds" : 30.60315203666687,
+                  "name" : "test1_theGuestChipOpensItsSheetWhichATapOutsideClosesAndATapOnItDoesNot()",
+                  "nodeIdentifier" : "ConversationUITests/test1_theGuestChipOpensItsSheetWhichATapOutsideClosesAndATapOnItDoesNot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/ConversationUITests/test1_theGuestChipOpensItsSheetWhichATapOutsideClosesAndATapOnItDoesNot",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "10s",
+                  "durationInSeconds" : 10.186043977737427,
+                  "name" : "test2_aTapOnAFlaggedWordOpensTheFixOnTheOwnerHalfOnly()",
+                  "nodeIdentifier" : "ConversationUITests/test2_aTapOnAFlaggedWordOpensTheFixOnTheOwnerHalfOnly()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/ConversationUITests/test2_aTapOnAFlaggedWordOpensTheFixOnTheOwnerHalfOnly",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "6s",
+                  "durationInSeconds" : 6.150331020355225,
+                  "name" : "test3_aTapOnTheSeamTogglesListening()",
+                  "nodeIdentifier" : "ConversationUITests/test3_aTapOnTheSeamTogglesListening()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/ConversationUITests/test3_aTapOnTheSeamTogglesListening",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "17s",
+                  "durationInSeconds" : 17.604676008224487,
+                  "name" : "test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted()",
+                  "nodeIdentifier" : "ConversationUITests/test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/ConversationUITests/test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "30s",
+                  "durationInSeconds" : 30.832939982414246,
+                  "name" : "test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt()",
+                  "nodeIdentifier" : "ConversationUITests/test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/ConversationUITests/test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ConversationUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/ConversationUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "28s",
+                  "durationInSeconds" : 28.234825015068054,
+                  "name" : "testFirstLaunchWelcomeStartThenTheMicrophoneScreen()",
+                  "nodeIdentifier" : "OnboardingUITests/testFirstLaunchWelcomeStartThenTheMicrophoneScreen()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/OnboardingUITests/testFirstLaunchWelcomeStartThenTheMicrophoneScreen",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "OnboardingUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests/OnboardingUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "TercumanUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/Tercuman/TercumanUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "Tercuman",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

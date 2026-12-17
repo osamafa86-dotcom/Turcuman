@@ -1,0 +1,2 @@
+expected-snapshot-record-mode: all
+observed-snapshot-record-mode: all
