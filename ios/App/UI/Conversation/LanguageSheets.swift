@@ -88,7 +88,7 @@ struct GuestLanguageSheet: View {
 }
 
 /// A section's heading in a language sheet: Label/M in `text/secondary`.
-private func sheetHeading(_ text: String, _ palette: Palette) -> some View {
+@MainActor private func sheetHeading(_ text: String, _ palette: Palette) -> some View {
     Text(text)
         .typeStyle(Typo.labelM)
         .foregroundStyle(palette.textSecondary)
@@ -97,7 +97,7 @@ private func sheetHeading(_ text: String, _ palette: Palette) -> some View {
 }
 
 /// The closing line of a language sheet: Caption in `text/tertiary`.
-private func sheetNote(_ text: String, _ palette: Palette) -> some View {
+@MainActor private func sheetNote(_ text: String, _ palette: Palette) -> some View {
     Text(text)
         .typeStyle(Typo.caption)
         .foregroundStyle(palette.textTertiary)
