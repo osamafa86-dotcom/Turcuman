@@ -84,10 +84,13 @@ final class ConversationUITests: XCTestCase {
 }
 
 extension ConversationUITests {
-    /// Push-to-talk: holding the guest's talk button calls `talk(.guest, down: true)`; sliding the finger off it while
-    /// still down calls nothing; lifting it calls `talk(.guest, down: false)` once. The owner's button is not touched.
+    /// Push-to-talk: a hold on the guest's talk button that slides off it and lifts there sends exactly one
+    /// `talk(.guest, down: true)` and one `talk(.guest, down: false)`, and nothing else; a press without moving does the
+    /// same. The press, the slide and the lift are one synchronous call, so only the actions that arrive in the end are
+    /// checked: this does not prove when the release was sent (at the lift rather than at the slide off), only that a
+    /// hold that slides off sends no second press or release. The owner's button is not touched.
     @MainActor
-    func test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted() throws {
+    func test4_aHoldThatSlidesOffAndLiftsSendsOnePressAndOneRelease() throws {
         let screen = try ConversationScreenDriver.launched(["--ui-test-ptt"])
         let button = screen.element("talk.guest")
         XCTAssertLessThan(button.frame.maxY, screen.centre, "guest talk button at \(button.frame)")

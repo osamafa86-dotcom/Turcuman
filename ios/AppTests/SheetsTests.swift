@@ -55,6 +55,17 @@ struct SheetsTests {
         #expect(log.calls == ["chooseFix العصر", "keepWord"])
     }
 
+    /// Every element a screen reader is offered inside a sheet has a name: the sheet's surface, which takes the taps
+    /// between its controls, is not one of them. A tap on that surface still leaves the sheet open (UI test 1).
+    @Test func everyElementOfTheSheetHasAName() async throws {
+        let hosted = await host(ScreenBox(try ConversationSamples.fixUi(strings: s)), ActionLog())
+        defer { hosted.close() }
+        let sheet = try #require(hosted.tree().first { $0.isContainer && $0.identifier == "sheet" }, "\(hosted.tree())")
+        let inside = sheet.descendants.filter { !$0.isContainer }
+        #expect(inside.count >= 5, "\(sheet)")
+        #expect(inside.allSatisfy { !$0.label.isEmpty }, "\(inside.map { "\($0.label)|\($0.traits.rawValue)" })")
+    }
+
     @Test func typeItMyselfShowsAFieldWhoseConfirmSendsTheTypedWordAndRefusesABlankOne() async throws {
         let log = ActionLog()
         let hosted = await host(ScreenBox(try ConversationSamples.fixUi(strings: s)), log)
@@ -96,7 +107,17 @@ struct SheetsTests {
         let box = ScreenBox(try ConversationSamples.fixUi(options: false, strings: s))
         let hosted = await host(box, ActionLog())
         defer { hosted.close() }
-        #expect(hosted.elements().contains { $0.identifier == "fix.progress" }, "\(hosted.tree())")
+        // For a screen reader the row is the system's indeterminate progress (ruling I55): it reads exactly as a bare
+        // `ProgressView` does, with no text of the app's (not the question, which was just read).
+        let progress = try #require(hosted.elements().first { $0.identifier == "fix.progress" }, "\(hosted.tree())")
+        #expect(progress.label != s.get("fix.question", .ar), "\(progress)")
+        let reference = Hosted(ProgressView())
+        await reference.settle()
+        let system = try #require(reference.elements().first, "\(reference.tree())")
+        reference.close()
+        #expect(progress.label == system.label, "\(progress.label) / \(system.label)")
+        #expect(progress.object.accessibilityValue == system.object.accessibilityValue)
+        #expect(progress.traits == system.traits)
         #expect(hosted.elements().contains { $0.label == "ممكن أشوفه اليوم بعد القصر؟" })
         #expect(hosted.button("العصر") == nil)
         #expect(hosted.button("الظهر") == nil)
@@ -305,6 +326,32 @@ struct SheetsTests {
         await hosted.settle()
         #expect(try #require(hosted.tree().half(.owner)?.button(s.get("ptt.release", .ar))).activate())
         #expect(log.calls == ["talk guest true", "talk guest false", "talk me true", "talk me false"])
+    }
+
+    /// A hold begun by the screen reader ends once when the button leaves the screen (push-to-talk turned off), as a
+    /// finger's does: back on screen the button reads "hold" again, and exactly one release was sent.
+    @Test func aScreenReadersHoldEndsOnceWhenTheButtonLeavesTheScreen() async throws {
+        let box = ScreenBox(pttUi)
+        let log = ActionLog()
+        let hosted = await host(box, log)
+        defer { hosted.close() }
+        let hold = s.get("ptt.hold", .tr)
+        #expect(try #require(hosted.tree().half(.guest)?.button(hold), "\(hosted.tree())").activate())
+        await hosted.settle()
+        #expect(log.calls == ["talk guest true"])
+        #expect(hosted.tree().half(.guest)?.button(s.get("ptt.release", .tr)) != nil, "\(hosted.tree())")
+
+        box.ui.mode = .auto
+        await hosted.settle()
+        #expect(hosted.tree().half(.guest)?.button(hold) == nil, "the button is gone: \(hosted.tree())")
+        box.ui.mode = .ptt
+        await hosted.settle()
+        #expect(hosted.tree().half(.guest)?.button(hold) != nil, "\(hosted.tree())")
+        #expect(hosted.tree().half(.guest)?.button(s.get("ptt.release", .tr)) == nil)
+        #expect(log.calls == ["talk guest true", "talk guest false"])
+        // The other button is free again: a press of the owner's is taken.
+        #expect(try #require(hosted.tree().half(.owner)?.button(s.get("ptt.hold", .ar))).activate())
+        #expect(log.calls == ["talk guest true", "talk guest false", "talk me true"])
     }
 
     /// A46: in push-to-talk mode a press is how a paused session resumes, so the buttons stay usable while paused.

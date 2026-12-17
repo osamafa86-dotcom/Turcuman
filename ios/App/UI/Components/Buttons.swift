@@ -167,7 +167,8 @@ struct HoldTracker {
 /// Push-to-talk for `role`: an 84 pt disc with the microphone, outlined in the role's colour at rest; filled,
 /// inside a 112 pt halo of the role's soft colour, while `held`. `onHold` gets true when a finger goes down and
 /// false once, when that finger lifts (wherever it has moved), when the touch is cancelled, or when the button
-/// leaves the screen mid-press. For a screen reader it is a toggle (held is on) whose action toggles the hold.
+/// leaves the screen mid-press. For a screen reader it is a toggle (held is on) whose action toggles the hold; a hold
+/// begun by the screen reader also ends once when the button leaves the screen.
 struct TalkButton: View {
     private let role: Who
     private let held: Bool
@@ -210,7 +211,19 @@ struct TalkButton: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(held ? [.isButton, .isToggle, .isSelected] : [.isButton, .isToggle])
-        .accessibilityAction { onHold(!held) }
+        .accessibilityAction { toggleForScreenReader() }
+    }
+
+    /// The screen reader's action goes through the same tracker as a finger, so that the button leaving the screen
+    /// while a screen reader holds it sends its one release (`onDisappear`), as for a finger.
+    private func toggleForScreenReader() {
+        if held {
+            if tracker.isHeld { send(.up) } else { onHold(false) }
+        } else {
+            // A hold of this button that the screen did not take (another button was down) or already ended.
+            tracker = HoldTracker()
+            send(.down)
+        }
     }
 
     private func send(_ event: TouchEvent) {

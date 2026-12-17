@@ -118,8 +118,9 @@ struct FixWordSheet: View {
     }
 
     /// The alternatives are on their way: three still dots in `text/tertiary` where the chips will be, as tall as a
-    /// chip. Figma draws no such row; it does not move, so that snapshots and tests stay still. A screen reader reads
-    /// it as the question it answers, `fix.question`, as no string of its own exists.
+    /// chip. Figma draws no such row; it does not move, so that snapshots and tests stay still. A screen reader gets the
+    /// system's own indeterminate progress in its place (ruling I55, as Android's `ProgressBarRangeInfo.Indeterminate`):
+    /// no text of the app's.
     private var progress: some View {
         HStack(spacing: 6) {
             ForEach(0..<3, id: \.self) { _ in
@@ -128,9 +129,7 @@ struct FixWordSheet: View {
         }
         .padding(.horizontal, Tokens.space[4])
         .frame(height: 44)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(strings.get("fix.question", .ar))
-        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityRepresentation { ProgressView() }
         .accessibilityIdentifier("fix.progress")
     }
 

@@ -89,8 +89,10 @@ struct HalfSheet<Content: View>: View {
                 // only a faint edge shows above it (measured against reference frame 08).
                 .shadow(color: Palette.of(.ink).surfaceBase.opacity(0.28), radius: 20, x: 0, y: 12)
                 // A tap on the sheet's own surface (between its controls, on the handle) is the sheet's: it does not
-                // fall through to the scrim, which would close it.
+                // fall through to the scrim, which would close it. The surface is no element of its own for a screen
+                // reader (it would have no name).
                 .onTapGesture {}
+                .accessibilityHidden(true)
         )
         .contentShape(shape)
         .accessibilityElement(children: .contain)
