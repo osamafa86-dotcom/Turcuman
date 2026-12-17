@@ -4,7 +4,8 @@ import Testing
 import UIKit
 
 // The harness of the hosted tests: a view hosted in a window, and its accessibility elements as VoiceOver gets them,
-// read and activated. Shared by the screens' hosted tests.
+// read, activated and their custom actions performed (ruling I5: a view cannot be tapped by position in a unit test).
+// Shared by every screen's hosted tests.
 
 /// A view hosted in a window (402×874 unless `size` says otherwise) that is shown until `close()`. With `scene`, the window belongs to that window
 /// scene (so that what is set on the scene, such as its appearance, reaches it); otherwise to none.
@@ -55,6 +56,11 @@ final class Hosted<Content: View> {
         elements().first { $0.isButton && $0.label == label }
     }
 
+    /// The element labelled `label` exactly, anywhere in the tree.
+    func element(_ label: String) -> A11yElement? {
+        elements().first { $0.label == label }
+    }
+
     func close() {
         window.isHidden = true
         window.rootViewController = nil
@@ -93,6 +99,8 @@ struct A11yElement: CustomStringConvertible {
 
     var isButton: Bool { traits.contains(.button) }
     var isEnabled: Bool { !traits.contains(.notEnabled) }
+    var isSelected: Bool { traits.contains(.selected) }
+    var isHeader: Bool { traits.contains(.header) }
 
     /// The button labelled `label` inside this container.
     func button(_ label: String) -> A11yElement? {
@@ -113,8 +121,27 @@ struct A11yElement: CustomStringConvertible {
 
     @MainActor var customActions: [(name: String, perform: () -> Bool)] {
         (object.accessibilityCustomActions ?? []).map { action in
-            (name: action.name, perform: { action.actionHandler?(action) ?? false })
+            (name: action.name, perform: { Self.run(action) })
         }
+    }
+
+    /// The names of the custom actions VoiceOver offers on this element.
+    @MainActor var actionNames: [String] {
+        (object.accessibilityCustomActions ?? []).map(\.name)
+    }
+
+    /// Performs the custom action named `name`; false when there is none or it reports failure.
+    @MainActor func perform(_ name: String) -> Bool {
+        guard let action = object.accessibilityCustomActions?.first(where: { $0.name == name }) else { return false }
+        return Self.run(action)
+    }
+
+    /// Runs `action` as VoiceOver does: its handler, or else its target's selector.
+    @MainActor private static func run(_ action: UIAccessibilityCustomAction) -> Bool {
+        if let handler = action.actionHandler { return handler(action) }
+        guard let target = action.target as? NSObject else { return false }
+        _ = target.perform(action.selector, with: action)
+        return true
     }
 
     @MainActor func activate() -> Bool {
@@ -127,9 +154,11 @@ struct A11yElement: CustomStringConvertible {
             : "\(label)\(identifier.map { " #\($0)" } ?? "")"
     }
 
-    /// The element, or the container with what is inside it, followed by the containers inside it.
+    /// The element, or the container with what is inside it, followed by the containers inside it. Hidden views (a
+    /// list's cells kept for reuse) are not reached, as VoiceOver does not reach them.
     @MainActor static func collect(_ object: NSObject) -> [A11yElement] {
         if object.accessibilityElementsHidden { return [] }
+        if let view = object as? UIView, view.isHidden { return [] }
         if object.isAccessibilityElement { return [element(object, descendants: [])] }
         let inside = children(of: object).flatMap { collect($0) }
         let label = object.accessibilityLabel ?? ""

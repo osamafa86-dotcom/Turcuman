@@ -17,7 +17,7 @@ struct SettingsScreenTests {
 
     private func text(_ key: String) -> String { s.get(key, .ar) }
 
-    private func button(startingWith label: String, in host: ScreenHost<SettingsScreen>) -> ScreenElement? {
+    private func button(startingWith label: String, in host: Hosted<SettingsScreen>) -> A11yElement? {
         host.elements().first { $0.isButton && $0.label.hasPrefix(label) }
     }
 
@@ -26,7 +26,7 @@ struct SettingsScreenTests {
         defer { scratch.remove() }
         let settings = SettingsStore(defaults: scratch.defaults)
         #expect(settings.current == Settings(), "the defaults: speak, calm, normal, automatic, saving")
-        let host = ScreenHost(
+        let host = Hosted(
             SettingsScreen(settings: settings, history: try SwiftDataHistoryStore.inMemory(), strings: s, onBack: {}))
         defer { host.close() }
         await host.settle()
@@ -76,7 +76,7 @@ struct SettingsScreenTests {
 
     @Test func deleteAllAsksFirstAndDeletesOnlyOnConfirmation() async throws {
         let (store, _) = try ScreenSamples.frame11Store()
-        let host = ScreenHost(SettingsScreen(settings: MemorySettings(), history: store, strings: s, onBack: {}))
+        let host = Hosted(SettingsScreen(settings: MemorySettings(), history: store, strings: s, onBack: {}))
         defer { host.close() }
         await host.settle()
         let deleteAll = try #require(host.button(text("settings.deleteAll")), "\(host.elements())")
@@ -102,7 +102,7 @@ struct SettingsScreenTests {
     @Test func aDeleteAllThatFailsLeavesTheQuestionOpenAndDeletesNothing() async throws {
         let store = BrokenHistoryStore(try ScreenSamples.frame11Store().store)
         store.failDeleteAll = true
-        let host = ScreenHost(SettingsScreen(settings: MemorySettings(), history: store, strings: s, onBack: {}))
+        let host = Hosted(SettingsScreen(settings: MemorySettings(), history: store, strings: s, onBack: {}))
         defer { host.close() }
         await host.settle()
         #expect(try #require(host.button(text("settings.deleteAll")), "\(host.elements())").activate())
@@ -116,7 +116,7 @@ struct SettingsScreenTests {
 
     @Test func theWayBackCallsBackAndTheModeIsTwoSegmentsUnderItsLabel() async throws {
         var backs = 0
-        let host = ScreenHost(
+        let host = Hosted(
             SettingsScreen(
                 settings: MemorySettings(), history: try SwiftDataHistoryStore.inMemory(), strings: s,
                 onBack: { backs += 1 }))

@@ -41,7 +41,7 @@ struct SegmentedTests {
 
     @Test func eachSegmentIsAButtonAndTheChosenOneIsSelected() async throws {
         var chosen: [ListenMode] = []
-        let host = ScreenHost(
+        let host = Hosted(
             ThemeScope(.ink) {
                 control(.auto, onSelect: { chosen.append($0) }).environment(\.layoutDirection, .rightToLeft)
             })

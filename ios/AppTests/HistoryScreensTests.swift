@@ -22,14 +22,14 @@ struct HistoryScreenTests {
             onOpen: { opened.ids.append($0) }, onBack: { opened.backs += 1 })
     }
 
-    private func row(_ title: String, in host: ScreenHost<HistoryScreen>) -> ScreenElement? {
+    private func row(_ title: String, in host: Hosted<HistoryScreen>) -> A11yElement? {
         host.elements().first { $0.isButton && $0.label.contains(title) }
     }
 
     @Test func theRowsAreUnderTheirDayHeadersAndEachOpensItsConversation() async throws {
         let (store, ids) = try ScreenSamples.frame11Store()
         let opened = OpenLog()
-        let host = ScreenHost(screen(store, opened: opened))
+        let host = Hosted(screen(store, opened: opened))
         defer { host.close() }
         await host.settle()
         let headers = host.elements().filter(\.isHeader).map(\.label)
@@ -48,7 +48,7 @@ struct HistoryScreenTests {
 
     @Test func theScreenReadersDeleteActionDeletesTheRowAndADayWithNoRowLeftLosesItsHeader() async throws {
         let (store, ids) = try ScreenSamples.frame11Store()
-        let host = ScreenHost(screen(store))
+        let host = Hosted(screen(store))
         defer { host.close() }
         await host.settle()
         let delete = s.get("a11y.delete", .ar)
@@ -97,7 +97,7 @@ struct HistoryScreenTests {
     @Test func aListReadThatFailsKeepsTheRowsAlreadyShown() async throws {
         let store = BrokenHistoryStore(try ScreenSamples.frame11Store().store)
         let list = HistoryList(store: store, strings: s, now: { ScreenSamples.now }, timeZone: ScreenSamples.zone)
-        let host = ScreenHost(HistoryScreen(list: list, strings: s, onOpen: { _ in }, onBack: {}))
+        let host = Hosted(HistoryScreen(list: list, strings: s, onOpen: { _ in }, onBack: {}))
         defer { host.close() }
         await host.settle()
         #expect(row(ScreenSamples.frame11[0].title, in: host) != nil, "\(host.elements())")
@@ -121,7 +121,7 @@ struct HistoryScreenTests {
         let (inner, ids) = try ScreenSamples.frame11Store()
         let store = BrokenHistoryStore(inner)
         store.failDelete = true
-        let host = ScreenHost(screen(store))
+        let host = Hosted(screen(store))
         defer { host.close() }
         await host.settle()
         let title = ScreenSamples.frame11[2].title
@@ -135,7 +135,7 @@ struct HistoryScreenTests {
 
     @Test func anEmptyHistoryShowsTheWayBackTheTitleAndTheSearchFieldOnly() async throws {
         let opened = OpenLog()
-        let host = ScreenHost(screen(try SwiftDataHistoryStore.inMemory(), opened: opened))
+        let host = Hosted(screen(try SwiftDataHistoryStore.inMemory(), opened: opened))
         defer { host.close() }
         await host.settle()
         let labels = host.elements().map(\.label)
@@ -175,7 +175,7 @@ struct SavedConversationScreenTests {
 
     @Test func theBarSaysTheDayAndTimeAndTheLineUnderItTheTwoLanguages() async throws {
         let rig = ReplayRig()
-        let host = ScreenHost(screen(rig.controller(ScreenSamples.frame12), log: SavedLog()))
+        let host = Hosted(screen(rig.controller(ScreenSamples.frame12), log: SavedLog()))
         defer { host.close() }
         await host.settle()
         let title = try #require(host.element("اليوم · 14:20"), "\(host.elements())")
@@ -194,7 +194,7 @@ struct SavedConversationScreenTests {
 
     @Test func aReplayTapSpeaksTheStoredTranslationInItsLanguage() async throws {
         let rig = ReplayRig()
-        let host = ScreenHost(screen(rig.controller(ScreenSamples.frame12), log: SavedLog()))
+        let host = Hosted(screen(rig.controller(ScreenSamples.frame12), log: SavedLog()))
         defer { host.close() }
         await host.settle()
         let buttons = host.elements().filter { $0.isButton && $0.label == replayLabel }
@@ -218,7 +218,7 @@ struct SavedConversationScreenTests {
             SavedExchange(who: .me, source: "مرحبا", target: ""),
             SavedExchange(who: .me, source: "طويل", target: String(repeating: "a", count: length)),
         ]
-        let host = ScreenHost(screen(rig.controller(exchanges), exchanges: exchanges, log: SavedLog()))
+        let host = Hosted(screen(rig.controller(exchanges), exchanges: exchanges, log: SavedLog()))
         defer { host.close() }
         await host.settle()
         let buttons = host.elements().filter { $0.isButton && $0.label == replayLabel }
@@ -227,7 +227,7 @@ struct SavedConversationScreenTests {
 
     @Test func anEndedConnectionWhileAReplayWaitsShowsTheEndedCaption() async throws {
         let rig = ReplayRig()
-        let host = ScreenHost(screen(rig.controller(ScreenSamples.frame12), log: SavedLog()))
+        let host = Hosted(screen(rig.controller(ScreenSamples.frame12), log: SavedLog()))
         defer { host.close() }
         await host.settle()
         #expect(host.element(s.get("status.ended", .ar)) == nil)
@@ -240,7 +240,7 @@ struct SavedConversationScreenTests {
     @Test func copyAndShareGetTheStoredTextAndContinueGetsTheId() async throws {
         let rig = ReplayRig()
         let log = SavedLog()
-        let host = ScreenHost(screen(rig.controller(ScreenSamples.frame12), log: log))
+        let host = Hosted(screen(rig.controller(ScreenSamples.frame12), log: log))
         defer { host.close() }
         await host.settle()
         #expect(try #require(host.button(s.get("saved.copy", .ar))).activate())
@@ -262,7 +262,7 @@ struct SavedConversationScreenTests {
         let log = SavedLog()
         let controller = rig.controller(ScreenSamples.frame12)
         let made = screen(controller, log: log)
-        let host = ScreenHost(SavedHarness(shown: shown, screen: made))
+        let host = Hosted(SavedHarness(shown: shown, screen: made))
         defer { host.close() }
         await host.settle()
         #expect(try #require(host.elements().first { $0.label == replayLabel }).activate())
