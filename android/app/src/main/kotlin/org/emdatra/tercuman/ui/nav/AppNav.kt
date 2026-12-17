@@ -15,8 +15,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -97,7 +99,8 @@ fun AppNav(container: AppContainer) = AppNav(
  *
  * History, a saved conversation and settings use [screens]; each has a view-model of its back-stack entry where it
  * keeps state. A saved conversation is opened by id: one that is no longer in the store leaves at once. Its
- * "continue" opens the conversation route with `saved = id` in place of everything on the stack. Every way back,
+ * "continue" opens the conversation route with `saved = id` in place of everything on the stack; that entry continues
+ * it once, and never again, not even when Android restores the entry after killing the process. Every way back,
  * the screens' own buttons and the system back, goes back one step; the screens' own controls act only while their
  * entry is the current one, so a second tap during a transition does not go back twice.
  */
@@ -152,7 +155,7 @@ internal fun AppNav(
             ) { entry ->
                 val saved = entry.arguments?.getString("id")?.toLongOrNull()
                 val viewModel = viewModel { newConversation() }
-                val continued = viewModel { SavedContinuation() }
+                val continued = viewModel { SavedContinuation(createSavedStateHandle()) }
                 LaunchedEffect(viewModel, saved) {
                     if (saved != null && continued.id != saved) {
                         continued.id = saved
@@ -199,11 +202,23 @@ internal fun AppNav(
 }
 
 /**
- * Which saved conversation the conversation's view-model has been asked to continue; it lives as long as that
- * view-model (the same back-stack entry), so a recomposition or a return to the conversation does not ask again.
+ * Which saved conversation the conversation's view-model has been asked to continue. It lives as long as that
+ * view-model (the same back-stack entry), so a recomposition, a configuration change or a return to the conversation
+ * does not ask again. It is also kept in the entry's saved [state], which Android restores with the route after it
+ * killed the process: the route still says `saved = id`, but the new view-model is not asked to continue it, so the
+ * conversation screen starts empty and the conversation is in the history (spec §5; review I1).
  */
-private class SavedContinuation : ViewModel() {
-    var id: Long? = null
+private class SavedContinuation(private val state: SavedStateHandle) : ViewModel() {
+    var id: Long?
+        get() = state[KEY]
+        set(value) {
+            state[KEY] = value
+        }
+
+    private companion object {
+        /** Not `id`: the handle also holds the route's arguments under their own names. */
+        const val KEY = "continued"
+    }
 }
 
 /**
