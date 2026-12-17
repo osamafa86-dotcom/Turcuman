@@ -65,6 +65,13 @@ public struct ReplayUi: Equatable, Sendable {
 /// - The replay is sent as `speak` (`r1`, `r2`, …, the stored translation and its language) once the session is
 ///   online. One replay waits at a time; a newer tap replaces it. A tap while a replay plays or is on its way stops
 ///   it in the player first, and audio for it that arrives later is dropped: the newer replay replaces it.
+/// - Several lines can be asked at once (`replay(lines:)`): the enabled ones are played in the given order, a hidden or
+///   disabled one is skipped. The first is asked as a single replay is; each next one is sent as a new `speak` when the
+///   player reports `ended` for the replay sent before it, and only for that one (an `ended` caused by a newer tap's
+///   `stop` comes when `current` is already nil and advances nothing). A newer `replay(lines:)` or `replay(line:)`
+///   replaces what is left of the list. The list is emptied before the player is stopped when the session closes
+///   (every path) and when an interruption begins, so that stopping the player never sends the next line. After a
+///   drop, a line sent and not started waits again (above) and the rest of the list stays behind it.
 /// - The session's audio goes to the player; the player's events for the replays it sent are reported as
 ///   `playback`.
 /// - With nothing playing, the client is stopped (`bye`) 60 s after the last playback ended, after it came online
@@ -119,6 +126,8 @@ public struct ReplayUi: Equatable, Sendable {
     private var replays = 0
     /// The line asked for and not playing yet (`ReplayUi.waiting`).
     private var asked: Int?
+    /// The lines still to be sent after the one asked for, in order.
+    private var queue: [Int] = []
     /// When the open session's latest `hello` was sent, by `scheduler`; nil before its first.
     private var helloAt: Duration?
     private var depth = 0
@@ -151,18 +160,27 @@ public struct ReplayUi: Equatable, Sendable {
 
     /// Plays the translation of line `line` (an index into the saved exchanges) again, when its button is enabled.
     public func replay(line: Int) {
+        replay(lines: [line])
+    }
+
+    /// Plays the translations of the lines `lines` (indexes into the saved exchanges) one after the other, in the
+    /// given order; a line whose button is not enabled is skipped. Replaces what a former call left to play.
+    public func replay(lines: [Int]) {
         handling {
-            guard exchanges.indices.contains(line), Self.offer(exchanges[line]) == .enabled else { return }
+            let playable = lines.filter { exchanges.indices.contains($0) && Self.offer(exchanges[$0]) == .enabled }
+            guard let line = playable.first else { return }
             if client == nil {
                 guard open() else { return }
             } else {
                 guard route.acquire() else { return }
             }
             ended = nil
+            queue = [] // what is left of an earlier list is replaced
             if let old = current {
                 current = nil
                 player.handle(.stop(id: old))
             }
+            queue = Array(playable.dropFirst())
             waiting = line
             asked = line
             sendWaiting()
@@ -232,6 +250,7 @@ public struct ReplayUi: Equatable, Sendable {
     private func close() {
         guard let c = client else { return }
         client = nil // what it reports from here on is ignored
+        queue = [] // before the player is stopped: its `ended` must not send the next line
         cancelIdle()
         c.stop()
         slot.release(c)
@@ -250,8 +269,10 @@ public struct ReplayUi: Equatable, Sendable {
         guard let line = waiting, let c = client, c.state.connection == .online else { return }
         if let helloAt, scheduler.now - helloAt > Self.replaySessionAge {
             // Too old to carry a replay (ruling I60): end it and send the line on a fresh session once it is online.
+            let rest = queue
             close()
             guard open() else { return }
+            queue = rest
             waiting = line
             asked = line
             return
@@ -345,12 +366,18 @@ public struct ReplayUi: Equatable, Sendable {
             // `current` is nil while a tap stops the replay it replaces.
             if id == current || current == nil { playing = nil }
             client?.send(.playback(id: id, state: .ended))
+            if id == current, !queue.isEmpty {
+                waiting = queue.removeFirst()
+                asked = waiting
+                sendWaiting()
+            }
             if playing == nil { armIdle() }
         }
     }
 
     private func onInterruption(_ event: AudioInterruption) {
         guard event == .began else { return }
+        queue = [] // the sequence ends: the `ended` of the stop below sends nothing
         player.stopAll()
     }
 
