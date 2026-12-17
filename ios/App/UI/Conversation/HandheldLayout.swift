@@ -17,7 +17,7 @@ private let olderOpacity = 0.5
 /// `ExchangeBlock` per utterance, the newest Live, the one before at 0.8, older ones at 0.5), and the listen button
 /// over the `Waveform`; in push-to-talk mode two talk buttons stand in its place, the owner's at the leading edge
 /// (A26). The owner's caption stands over the newest exchange; when the connection has ended it is the control that
-/// starts again. The list follows the halves' scroll rule (`NewestAtBottom`).
+/// starts again. The list follows the halves' scroll rule (`TranscriptScroll`).
 ///
 /// `sheet` (the fix sheet or the owner's language sheet) covers everything under the controls row and reaches the
 /// screen's bottom edge. `held` is the talk button that is down; `onHold` reports a press or a release.
@@ -116,17 +116,14 @@ struct HandheldLayout<Sheet: View>: View {
         if items.isEmpty {
             LonelyCaption(caption: ui.ownerCaption, reader: .me, speaker: ui.speaker, onTap: captionTap)
         } else {
-            NewestAtBottom(newest: items.last?.id, spacing: Tokens.space[5]) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    let fromNewest = items.count - 1 - index
-                    VStack(alignment: .leading, spacing: Tokens.space[1]) {
-                        if fromNewest == 0, let caption = ui.ownerCaption {
-                            CaptionOverLines(caption: caption, speaker: ui.speaker, onTap: captionTap)
-                        }
-                        exchange(item, live: fromNewest == 0)
-                            .opacity(fromNewest == 0 ? 1 : fromNewest == 1 ? previousOpacity : olderOpacity)
+            TranscriptScroll(items: items, spacing: Tokens.space[5]) { item in
+                let fromNewest = items.count - 1 - (items.firstIndex { $0.id == item.id } ?? 0)
+                VStack(alignment: .leading, spacing: Tokens.space[1]) {
+                    if fromNewest == 0, let caption = ui.ownerCaption {
+                        CaptionOverLines(caption: caption, speaker: ui.speaker, onTap: captionTap)
                     }
-                    .id(item.id)
+                    exchange(item, live: fromNewest == 0)
+                        .opacity(fromNewest == 0 ? 1 : fromNewest == 1 ? previousOpacity : olderOpacity)
                 }
             }
         }

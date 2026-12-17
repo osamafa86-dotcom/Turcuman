@@ -134,11 +134,8 @@ private struct Transcript: View {
         if lines.isEmpty {
             empty
         } else {
-            NewestAtBottom(newest: lines.last?.id, spacing: Tokens.space[4]) {
-                ForEach(lines) { line in
-                    row(line).id(line.id)
-                }
-            }
+            // A scroll view of its own, with its own state: lines that come back after an empty half open at the newest.
+            TranscriptScroll(items: lines, spacing: Tokens.space[4]) { line in row(line) }
             .overlay(alignment: .top) {
                 // Older lines fade into the surface towards the controls row.
                 LinearGradient(colors: [palette.surfaceBase, palette.surfaceBase.opacity(0)], startPoint: .top, endPoint: .bottom)
@@ -227,23 +224,22 @@ struct CaptionOverLines: View {
     }
 }
 
-/// A list whose newest entry is at the bottom, the reader's edge, used by both halves and by the handheld layout.
-/// Fewer entries than the room gather at the bottom. The scroll rule (Task 12B, item 1): a new entry (`newest`
-/// changes) brings the list to it; at the newest entry the bottom is kept while that entry grows; once the reader has
-/// scrolled back, an entry growing scrolls nothing. Each entry of `content` carries its own `.id`, the one `newest`
-/// names.
-struct NewestAtBottom<Content: View>: View {
-    private let newest: String?
-    private let spacing: CGFloat
-    private let content: Content
-    /// Whether the reader is at the newest entry: the entries' lower edge is at the list's.
+/// The scrolling entries of a transcript (a half's lines, the handheld layout's exchanges), the newest at the bottom,
+/// `spacing` apart. A new entry scrolls to it. While the reader is at the newest entry the transcript keeps to it as that
+/// entry grows (the bottom anchor); once the reader has scrolled back, nothing moves until a new entry arrives.
+///
+/// "At the newest entry" changes only on what the reader does, never on the entries growing: it becomes true when the
+/// entries' lower edge is at the transcript's (within 2 pt), and false only when the entries move towards the reader's
+/// edge while their lower edge is past it, which is a scroll back. An entry growing moves the lower edge alone (or, as
+/// the anchor follows, moves the entries away from the reader's edge), so a frame in which the entry has grown and the
+/// offset has not yet followed cannot turn the anchor off. The state lives as long as this scroll view.
+struct TranscriptScroll<Item: Identifiable, Row: View>: View where Item.ID == String {
+    let items: [Item]
+    let spacing: CGFloat
+    @ViewBuilder let row: (Item) -> Row
     @State private var atNewest = true
-
-    init(newest: String?, spacing: CGFloat, @ViewBuilder content: () -> Content) {
-        self.newest = newest
-        self.spacing = spacing
-        self.content = content()
-    }
+    /// The entries' upper edge in the transcript's coordinate space at the last change.
+    @State private var lastTop = CGFloat.infinity
 
     var body: some View {
         GeometryReader { geometry in
@@ -251,21 +247,28 @@ struct NewestAtBottom<Content: View>: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: spacing) {
-                        content
+                        ForEach(items) { item in
+                            row(item).id(item.id)
+                        }
                     }
                     // Fewer entries than the room: they gather at the reader's edge.
                     .frame(maxWidth: .infinity, minHeight: room, alignment: .bottom)
-                    .onGeometryChange(for: Bool.self) { entries in
-                        entries.frame(in: .named(transcriptSpace)).maxY <= room + 2
-                    } action: { atNewest = $0 }
+                    .onGeometryChange(for: CGRect.self) { content in
+                        content.frame(in: .named(transcriptSpace))
+                    } action: { frame in
+                        if frame.maxY <= room + 2 {
+                            atNewest = true
+                        } else if frame.minY > lastTop + 0.25 {
+                            atNewest = false
+                        }
+                        lastTop = frame.minY
+                    }
                 }
                 .coordinateSpace(.named(transcriptSpace))
                 .scrollIndicators(.hidden)
-                // At the newest entry the list keeps to it while that entry grows; scrolled back, it stays where the
-                // reader is (a partial does not pull the reader to the newest entry).
                 .defaultScrollAnchor(atNewest ? .bottom : nil)
-                // A new entry brings the list back to the newest, as Android (keyed on the newest entry's id).
-                .onChange(of: newest) { _, newest in
+                // A new entry brings the transcript back to the newest, as Android (keyed on the newest entry's id).
+                .onChange(of: items.last?.id) { _, newest in
                     if let newest { proxy.scrollTo(newest, anchor: .bottom) }
                 }
             }

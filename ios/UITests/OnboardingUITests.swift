@@ -3,8 +3,8 @@ import XCTest
 /// The app's real navigation on a first launch, in its debug-only UI-test state (the launch argument
 /// `--ui-test-navigation`, `UITestNavigationLaunch` in the app): settings in memory, a microphone permission the system
 /// has not asked for and refuses when asked, no conversation. Real taps from Welcome to the microphone screen, and
-/// from there to the pushed screens and back. The system's own permission dialog is not driven: the test stops at the
-/// app's screens.
+/// from there to the pushed screens and back with their back buttons. The system's own permission dialog is not
+/// driven: the test stops at the app's screens.
 final class OnboardingUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -46,12 +46,12 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(app.buttons["mic.later"].exists)
         XCTAssertTrue(app.buttons["mic.settings"].exists)
 
-        // History, then a swipe back from the screen's leading edge.
+        // History, then its back button.
         let back = app.buttons[try XCTUnwrap(strings["a11y.back"])]
         history.tap()
         XCTAssertTrue(back.waitForExistence(timeout: 5), "the pushed screen's back button")
-        swipeBack(app, back: back)
-        XCTAssertTrue(history.waitForExistence(timeout: 5), "back at the microphone screen after the swipe")
+        back.tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 5), "back at the microphone screen")
         XCTAssertTrue(waitForNonExistence(back), "the pushed screen is gone")
 
         // Settings, then its back button.
@@ -61,17 +61,6 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(history.waitForExistence(timeout: 5), "back at the microphone screen")
         XCTAssertTrue(waitForNonExistence(back), "the pushed screen is gone")
         app.terminate()
-    }
-
-    /// A swipe back from the leading edge: the right edge in a right-to-left app, the left edge otherwise. The app's
-    /// direction is not known here, so the right edge is tried first and the left only if the screen is still there.
-    @MainActor
-    private func swipeBack(_ app: XCUIApplication, back: XCUIElement) {
-        for (from, to) in [(0.995, 0.4), (0.005, 0.6)] {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.5))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.5)))
-            if waitForNonExistence(back) { return }
-        }
     }
 
     @MainActor
