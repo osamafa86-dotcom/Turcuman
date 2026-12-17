@@ -356,7 +356,7 @@ jobs:
                 *) echo "FAIL the search of the archived app did not run (grep $found)" >> "$report"
                    status=1 ;;
               esac
-              for argument in --ui-test-conversation --ui-test-navigation; do
+              for argument in --ui-test-conversation --ui-test-navigation --ui-test-seeded; do
                 if grep -q -F -e "$argument" "$RUNNER_TEMP/ui-test-strings-debug.txt"; then
                   echo "ok   control: the Debug build of the tests holds $argument" >> "$report"
                 else
@@ -367,6 +367,10 @@ jobs:
             else
               status=1
             fi
+          else
+            # No app where the archive puts it: nothing above was checked, so the check cannot pass.
+            echo "FAIL the archived app is not at $app" >> "$report"
+            status=1
           fi
           if [ -f "$RUNNER_TEMP/archive.log" ]; then
             { echo "== the last 60 lines of the archive log"; tail -n 60 "$RUNNER_TEMP/archive.log"; } >> "$report"

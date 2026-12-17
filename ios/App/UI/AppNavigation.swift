@@ -1,17 +1,23 @@
 import SwiftUI
 import TercumanCore
+import UIKit
 
 /// The core's `AppRouter` for SwiftUI: it holds the router and copies what the router shows (`screen`, `path`,
-/// `micAction`) into observable properties each time the router reports a change. It decides nothing: every event goes
-/// to `router`.
+/// `micAction`) into observable properties each time the router reports a change, and tells `screens` the new path
+/// (which closes a saved conversation taken off it). It decides nothing: every event goes to `router`.
 @MainActor @Observable final class NavigationModel {
     @ObservationIgnored let router: AppRouter
+    /// What the pushed screens use, and the saved conversation open on top.
+    @ObservationIgnored let screens: PushedScreens
+    /// The edge swipe back's gate, one for the stack's life.
+    @ObservationIgnored let swipeBack = SwipeBackGate()
     private(set) var screen: RootScreen
     private(set) var path: [PushedScreen]
     private(set) var micAction: MicAction?
 
-    init(router: AppRouter) {
+    init(router: AppRouter, screens: PushedScreens) {
         self.router = router
+        self.screens = screens
         screen = router.screen
         path = router.path
         micAction = router.micAction
@@ -36,16 +42,25 @@ import TercumanCore
         screen = router.screen
         path = router.path
         micAction = router.micAction
+        screens.pathChanged(router.path)
+        // A saved conversation the router was asked for without being opened from a history row has nothing to show:
+        // it is closed at once, before the stack ever draws it (never an empty saved screen).
+        if case .saved(let id)? = router.path.last, screens.page(for: id) == nil {
+            router.back()
+        }
     }
 }
 
 /// The app's screens and the way between them (spec §5): a `NavigationStack` whose root is the router's `screen`
 /// (Welcome, the microphone screen, or the conversation's place: these take turns at the root, so the conversation has
-/// no back button) and whose path is the router's `path` (history, a saved conversation, settings: placeholders until
-/// Task 13). It forwards the taps, the closed screens and the scene's phase to the router and draws its answers.
+/// no back button) and whose path is the router's `path` (history, a saved conversation, settings). It forwards the
+/// taps, the closed screens and the scene's phase to the router and draws its answers.
 ///
 /// `conversation` draws the conversation for the router (the app gives `ConversationRoute` over the container's model;
-/// the router tells that model when it is visible).
+/// the router tells that model when it is visible). The pushed screens are drawn over `navigation.screens`: a history
+/// row opens its conversation (`PushedScreens.openSaved`), a saved conversation's Continue goes to the router's
+/// `continueSaved`, and every back control to the router's `back()`. A pushed screen is also left by the system's edge
+/// swipe back (`SwipeBackGate`), which shortens the stack's path and so reaches the router as `back()`.
 ///
 /// The status bar: Welcome and the conversation's facing layout have Porcelain at the top, so while one of them is
 /// shown with nothing pushed the window asks for dark status-bar content (the light colour scheme, A62); the
@@ -75,17 +90,46 @@ struct AppNavigation<Conversation: View>: View {
         NavigationStack(path: $bound.stackPath) {
             root
                 .toolbar(.hidden, for: .navigationBar)
+                .background { SwipeBackHook(gate: navigation.swipeBack) }
                 .navigationDestination(for: PushedScreen.self) { pushed in
-                    PlaceholderScreen(title: title(of: pushed), strings: strings, onBack: { navigation.router.back() })
+                    destination(pushed)
                         .toolbar(.hidden, for: .navigationBar)
+                        .background { SwipeBackHook(gate: navigation.swipeBack) }
                 }
         }
         .preferredColorScheme(statusBarScheme)
         .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         // Active: the scene is in front (also its phase when the root first appears); inactive and background: it is
-        // not. The router reads the permission when the scene becomes active and tells the conversation.
+        // not. The router reads the permission when the scene becomes active and tells the conversation; a saved
+        // conversation's replay closes when the scene leaves the front.
         .onChange(of: scenePhase, initial: true) { _, phase in
             navigation.router.setActive(phase == .active)
+            navigation.screens.sceneActive(phase == .active)
+        }
+    }
+
+    /// A pushed screen over the container's objects; each back control calls the router's `back()`.
+    @ViewBuilder private func destination(_ pushed: PushedScreen) -> some View {
+        let router = navigation.router
+        let screens = navigation.screens
+        switch pushed {
+        case .history:
+            HistoryScreen(
+                store: screens.history, strings: strings,
+                onOpen: { screens.openSaved($0, router: router) }, onBack: { router.back() })
+        case .saved(let id):
+            if let page = screens.page(for: id) {
+                SavedConversationScreen(
+                    conversation: page.conversation, exchanges: page.exchanges, controller: page.controller,
+                    strings: strings, onContinue: { router.continueSaved($0) }, onBack: { router.back() },
+                    copy: { screens.copy($0) }, share: { screens.share($0) })
+            } else {
+                // Not reached: `NavigationModel` closes a saved screen with nothing to show before it is drawn.
+                SurfaceOnly()
+            }
+        case .settings:
+            SettingsScreen(
+                settings: screens.settings, history: screens.history, strings: strings, onBack: { router.back() })
         }
     }
 
@@ -117,25 +161,136 @@ struct AppNavigation<Conversation: View>: View {
         case .microphone: return nil
         }
     }
+}
 
-    private func title(of screen: PushedScreen) -> String {
-        switch screen {
-        case .history: strings.get("history.title", .ar)
-        case .settings: strings.get("settings.title", .ar)
-        case .saved: ""
+/// The screens' surface in the system's mode, and nothing on it.
+private struct SurfaceOnly: View {
+    var body: some View {
+        Surface().systemThemeScope()
+    }
+
+    private struct Surface: View {
+        @Environment(\.palette) private var palette
+
+        var body: some View {
+            palette.surfaceBase.ignoresSafeArea()
+        }
+    }
+}
+
+/// The app's navigation over its container: the conversation is `ConversationRoute` over the container's model, and
+/// the pushed screens use the container's objects (what `TercumanApp` shows).
+struct ContainerNavigation: View {
+    let container: AppContainer
+    let navigation: NavigationModel
+
+    var body: some View {
+        let conversation = container.conversation
+        let strings = container.strings
+        AppNavigation(navigation: navigation, strings: strings, handheld: { conversation.handheld }) { router in
+            ConversationRoute(
+                model: conversation, strings: strings,
+                openHistory: { router.openHistory() }, openSettings: { router.openSettings() }
+            )
         }
     }
 }
 
 extension NavigationModel {
-    /// The app's navigation over `container`: its settings, the phone's microphone permission, its conversation, and
-    /// the app's page in Settings.
-    static func live(_ container: AppContainer) -> NavigationModel {
+    /// The app's navigation over `container`: its settings, the microphone permission (the phone's in the app), its
+    /// conversation, the app's page in Settings, and the pushed screens over the container's objects.
+    static func live(
+        _ container: AppContainer, permission: any MicPermission = SystemMicPermission(),
+        openAppSettings: @escaping @MainActor () -> Void = { AppSettingsPage.open() }
+    ) -> NavigationModel {
         NavigationModel(
             router: AppRouter(
-                settings: container.settings, permission: SystemMicPermission(), conversation: container.conversation,
-                openAppSettings: { AppSettingsPage.open() }
-            )
+                settings: container.settings, permission: permission, conversation: container.conversation,
+                openAppSettings: openAppSettings
+            ),
+            screens: PushedScreens(container)
         )
+    }
+}
+
+// MARK: - The swipe back
+
+/// The system's edge swipe back over a pushed screen (ruling I54). The screens draw their own bar (`NavBar`,
+/// `ScreenHeader`), so the system's bar is hidden, and UIKit then refuses its edge swipe. This one object, made once
+/// for the stack's life, becomes the delegate of the stack's `interactivePopGestureRecognizer` and lets it begin only
+/// while a screen is pushed and no transition runs: never on the root, where it would freeze the stack. The pop it
+/// makes shortens the stack's path, which reaches the router as `back()` (`NavigationModel.stackPath`), so the router's
+/// path and the stack's agree. The edge is UIKit's: the leading edge of the phone's language (the left for English,
+/// the right for Arabic). Only the edge recogniser is touched, so a history row's own swipe keeps working.
+@MainActor final class SwipeBackGate: NSObject, UIGestureRecognizerDelegate {
+    private weak var stack: UINavigationController?
+    #if DEBUG
+    /// Debug builds only: what the gate last saw, for the UI tests' diagnostics (`ui-test.swipe`).
+    private(set) var report = "not installed"
+    #endif
+
+    /// Takes the edge swipe of `stack`: becomes its delegate (once) and keeps it enabled. Called each time a screen
+    /// of the stack appears, since SwiftUI may switch the recogniser off when it hides the bar.
+    func install(on stack: UINavigationController?) {
+        guard let stack, let swipe = stack.interactivePopGestureRecognizer else { return }
+        self.stack = stack
+        if swipe.delegate !== self { swipe.delegate = self }
+        if !swipe.isEnabled { swipe.isEnabled = true }
+        #if DEBUG
+        report = "installed depth=\(stack.viewControllers.count)"
+        #endif
+    }
+
+    /// Whether `stack`'s edge swipe is ours and would begin now (for the tests).
+    func governs(_ stack: UINavigationController) -> Bool {
+        stack.interactivePopGestureRecognizer?.delegate === self
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let stack else { return false }
+        let begin = stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
+        #if DEBUG
+        report = "asked depth=\(stack.viewControllers.count) begin=\(begin)"
+        #endif
+        return begin
+    }
+}
+
+/// Placed behind the root and every pushed screen: when its screen appears, it hands the stack's edge swipe to the
+/// gate.
+private struct SwipeBackHook: UIViewControllerRepresentable {
+    let gate: SwipeBackGate
+
+    func makeUIViewController(context: Context) -> HookController {
+        HookController(gate: gate)
+    }
+
+    func updateUIViewController(_ controller: HookController, context: Context) {}
+
+    final class HookController: UIViewController {
+        private let gate: SwipeBackGate
+
+        init(gate: SwipeBackGate) {
+            self.gate = gate
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.isUserInteractionEnabled = false
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            gate.install(on: navigationController)
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            gate.install(on: navigationController)
+        }
     }
 }

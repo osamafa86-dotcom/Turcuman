@@ -43,7 +43,7 @@ import UIKit
     init(
         controller: ConversationController,
         aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) },
-        keepAwake: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
+        keepAwake: @escaping @MainActor (Bool) -> Void = ConversationModel.keepPhoneAwake
     ) {
         self.controller = controller
         self.aroundHidden = aroundHidden
@@ -109,6 +109,11 @@ import UIKit
     func continueSaved(id: Int) { controller.continueSaved(id: id) }
 
     // MARK: -
+
+    /// The app's `keepAwake`: the phone does not lock while `on` (`UIApplication.isIdleTimerDisabled`).
+    static func keepPhoneAwake(_ on: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = on
+    }
 
     /// The one place where `isVisible` changes, and the idle timer with it.
     private func setVisible(_ visible: Bool) {

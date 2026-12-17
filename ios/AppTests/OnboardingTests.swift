@@ -181,19 +181,21 @@ struct OnboardingTests {
     /// The stack's path shrinking by two at once (as when the system pops to the root) closes both screens in the
     /// router, one `back()` each; the stack follows the router's path, and a path the stack makes longer is ignored.
     @Test func thePathShrinkingByTwoClosesBothScreens() async throws {
-        let rig = NavigationRig(onboarded: true, status: .granted)
+        let history = MemoryHistoryStore()
+        let id = try history.save(id: nil, startedAt: Date(), pair: savedArTr, exchanges: savedRentDialogue)
+        let rig = NavigationRig(onboarded: true, status: .granted, history: history)
         let hosted = Hosted(rig.view(strings: s))
         defer { hosted.close() }
         await hosted.settle()
         rig.navigation.router.openHistory()
-        rig.navigation.router.openSaved(7)
+        rig.navigation.screens.openSaved(id, router: rig.navigation.router)
         await hosted.settle()
-        #expect(rig.navigation.path == [.history, .saved(7)])
+        #expect(rig.navigation.path == [.history, .saved(id)])
         #expect(navigationController(in: hosted.host)?.viewControllers.count == 3)
         #expect(rig.conversation.calls == ["visible", "hidden"])
 
-        rig.navigation.stackPath = [.history, .saved(7), .settings]
-        #expect(rig.navigation.path == [.history, .saved(7)])
+        rig.navigation.stackPath = [.history, .saved(id), .settings]
+        #expect(rig.navigation.path == [.history, .saved(id)])
 
         rig.navigation.stackPath = []
         await hosted.settle()
@@ -203,7 +205,7 @@ struct OnboardingTests {
         #expect(rig.conversation.calls == ["visible", "hidden", "visible"])
 
         rig.navigation.router.openHistory()
-        rig.navigation.router.openSaved(7)
+        rig.navigation.screens.openSaved(id, router: rig.navigation.router)
         rig.navigation.stackPath = [.history]
         #expect(rig.navigation.router.path == [.history])
     }
@@ -375,6 +377,31 @@ struct OnboardingTests {
     func continueSaved(id: Int) { calls.append("continue \(id)") }
 }
 
+/// An audio route that is always granted and counts what it is asked.
+@MainActor final class CountingRoute: AudioRoute {
+    var onInterruption: (@MainActor (AudioInterruption) -> Void)?
+    private(set) var acquires = 0
+    private(set) var releases = 0
+    private(set) var acquired = false
+
+    func acquire() -> Bool {
+        acquires += 1
+        acquired = true
+        return true
+    }
+
+    func release() {
+        releases += 1
+        acquired = false
+    }
+}
+
+/// What a saved conversation's copy and share were given.
+@MainActor final class TextLog {
+    var copied: [String] = []
+    var shared: [String] = []
+}
+
 /// How often the app's page in Settings was opened.
 @MainActor final class SettingsPageLog {
     var opened = 0
@@ -397,29 +424,55 @@ struct OnboardingTests {
 }
 
 /// The navigation over in-memory settings, a fake permission and a fake conversation; the conversation's place draws
-/// `ConversationProbe`.
+/// `ConversationProbe`. The pushed screens use `history` and, for a saved conversation's replay, connections that the
+/// test drives (`factory`), one slot, a player over a fake sink and a route that counts what it is asked; copy and
+/// share are recorded.
 @MainActor final class NavigationRig {
     let settings: MemorySettings
     let permission: FakeMicPermission
     let conversation: FakeConversationScreen
     let settingsPage: SettingsPageLog
     let seen = SeenEnvironment()
+    let history: any HistoryStore
+    let factory: TransportFactory
+    let route: CountingRoute
+    let texts: TextLog
     let navigation: NavigationModel
 
-    init(onboarded: Bool, status: MicStatus, answer: MicStatus = .denied) {
+    init(
+        onboarded: Bool, status: MicStatus, answer: MicStatus = .denied,
+        history: any HistoryStore = MemoryHistoryStore()
+    ) {
         let settings = MemorySettings(Settings(onboarded: onboarded))
         let permission = FakeMicPermission(status, answer: answer)
         let conversation = FakeConversationScreen()
         let page = SettingsPageLog()
+        let scheduler = ClockScheduler()
+        let factory = TransportFactory()
+        let route = CountingRoute()
+        let texts = TextLog()
+        self.factory = factory
+        self.route = route
+        self.texts = texts
         self.settings = settings
         self.permission = permission
         self.conversation = conversation
+        self.history = history
         settingsPage = page
         navigation = NavigationModel(
             router: AppRouter(
                 settings: settings, permission: permission, conversation: conversation,
                 openAppSettings: { page.opened += 1 }
-            )
+            ),
+            screens: PushedScreens(
+                history: history, settings: settings,
+                newSession: { hello, pair, initial in
+                    SessionClient(
+                        newTransport: { factory.make("00000000-0000-4000-8000-000000000000") },
+                        hello: hello, pair: pair, initial: initial, scheduler: scheduler)
+                },
+                slot: SessionSlot(), player: PCMPlayer(sink: FakeSink(), scheduler: scheduler), route: route,
+                scheduler: scheduler, copy: { texts.copied.append($0) }, share: { texts.shared.append($0) })
         )
     }
 

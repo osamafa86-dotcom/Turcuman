@@ -96,9 +96,9 @@ TestFlight builds are made by the owner's release pipeline, not from this reposi
 runner, in `ios/` of a checkout of this repository, it:
 
 1. runs `bash ci/prepare-release.sh` with `TERCUMAN_ENGINE_HOST` (the engine's host name) and `TERCUMAN_APP_TOKEN`
-   (the app password) in the environment. The script writes `Secrets.xcconfig` from those two values, runs
-   `xcodegen generate` (it installs nothing: XcodeGen must be on `PATH`) and copies `Package.resolved` into the
-   generated project. It stops with a message when a value is missing or breaks the rules of "The build values"
+   (the app password) in the environment, after fetching XcodeGen 2.49.1 by version, checking its checksum and
+   putting it first on `PATH`. The script writes `Secrets.xcconfig` from those two values, runs `xcodegen generate`
+   (it installs nothing itself) and copies `Package.resolved` into the generated project. It stops with a message when a value is missing or breaks the rules of "The build values"
    above (a leading `https://` or `wss://`, in any letter case, and a trailing `/` on the host are dropped). It
    prints the accepted host and never the token; an error message names the variable and the kind of problem,
    never the rejected value. It turns off command tracing inherited from its caller;

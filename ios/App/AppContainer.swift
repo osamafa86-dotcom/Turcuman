@@ -13,7 +13,8 @@ import UIKit
 @MainActor final class AppContainer {
     let strings: Strings
     let settings: SettingsStore
-    /// In memory until the SwiftData store of Task 13 takes its place.
+    /// The saved conversations: on this phone (`SwiftDataHistoryStore`) in the app, in memory when that store cannot
+    /// be opened (`onDeviceHistory`).
     let history: any HistoryStore
     let slot: SessionSlot
     let mic: any Mic
@@ -36,7 +37,7 @@ import UIKit
         newTransport: @escaping @MainActor (_ installId: String) -> any Transport,
         scheduler: any Scheduler = ClockScheduler(), clock: @escaping @MainActor () -> Date = { Date() },
         aroundHidden: @escaping @MainActor (_ work: () -> Void) -> Void = { ConversationModel.inBackgroundTask($0) },
-        keepAwake: @escaping @MainActor (Bool) -> Void = { UIApplication.shared.isIdleTimerDisabled = $0 }
+        keepAwake: @escaping @MainActor (Bool) -> Void = ConversationModel.keepPhoneAwake
     ) {
         let settings = SettingsStore(defaults: defaults)
         let player = PCMPlayer(sink: sink, scheduler: scheduler)
@@ -79,11 +80,26 @@ import UIKit
         if engine.url == nil { Log.noAddress() }
         let audio = AudioEngine()
         return AppContainer(
-            strings: strings, defaults: .standard, mic: audio, sink: audio, route: AudioSessionController(),
+            strings: strings, defaults: .standard, history: onDeviceHistory(), mic: audio, sink: audio,
+            route: AudioSessionController(),
             newTransport: { installId in
                 URLSessionTransport(url: engine.url, token: engine.token, installId: installId)
             }
         )
+    }
+
+    /// The history on this phone (`SwiftDataHistoryStore.onDevice()`, given by `open`), or, when it cannot be opened,
+    /// a store in memory, on purpose: translation works even when history cannot. A debug build logs that it happened
+    /// (the operation and the error's type and code only).
+    static func onDeviceHistory(
+        _ open: () throws -> any HistoryStore = { try SwiftDataHistoryStore.onDevice() }
+    ) -> any HistoryStore {
+        do {
+            return try open()
+        } catch {
+            StoreFailure.log("history.openStore", error)
+            return MemoryHistoryStore()
+        }
     }
 
     /// The one reader of the bundled `strings.json`.

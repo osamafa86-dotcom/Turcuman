@@ -82,6 +82,15 @@ struct AppContainerTests {
         #expect(t.closed)
     }
 
+    /// The app's history is the store on the phone; when that cannot be opened, one in memory, so that translation
+    /// works even when history cannot.
+    @Test func aHistoryStoreThatCannotBeOpenedFallsBackToOneInMemory() throws {
+        struct Refused: Error {}
+        #expect(AppContainer.onDeviceHistory({ throw Refused() }) is MemoryHistoryStore)
+        let store = try SwiftDataHistoryStore.inMemory()
+        #expect(AppContainer.onDeviceHistory({ store }) === store)
+    }
+
     @Test func theBundledStringsAreRead() throws {
         let strings = try AppContainer.bundledStrings()
         #expect(strings.keys.count == 75)

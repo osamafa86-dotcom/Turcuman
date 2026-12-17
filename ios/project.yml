@@ -60,8 +60,8 @@ targets:
         # iPhone only. Set on each target: XcodeGen's iOS preset sets "1,2" at target level.
         TARGETED_DEVICE_FAMILY: "1"
         # The icon set of App/Resources/Assets.xcassets; the asset compiler writes CFBundleIconName from it. XcodeGen's
-        # iOS preset sets the same today; set here so that a newer XcodeGen (the release pipeline installs the latest)
-        # cannot drop it.
+        # iOS preset sets the same today; set here so that a newer XcodeGen cannot drop it (the release pipeline
+        # fetches 2.49.1 by version and checks its checksum).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
         # The archive for TestFlight (scheme Tercuman, archive action = Release), signed by the owner's release

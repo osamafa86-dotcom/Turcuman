@@ -73,7 +73,8 @@ public enum MicAction: Equatable, Sendable {
 ///   foreground (inactive or background);
 /// - draws `screen`, `micAction` and `path`, and redraws when `onChange` is called;
 /// - calls `start`, `allow` (awaited), `later`, `openHistory`, `openSettings`, `openSaved`, `continueSaved`, and `back`
-///   for each pushed screen that closes (the back button, a swipe back, a binding that shortens `path`).
+///   once for each pushed screen that closes: its back button, or the system's edge swipe back, which shortens the
+///   navigation stack's path (the app's binding of the stack to `path` turns each screen removed into one `back`).
 @MainActor public final class AppRouter {
     private enum Root: Equatable {
         case welcome

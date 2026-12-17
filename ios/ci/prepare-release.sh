@@ -68,7 +68,9 @@ token_is_allowed() {
 }
 token_is_allowed || fail "TERCUMAN_APP_TOKEN has a character other than ASCII letters, digits and $allowed."
 
-command -v xcodegen >/dev/null || fail "xcodegen is not on PATH: install XcodeGen 2.49.1 or later first."
+# The release pipeline fetches XcodeGen 2.49.1 by version, checks its checksum and puts it first on PATH before this
+# script runs; project.yml asks for 2.49.1 at least.
+command -v xcodegen >/dev/null || fail "xcodegen is not on PATH: put XcodeGen 2.49.1 on PATH first."
 [ -f Package.resolved ] || fail "ios/Package.resolved is missing."
 
 # Readable by this user only; git-ignored (.gitignore: Secrets.xcconfig), never committed by this script.

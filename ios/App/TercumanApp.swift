@@ -59,15 +59,7 @@ struct TercumanApp: App {
     /// The app's screens; nothing when the app hosts the unit tests.
     @ViewBuilder private var app: some View {
         if let container, let navigation {
-            let conversation = container.conversation
-            AppNavigation(
-                navigation: navigation, strings: container.strings, handheld: { conversation.handheld }
-            ) { router in
-                ConversationRoute(
-                    model: conversation, strings: container.strings,
-                    openHistory: { router.openHistory() }, openSettings: { router.openSettings() }
-                )
-            }
+            ContainerNavigation(container: container, navigation: navigation)
         }
     }
 }
