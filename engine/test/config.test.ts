@@ -32,6 +32,7 @@ test("every default from the global constraints", () => {
     sttVendor: "elevenlabs", elevenLabsSttModel: "scribe_v3_live", sttSilenceMs: 800,
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
+    translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
     translationFallbacks: "default", ttsModel: "eleven_flash_v2_5",
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: APP_TOKEN, voiceCalmId: "e", voiceClearId: "f",
@@ -404,4 +405,20 @@ test("the deployed settings file names only voice variables the engine reads, an
   expect(ids.size).toBe(12);
   expect(c.voiceCalmId).toBe(voiceFor(c, "man-calm", "ar").candidates[0]);
   expect(c.voiceClearId).toBe(voiceFor(c, "woman-clear", "ar").candidates[0]);
+});
+
+test("the slow-start fallback settings default to flash-lite at minimal after 2500 ms; the range and an empty model are checked", () => {
+  expect(loadConfig(SECRETS)).toMatchObject({
+    translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
+  });
+  // Unlike the other settings, an empty value is a choice here: no fallback.
+  expect(loadConfig({ ...SECRETS, TRANSLATION_FALLBACK_MODEL: "" }).translationFallbackModel).toBe("");
+  expect(loadConfig({ ...SECRETS, TRANSLATION_FALLBACK_MODEL: "gemini-x" }).translationFallbackModel).toBe("gemini-x");
+  expect(loadConfig({ ...SECRETS, TRANSLATION_FALLBACK_THINKING_LEVEL: "low" }).translationFallbackThinkingLevel).toBe("low");
+  expect(() => loadConfig({ ...SECRETS, TRANSLATION_FALLBACK_THINKING_LEVEL: "MINIMAL" })).toThrow(/^TRANSLATION_FALLBACK_THINKING_LEVEL must be one of: minimal, low, medium, high$/);
+  expect(loadConfig({ ...SECRETS, TRANSLATION_FIRST_TEXT_MS: "500" }).translationFirstTextMs).toBe(500);
+  expect(loadConfig({ ...SECRETS, TRANSLATION_FIRST_TEXT_MS: "10000" }).translationFirstTextMs).toBe(10000);
+  for (const bad of ["100", "10001"]) {
+    expect(() => loadConfig({ ...SECRETS, TRANSLATION_FIRST_TEXT_MS: bad })).toThrow(/^TRANSLATION_FIRST_TEXT_MS must be from 500 to 10000$/);
+  }
 });

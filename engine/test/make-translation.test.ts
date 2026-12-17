@@ -1,5 +1,6 @@
 import { loadConfig } from "../src/config.js";
 import { ClaudeAlternatives, ClaudeTranslator } from "../src/translate/claude.js";
+import { FirstTextFallback } from "../src/translate/first-text-fallback.js";
 import { GeminiAlternatives, GeminiTranslator } from "../src/translate/gemini.js";
 import { makeTranslation } from "../src/translate/index.js";
 
@@ -7,7 +8,7 @@ import { makeTranslation } from "../src/translate/index.js";
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 // Each SDK's client class is wrapped so the test sees which clients were built, and with what.
-const built = vi.hoisted(() => ({ gemini: [] as unknown[], anthropic: [] as unknown[] }));
+const built = vi.hoisted(() => ({ gemini: [] as unknown[], anthropic: [] as unknown[], clients: [] as { models: { generateContent: unknown } }[] }));
 
 vi.mock("@google/genai", async importOriginal => {
   const sdk = await importOriginal<typeof import("@google/genai")>();
@@ -15,6 +16,7 @@ vi.mock("@google/genai", async importOriginal => {
     constructor(options?: ConstructorParameters<typeof sdk.GoogleGenAI>[0]) {
       super(options);
       built.gemini.push(options);
+      built.clients.push(this as unknown as { models: { generateContent: unknown } });
     }
   }
   return { ...sdk, GoogleGenAI };
@@ -36,6 +38,7 @@ const ENV = { SONIOX_API_KEY: "a", ELEVENLABS_API_KEY: "c", APP_TOKEN, VOICE_CAL
 beforeEach(() => {
   built.gemini.length = 0;
   built.anthropic.length = 0;
+  built.clients.length = 0;
 });
 
 // R99: Gemini answers HTTP 400 to a deadline under 10 s, so every translation failed with 8 s.
@@ -59,4 +62,41 @@ test("claude: the Claude pair on one Anthropic client with an 8 s timeout and on
   expect(alternatives).toBeInstanceOf(ClaudeAlternatives);
   expect(built.anthropic).toEqual([{ apiKey: "ant-key", timeout: 8000, maxRetries: 1 }]);
   expect(built.gemini).toEqual([]);
+});
+
+/** The model and thinking level the alternatives stage sends: it runs against the one client that was built. */
+async function alternativesModel(alternatives: { alternatives(req: { lang: "tr"; sentence: string; word: string; context: [] }, signal: AbortSignal): Promise<string[]> }): Promise<unknown> {
+  const generate = vi.spyOn(built.clients[0]!.models as { generateContent: (p: unknown) => Promise<never> }, "generateContent").mockRejectedValue(new Error("stub"));
+  await alternatives.alternatives({ lang: "tr", sentence: "bu bir deneme", word: "deneme", context: [] }, new AbortController().signal).catch(() => undefined);
+  const params = generate.mock.calls[0]![0] as { model: string; config: { thinkingConfig: { thinkingLevel: string } } };
+  return { model: params.model, level: params.config.thinkingConfig.thinkingLevel };
+}
+
+test("gemini: with the strong model configured the translator is wrapped by the slow-start fallback and the alternatives use the fast model", async () => {
+  const cfg = loadConfig({ ...ENV, GEMINI_API_KEY: "gem-key", TRANSLATION_MODEL: "gemini-3.8-flash", GEMINI_THINKING_LEVEL: "low" });
+  const log = vi.fn();
+  const { translator, alternatives } = makeTranslation(cfg, log);
+  expect(translator).toBeInstanceOf(FirstTextFallback);
+  expect(alternatives).toBeInstanceOf(GeminiAlternatives);
+  expect(built.gemini).toHaveLength(1);
+  expect(await alternativesModel(alternatives as never)).toEqual({ model: "gemini-3.5-flash-lite", level: "MINIMAL" });
+});
+
+test("gemini: the defaults (the model equals the fallback model) leave the translator unwrapped and the alternatives on the model", async () => {
+  const { translator, alternatives } = makeTranslation(loadConfig({ ...ENV, GEMINI_API_KEY: "gem-key" }));
+  expect(translator).toBeInstanceOf(GeminiTranslator);
+  expect(translator).not.toBeInstanceOf(FirstTextFallback);
+  expect(await alternativesModel(alternatives as never)).toEqual({ model: "gemini-3.5-flash-lite", level: "MINIMAL" });
+});
+
+test("gemini: an empty TRANSLATION_FALLBACK_MODEL means no wrapper and the alternatives on the main model", async () => {
+  const cfg = loadConfig({ ...ENV, GEMINI_API_KEY: "gem-key", TRANSLATION_MODEL: "gemini-3.8-flash", GEMINI_THINKING_LEVEL: "low", TRANSLATION_FALLBACK_MODEL: "" });
+  const { translator, alternatives } = makeTranslation(cfg);
+  expect(translator).toBeInstanceOf(GeminiTranslator);
+  expect(await alternativesModel(alternatives as never)).toEqual({ model: "gemini-3.8-flash", level: "LOW" });
+});
+
+test("claude: no slow-start fallback wrapper, whatever the fallback settings", () => {
+  const cfg = loadConfig({ ...ENV, TRANSLATION_VENDOR: "claude", ANTHROPIC_API_KEY: "ant-key", TRANSLATION_FALLBACK_MODEL: "gemini-3.5-flash-lite" });
+  expect(makeTranslation(cfg).translator).toBeInstanceOf(ClaudeTranslator);
 });

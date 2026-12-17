@@ -2,6 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
 import type { Config } from "../config.js";
 import { ClaudeAlternatives, ClaudeTranslator } from "./claude.js";
+import { FirstTextFallback } from "./first-text-fallback.js";
+import type { LogFn } from "../server.js";
 import { GeminiAlternatives, GeminiTranslator, type GeminiClient } from "./gemini.js";
 import type { AlternativesProvider, Translator } from "./types.js";
 
@@ -21,7 +23,7 @@ const GEMINI_TIMEOUT_MS = 10_000;
  * Builds the translation and alternatives stages of the vendor TRANSLATION_VENDOR names, on one
  * client of that vendor's SDK. The other vendor's client is never built, so its key may be absent.
  */
-export function makeTranslation(cfg: Config): { translator: Translator; alternatives: AlternativesProvider } {
+export function makeTranslation(cfg: Config, log?: LogFn): { translator: Translator; alternatives: AlternativesProvider } {
   switch (cfg.translationVendor) {
     case "gemini": {
       // HttpOptions.timeout bounds each attempt, a streamed body included; retryOptions.attempts
@@ -31,7 +33,18 @@ export function makeTranslation(cfg: Config): { translator: Translator; alternat
         apiKey: cfg.geminiApiKey,
         httpOptions: { timeout: GEMINI_TIMEOUT_MS, retryOptions: { attempts: 2 } },
       });
-      return { translator: new GeminiTranslator(client, cfg), alternatives: new GeminiAlternatives(client, cfg) };
+      const main = new GeminiTranslator(client, cfg);
+      if (cfg.translationFallbackModel === "" || cfg.translationFallbackModel === cfg.translationModel) {
+        return { translator: main, alternatives: new GeminiAlternatives(client, cfg) };
+      }
+      // The strong model may stall or fail at the start; the fast model then translates instead.
+      // The word alternatives always run on the fast model.
+      const fast: Config = { ...cfg, translationModel: cfg.translationFallbackModel, geminiThinkingLevel: cfg.translationFallbackThinkingLevel };
+      return {
+        translator: new FirstTextFallback(main, new GeminiTranslator(client, fast), cfg.translationFirstTextMs,
+          reason => log?.("translation_fallback", { reason })),
+        alternatives: new GeminiAlternatives(client, fast),
+      };
     }
     case "claude": {
       const client = new Anthropic({ apiKey: cfg.anthropicApiKey, timeout: TIMEOUT_MS, maxRetries: 1 });

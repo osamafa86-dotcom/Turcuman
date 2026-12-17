@@ -201,7 +201,10 @@ then, otherwise as soon as they arrive.
 model: translate meaning in natural spoken register; Arabic input may be dialect (Levantine, Gulf, Egyptian, Iraqi);
 output into Arabic is clear, everyday spoken Modern Standard Arabic, the whole message, in natural Arabic order; one person is addressed in the singular, masculine unless shown otherwise; clock times are said as Arabic speakers say them; from Turkish, "siz" is respect and titles and places take their Arabic forms; keep numbers as the speaker said them; keep names; output the
 translation only. A model refusal → `translation_declined`; any other failure → `translation_failed`. The utterance
-stays on screen with its source text.
+stays on screen with its source text. On Gemini a second, fast model (`TRANSLATION_FALLBACK_MODEL`, default
+`gemini-3.5-flash-lite` at `minimal`) takes the utterance over when the main model has produced no text after 2500 ms
+(`TRANSLATION_FIRST_TEXT_MS`) or has failed before any text; a refusal is never retried, and the engine logs
+`translation_fallback` with `reason` `slow` or `failed`, never any text.
 
 **Speech.** When `speak` is on, the translation is cut at sentence ends (`. ? ! ؟ …` and newline); pieces shorter than
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
@@ -578,6 +581,10 @@ Speech-to-text defaults to ElevenLabs; Soniox stays selectable with `STT_VENDOR=
   client-side only: an aborted request is still billed. The SDK's `automaticContinuation` (default on) resends a request
   that ends with finish reason `CONTINUATION`, each time with its own timeout, retry and bill; the engine turns it off,
   so one utterance is one request and `CONTINUATION` counts as a failure.
+- Gemini, deployed model (2026-12-17, measured with the owner's paid key; `docs/reports/2026-12-17-tr-ar-diagnosis.md`):
+  `gemini-3.8-flash` at `low`. It gave 0 broken words in 36 outputs against 9 in 54 for flash-lite, first text in 1.68 s
+  median and 2.39 s at the 90th percentile, and 2 of 36 requests stalled 8.6 s and 13.1 s, which the 2500 ms fallback
+  caps. The word alternatives stay on the fast model.
 - ElevenLabs realtime speech-to-text (vendor change, measured 2026-12-15 with the owner's key from the owner's server,
   six probes): `wss://api.elevenlabs.io/v1/speech-to-text/realtime`, header `xi-api-key`, everything else in the query
   string (`model_id`, default `scribe_v3_live`). TLS and upgrade take 185–290 ms; the server then sends `session_started`

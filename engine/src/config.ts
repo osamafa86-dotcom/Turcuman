@@ -36,6 +36,15 @@ export interface Config {
   translationModel: string;
   /** Gemini only. */
   geminiThinkingLevel: GeminiThinkingLevel;
+  /**
+   * Gemini only. The fast model that takes over when `translationModel` has produced no text after
+   * `translationFirstTextMs` or failed before any, and that serves the word alternatives. "" means none.
+   */
+  translationFallbackModel: string;
+  /** Gemini only. The thinking level of `translationFallbackModel`. */
+  translationFallbackThinkingLevel: GeminiThinkingLevel;
+  /** Gemini only. How long the strong model may take to its first text before the fast model takes over. */
+  translationFirstTextMs: number;
   /** Claude only. */
   translationEffort: TranslationEffort;
   /** Claude only. "default": server-side fallback on a refusal (beta); "none": plain Messages API. */
@@ -207,6 +216,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     translationVendor: vendor,
     translationModel: str("TRANSLATION_MODEL", VENDOR_MODELS[vendor]),
     geminiThinkingLevel: oneOf("GEMINI_THINKING_LEVEL", THINKING_LEVELS, "minimal"),
+    // An empty value is a choice here (no fallback), so the variable is read as it is, not through `str`.
+    translationFallbackModel: (env["TRANSLATION_FALLBACK_MODEL"] ?? "gemini-3.5-flash-lite").trim(),
+    translationFallbackThinkingLevel: oneOf("TRANSLATION_FALLBACK_THINKING_LEVEL", THINKING_LEVELS, "minimal"),
+    translationFirstTextMs: int("TRANSLATION_FIRST_TEXT_MS", 2500, 500, 10000),
     translationEffort: oneOf("TRANSLATION_EFFORT", EFFORTS, "low"),
     translationFallbacks: oneOf("TRANSLATION_FALLBACKS", FALLBACKS, "default"),
     ttsModel: str("TTS_MODEL", "eleven_flash_v2_5"),

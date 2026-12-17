@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   // R91: STT_VENDOR chooses the speech-to-text vendor.
   const stt = makeStt(cfg);
   // R79: only the chosen vendor's client is built (rule 12's timeout and retry live there).
-  const { translator, alternatives } = makeTranslation(cfg);
+  const { translator, alternatives } = makeTranslation(cfg, log);
   const tts = new ElevenLabsTts(cfg, fetch, log);
   const limiter = new UsageLimiter({ dailyMinutes: cfg.dailyMinutes, now: Date.now });
 
