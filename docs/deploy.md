@@ -42,7 +42,19 @@ The owner's infrastructure repository does every step. No step is done by hand.
 - `PORT=8080`
 - `TRUSTED_PROXY_HOPS=1`: Caddy is the one proxy in front of the engine.
 - `DEV_PAGE=1`: on for private testing only. It becomes `0` before any public release.
-- `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: placeholder voices until the owner chooses them.
+- `VOICE_<KIND>_<LANG>`: the vendor voice id for each voice kind in each language, twelve in all.
+  `KIND` is `WOMAN_CALM`, `WOMAN_CLEAR`, `MAN_CALM` or `MAN_CLEAR`; `LANG` is `AR`, `TR` or `EN`.
+  Each voice is a speaker native in its language. Voice ids are public, not secrets.
+- `VOICE_CALM_ID` and `VOICE_CLEAR_ID`: the last resort for any language (today the Arabic first
+  woman and second man). The apps' old values `calm` and `clear` mean `woman-calm` and `man-clear`.
+
+  The engine picks a voice for a kind and a language in this order: that kind's variable for the
+  language; else the other kind of the same sex for the language; else `VOICE_CALM_ID` for a `-calm`
+  kind or `VOICE_CLEAR_ID` for a `-clear` kind. A variable that is empty or only white space counts as
+  not set. If the vendor answers 404 for a voice that is not the last resort, the engine repeats the
+  request once with the last resort and writes one log line.
+
+  To swap a voice, change its line in `engine.env` and deploy. No app release is needed.
 - `TRANSLATION_VENDOR=gemini`: translation and word alternatives run on Gemini.
 - `STT_VENDOR=elevenlabs`: speech-to-text runs on ElevenLabs.
 - `MAX_SESSIONS=5`: a small cap for the trial (R94). The vendors' concurrency is not measured yet;

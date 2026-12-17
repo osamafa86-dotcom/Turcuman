@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { loadConfig, voiceFor } from "../src/config.js";
+import { VOICE_KINDS } from "../src/protocol.js";
 
 /** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
@@ -357,4 +359,33 @@ test("all twelve variables are read, and an empty or blank one counts as not set
   expect(voiceFor(c, "woman-clear", "ar").id).toBe("WOMAN_CLEAR-AR");
   const blank = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "", VOICE_WOMAN_CLEAR_TR: "   " });
   expect(voiceFor(blank, "woman-calm", "tr").id).toBe("e");
+});
+
+/** Reads a `NAME=value` settings file: blank lines and `#` comments are skipped, each line splits at the first `=`. */
+function parseEnvFile(path: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const t = line.trim();
+    if (t === "" || t.startsWith("#")) continue;
+    const i = t.indexOf("=");
+    if (i > 0) out[t.slice(0, i)] = t.slice(i + 1);
+  }
+  return out;
+}
+
+test("the deployed settings file names only voice variables the engine reads, and gives every kind a voice of its own in every language", () => {
+  const file = parseEnvFile("../deploy/vps/engine.env");
+  const known = new Set(["VOICE_CALM_ID", "VOICE_CLEAR_ID",
+    ...["WOMAN_CALM", "WOMAN_CLEAR", "MAN_CALM", "MAN_CLEAR"].flatMap(k => ["AR", "TR", "EN"].map(l => `VOICE_${k}_${l}`))]);
+  expect(Object.keys(file).filter(n => n.startsWith("VOICE_")).filter(n => !known.has(n))).toEqual([]);
+  const c = loadConfig({ ...SECRETS, ...file });
+  const ids = new Set<string>();
+  for (const kind of VOICE_KINDS) for (const lang of ["ar", "tr", "en"] as const) {
+    const v = voiceFor(c, kind, lang);
+    expect(file[`VOICE_${kind.toUpperCase().replace("-", "_")}_${lang.toUpperCase()}`]).toBe(v.id);
+    ids.add(v.id);
+  }
+  expect(ids.size).toBe(12);
+  expect(c.voiceCalmId).toBe(voiceFor(c, "woman-calm", "ar").id);
+  expect(c.voiceClearId).toBe(voiceFor(c, "man-clear", "ar").id);
 });
