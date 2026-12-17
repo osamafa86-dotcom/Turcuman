@@ -106,7 +106,7 @@ describe("ElevenLabsTts", () => {
     expect(s.headers["xi-api-key"]).toBe(cfg.elevenLabsApiKey);
     expect(s.headers["content-type"]).toBe("application/json");
     expect(s.body).toEqual({ text: "Merhaba.", model_id: "eleven_flash_v2_5", language_code: "tr",
-      voice_settings: { speed: 1.15 }, previous_text: "Evet." });
+      voice_settings: { speed: 1.15 }, previous_text: "Evet.", apply_text_normalization: "on" });
   });
 
   test("voice man-clear uses the clear voice id; previous_text is omitted when absent or empty", async () => {
