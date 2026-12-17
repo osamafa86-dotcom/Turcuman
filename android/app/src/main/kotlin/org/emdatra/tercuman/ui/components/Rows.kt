@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -27,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -40,7 +45,7 @@ import org.emdatra.tercuman.ui.theme.Tokens
 import org.emdatra.tercuman.ui.theme.Type
 
 // Figma `Row/Session` (9:147), `Row/Setting` (9:163), `Row/Language` (9:184), `Row/Language Native` (11:156),
-// `Field/Search` (9:192), `Nav/Bar` (9:211).
+// `Field/Search` (9:192), `Nav/Bar` (9:211), `Segmented` (6:68); the tops of History and Settings (Figma iOS 11, 13).
 
 /** The chevron that points to the trailing edge (a row that opens something). */
 @Composable
@@ -189,5 +194,88 @@ fun NavBar(
             overflow = TextOverflow.Ellipsis,
         )
         Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) { action?.invoke() }
+    }
+}
+
+/**
+ * The top of a list screen (History, Settings): a 52 dp bar with the way back at the leading edge (the right in
+ * right-to-left), then [title] in Display/Hero, 24 dp from the sides. For a screen reader the title is a heading.
+ */
+@Composable
+fun ScreenHeader(title: String, onBack: () -> Unit, backDescription: String, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val back = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "chevron-right" else "chevron-left"
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = Tokens.space[2]),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(back, tonal = false, contentDescription = backDescription, onClick = onBack)
+        }
+        BasicText(
+            title,
+            Modifier.fillMaxWidth().padding(horizontal = Tokens.space[6]).semantics { heading() },
+            style = Type.displayHero.copy(color = p.textPrimary, textAlign = TextAlign.Start),
+        )
+    }
+}
+
+/** The name of a group of rows: Label/M in `text/secondary` at the leading edge; a heading for a screen reader. */
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        modifier.fillMaxWidth().semantics { heading() },
+        style = Type.labelM.copy(color = LocalPalette.current.textSecondary, textAlign = TextAlign.Start),
+    )
+}
+
+/**
+ * Two or more choices side by side ([labels], the first at the leading edge) in a `surface/sunken` track with 12 dp
+ * corners; the one at [selected] is raised on a `surface/raised` segment with 8 dp corners, its label in
+ * `text/primary`, the others' in `text/secondary`, Label/L, centred. Each segment is as wide as the others and at
+ * least 44 dp high, the track's whole height being its touch target (the raised segment sits 4 dp inside it); a
+ * label that does not fit wraps and the track grows. For a screen reader each segment is a radio button.
+ */
+@Composable
+fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .background(p.surfaceSunken, RoundedCornerShape(Tokens.radius.getValue("12")))
+            .padding(horizontal = Tokens.space[0]),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val chosen = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = 44.dp)
+                    .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(i) })
+                    .padding(vertical = Tokens.space[1], horizontal = Tokens.space[0]),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .then(
+                            if (chosen) Modifier.background(p.surfaceRaised, RoundedCornerShape(Tokens.radius.getValue("8")))
+                            else Modifier,
+                        )
+                        .padding(horizontal = Tokens.space[2], vertical = Tokens.space[1]),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        label,
+                        Modifier.wrapContentHeight(),
+                        style = Type.labelL.copy(color = if (chosen) p.textPrimary else p.textSecondary, textAlign = TextAlign.Center),
+                    )
+                }
+            }
+        }
     }
 }

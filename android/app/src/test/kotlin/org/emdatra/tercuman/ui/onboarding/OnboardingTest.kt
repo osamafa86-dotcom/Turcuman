@@ -59,7 +59,9 @@ import org.emdatra.tercuman.ui.conversation.FakePlayer
 import org.emdatra.tercuman.ui.conversation.FakeRoute
 import org.emdatra.tercuman.ui.conversation.FakeTransport
 import org.emdatra.tercuman.ui.LocalStrings
+import org.emdatra.tercuman.ui.history.ReplayFactory
 import org.emdatra.tercuman.ui.nav.AppNav
+import org.emdatra.tercuman.ui.nav.PushedScreens
 import org.emdatra.tercuman.ui.nav.Routes
 import org.junit.Rule
 import org.junit.Test
@@ -130,6 +132,9 @@ class OnboardingTest {
         saveScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     )
 
+    /** History and settings open over the conversation; no saved conversation is opened in these tests. */
+    private val screens = PushedScreens(history, ReplayFactory { _, _, _ -> error("no saved conversation is opened here") })
+
     private fun permission(granted: Boolean) {
         if (granted) shadowOf(app).grantPermissions(RECORD_AUDIO) else shadowOf(app).denyPermissions(RECORD_AUDIO)
     }
@@ -156,7 +161,7 @@ class OnboardingTest {
         key(launches) {
             nav = rememberNavController()
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                AppNav(store, S, ::newViewModel, nav)
+                AppNav(store, S, ::newViewModel, screens, nav)
             }
         }
     }

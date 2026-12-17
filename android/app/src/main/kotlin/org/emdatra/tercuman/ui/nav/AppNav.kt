@@ -1,15 +1,5 @@
 package org.emdatra.tercuman.ui.nav
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -20,12 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -33,32 +18,37 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.emdatra.tercuman.AppContainer
-import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.Strings
+import org.emdatra.tercuman.data.HistoryStore
 import org.emdatra.tercuman.data.SettingsStore
 import org.emdatra.tercuman.ui.LocalStrings
-import org.emdatra.tercuman.ui.components.IconButton
 import org.emdatra.tercuman.ui.conversation.ConversationRoute
 import org.emdatra.tercuman.ui.conversation.ConversationViewModel
+import org.emdatra.tercuman.ui.history.HistoryRoute
+import org.emdatra.tercuman.ui.history.HistoryViewModel
+import org.emdatra.tercuman.ui.history.ReplayFactory
+import org.emdatra.tercuman.ui.history.SavedConversationRoute
+import org.emdatra.tercuman.ui.history.SavedConversationViewModel
 import org.emdatra.tercuman.ui.onboarding.MicPermission
 import org.emdatra.tercuman.ui.onboarding.WelcomeScreen
 import org.emdatra.tercuman.ui.onboarding.hasMicPermission
-import org.emdatra.tercuman.ui.theme.LocalPalette
-import org.emdatra.tercuman.ui.theme.SystemBarIcons
-import org.emdatra.tercuman.ui.theme.TercumanTheme
-import org.emdatra.tercuman.ui.theme.Tokens
-import org.emdatra.tercuman.ui.theme.systemMode
+import org.emdatra.tercuman.ui.settings.SettingsRoute
 
-/** The app's destinations. `history`, `saved/{id}` and `settings` are filled by Task 13. */
+/** The app's destinations. */
 object Routes {
     const val WELCOME = "welcome"
     const val MIC = "mic"
@@ -70,11 +60,30 @@ object Routes {
     const val SETTINGS = "settings"
 
     fun conversation(saved: Long? = null): String = if (saved == null) "conversation" else "conversation?saved=$saved"
+
+    fun saved(id: Long): String = "saved/$id"
 }
+
+/**
+ * What the history, saved-conversation and settings screens use besides the settings and the strings: the saved
+ * conversations, the replay logic of a saved conversation (`AppContainer.replayController`), and the clock and time
+ * zone that place conversations in days (the phone's in the app, fixed in tests).
+ */
+class PushedScreens(
+    val history: HistoryStore,
+    val replays: ReplayFactory,
+    val now: () -> Long = System::currentTimeMillis,
+    val zone: () -> ZoneId = ZoneId::systemDefault,
+)
 
 /** The app's screens and the way between them, for [container]; the root of the activity's content. */
 @Composable
-fun AppNav(container: AppContainer) = AppNav(container.settings, container.strings, container::conversationViewModel)
+fun AppNav(container: AppContainer) = AppNav(
+    container.settings,
+    container.strings,
+    container::conversationViewModel,
+    PushedScreens(container.history, ReplayFactory(container::replayController)),
+)
 
 /**
  * The navigation host. It provides [strings] as [LocalStrings] around every screen. The first destination is
@@ -85,12 +94,19 @@ fun AppNav(container: AppContainer) = AppNav(container.settings, container.strin
  * The conversation's view-model ([newConversation]) belongs to the conversation's back-stack entry. Whenever the
  * conversation becomes visible the microphone permission is checked first: without it the microphone screen is
  * shown in the conversation's place and the view-model is not told that the screen is visible.
+ *
+ * History, a saved conversation and settings use [screens]; each has a view-model of its back-stack entry where it
+ * keeps state. A saved conversation is opened by id: one that is no longer in the store leaves at once. Its
+ * "continue" opens the conversation route with `saved = id` in place of everything on the stack. Every way back,
+ * the screens' own buttons and the system back, goes back one step; the screens' own controls act only while their
+ * entry is the current one, so a second tap during a transition does not go back twice.
  */
 @Composable
 internal fun AppNav(
     settings: SettingsStore,
     strings: Strings,
     newConversation: () -> ConversationViewModel,
+    screens: PushedScreens,
     navController: NavHostController = rememberNavController(),
 ) {
     val start by produceState<String?>(null, settings) {
@@ -99,7 +115,10 @@ internal fun AppNav(
     val nav = navController
     val history = { nav.navigate(Routes.HISTORY) }
     val settingsScreen = { nav.navigate(Routes.SETTINGS) }
-    val back: () -> Unit = { nav.popBackStack() }
+    /** Goes back from [entry] when it is the current entry (not twice, nor from a screen already leaving). */
+    fun back(entry: NavBackStackEntry) {
+        if (nav.currentBackStackEntry?.id == entry.id) nav.popBackStack()
+    }
     fun toConversation(from: String) = nav.navigate(Routes.conversation()) { popUpTo(from) { inclusive = true } }
 
     CompositionLocalProvider(LocalStrings provides strings) {
@@ -146,9 +165,35 @@ internal fun AppNav(
                     onOpenSettings = settingsScreen,
                 )
             }
-            composable(Routes.HISTORY) { Placeholder(back) }
-            composable(Routes.SAVED, arguments = listOf(navArgument("id") { type = NavType.LongType })) { Placeholder(back) }
-            composable(Routes.SETTINGS) { Placeholder(back) }
+            composable(Routes.HISTORY) { entry ->
+                val viewModel = viewModel {
+                    HistoryViewModel(screens.history, strings, screens.now, screens.zone, mainScope())
+                }
+                HistoryRoute(
+                    viewModel,
+                    onOpen = { id -> if (nav.currentBackStackEntry?.id == entry.id) nav.navigate(Routes.saved(id)) },
+                    onBack = { back(entry) },
+                )
+            }
+            composable(Routes.SAVED, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                val id = entry.arguments?.getLong("id") ?: 0L
+                val viewModel = viewModel { SavedConversationViewModel(id, screens.history, screens.replays, mainScope()) }
+                SavedConversationRoute(
+                    viewModel,
+                    now = screens.now,
+                    zone = screens.zone(),
+                    onBack = { back(entry) },
+                    onContinue = { saved ->
+                        if (nav.currentBackStackEntry?.id == entry.id) {
+                            nav.navigate(Routes.conversation(saved)) { popUpTo(Routes.CONVERSATION) { inclusive = true } }
+                        }
+                    },
+                    onMissing = { back(entry) },
+                )
+            }
+            composable(Routes.SETTINGS) { entry ->
+                SettingsRoute(settings, screens.history, onBack = { back(entry) })
+            }
         }
     }
 }
@@ -230,27 +275,5 @@ private class PermissionGate(private val parent: LifecycleOwner, private val all
     }
 }
 
-/** An empty screen with a back button, in the system setting's mode, until Task 13 draws [Routes.HISTORY] and the rest. */
-@Composable
-private fun Placeholder(onBack: () -> Unit) {
-    val mode = systemMode()
-    SystemBarIcons(statusBarOver = mode, navigationBarOver = mode)
-    TercumanTheme(mode) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Box(Modifier.fillMaxSize().background(LocalPalette.current.surfaceBase)) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(top = 6.dp)
-                        .heightIn(min = 40.dp)
-                        .padding(horizontal = Tokens.space[4]),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Back points to the right in a right-to-left screen (Figma iOS 12).
-                    IconButton("chevron-right", false, LocalStrings.current.get("a11y.back", Lang.ar), onBack)
-                }
-            }
-        }
-    }
-}
+/** A scope on the main thread for a view-model of a screen, cancelled by that view-model when it is cleared. */
+private fun mainScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
