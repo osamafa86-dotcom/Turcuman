@@ -24,7 +24,9 @@ APK has never been started (`android/README.md`, "What the release build proves,
 - A phone on Android 8 or newer (say which version; Android 11 and 12 and 13 or newer each matter below). Phones only,
   portrait.
 - The engine running at the address the build was given, and its app password.
-- Two people for the checks that need a second voice, and a Bluetooth headset for check 5.
+- Two people for the checks that need a second voice, and a Bluetooth headset for check 5. For checks 9 to 16: a
+  computer with `adb` (or the developer options) for check 10, the Play build for check 14, and a phone on Android 12
+  or older for check 15.
 - Write each result under its "Result" line, with the phone's make and Android version once at the top of your notes.
 
 ## The eight checks
@@ -75,6 +77,58 @@ APK has never been started (`android/README.md`, "What the release build proves,
 
 - **Do:** Turn TalkBack on and carry out a full exchange with it. Then turn TalkBack off, set the system font size to the scale that matches 1.3, and look at every screen.
 - **Must see:** With TalkBack, a full exchange can be followed: each pane, each line, the speaker, the status and the controls are announced in an order that makes sense. At 1.3 nothing is clipped or overlapping on any screen, and older lines fade and leave room.
+- Result: waiting for the owner's phone.
+
+## Eight more checks, from the final review
+
+The branch's final review asked for these too. Each has its own result line.
+
+### 9. Loudness of the translation across a table
+
+- **Do:** With the phone flat on a table as in check 1, let a few translations play at the phone's usual volume. While the conversation is open, change the volume with the volume keys. Then set the phone to silent (and once to vibrate) and let a translation play again.
+- **Must see:** The translation is loud enough for the person across the table to follow it. The volume keys change its loudness while the conversation is open (it plays on the voice-call stream, through the loudspeaker). Write what happens on silent and on vibrate (is the translation still heard?) and whether that is what you want.
+- Result: waiting for the owner's phone.
+
+### 10. A continued conversation, after Android kills the app in the background
+
+- **Do:** Open a saved conversation from the history, tap "continue" and say one sentence so that a line is added. Press Home. Kill the app's process while it is in the background: with the phone on a cable, `adb shell am kill org.emdatra.tercuman`; or turn on "Don't keep activities" in the developer options before pressing Home. Then open the app again, from the launcher and once from the recent apps.
+- **Must see:** The conversation screen is empty: no line of the continued conversation is shown. In the history, the continued conversation is there with its earlier lines and the sentence said before Home. Say a new sentence: it starts a new conversation in the history, and nothing is added to the continued one.
+- Result: waiting for the owner's phone.
+
+### 11. A network that fades without closing
+
+- **Do:** During a conversation, go where the network fades away without being switched off (a lift, a tunnel, a basement), not airplane mode. Note the time between losing the network and the offline caption appearing.
+- **Must see:** The offline caption appears. By design this can take up to about 40 seconds (the app checks the connection every 20 seconds). Write the time you saw and whether it is acceptable.
+- Result: waiting for the owner's phone.
+
+### 12. Another app playing music when the conversation opens
+
+- **Do:** Play music in another app at its normal volume, then open the conversation. After a while leave the conversation (open the history, or press Home) and play the music again.
+- **Must see:** The music pauses when the conversation opens. After leaving the conversation the music can play again, at its normal media volume (not quieter, and not through the voice-call path).
+- Result: waiting for the owner's phone.
+
+### 13. A one-word reply as the first thing said (item 17 of the Task 8 list, made concrete)
+
+- **Do:** Open the app and make a one-word reply the very first utterance (for example «نعم», or "Evet" from the guest). Then pause with the seam, resume, and again make a one-word reply the first utterance.
+- **Must see:** Both times the short translation is heard in full at once (not held back until more audio comes), the seam goes back to idle afterwards, and the next translation plays normally.
+- Result: waiting for the owner's phone.
+
+### 14. The Play build, shrunk by R8
+
+- **Do:** With the release build from Google Play's internal testing, not a debug build: hold a conversation of a few exchanges, then open the history, find the conversation, search for a word said in it, open it and replay a line. Change a setting (for example the voice), force-stop the app from Settings and open it again.
+- **Must see:** The conversation is saved, listed, found by the search and replayed; the changed setting is still set after the restart. This shows that Room and DataStore still work after R8 shrank the app.
+- Result: waiting for the owner's phone.
+
+### 15. Copy on Android 12 or older
+
+- **Do:** On a phone with Android 12 or older, open a saved conversation, tap copy, and paste into another app.
+- **Must see:** The conversation is pasted. Android 12 and older show no confirmation of a copy and the app shows none either; say whether that matters.
+- Result: waiting for the owner's phone.
+
+### 16. A conversation left open for more than 30 minutes
+
+- **Do:** Leave a conversation open, with the screen on, for more than 30 minutes (the engine ends a session after 30 minutes), with a few lines on it, at least one of them with a flagged word if one comes.
+- **Must see:** The app connects again by itself at once; the lines stay on the screen; flagged words on lines from before that moment can no longer be tapped. Say whether anything of this is visible (a caption, a flicker) and whether that is acceptable.
 - Result: waiting for the owner's phone.
 
 ## Reading the timing lines (check 2)
