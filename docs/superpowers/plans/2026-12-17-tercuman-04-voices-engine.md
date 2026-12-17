@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+> **Amended after the whole-branch review (2026-12-17).** Two rules below and in Task 1's steps were replaced before the merge; the design document and the v1 specification carry the final text. (1) The old wire values: `calm` means `man-calm` and `clear` means `woman-clear` — the voices the installed apps already play — and the two last-resort variables keep the ids deployed before this plan. (2) The choice of a voice is an ordered list — the kind's own voice for the language, the other kind of the same sex, the two kinds of the other sex (the same word first), the last resort of the kind's word, the other last resort — and a voice the vendor answers 404 or 403 for is replaced by the next one of that list, with one `tts_voice_fallback` log line (`kind`, `lang`, `status`, `tried`). The task text is kept as it was dispatched.
+
 - Voice kinds, exactly: `woman-calm`, `woman-clear`, `man-calm`, `man-clear`. On the wire `hello.voice` and `config.voice` accept `"calm" | "clear" | "woman-calm" | "woman-clear" | "man-calm" | "man-clear"`; `calm` means `man-calm`, `clear` means `woman-clear`, for good. The protocol version stays `1`.
 - Settings variables, exactly: `VOICE_<KIND>_<LANG>` with `KIND` in `WOMAN_CALM`, `WOMAN_CLEAR`, `MAN_CALM`, `MAN_CLEAR` and `LANG` in `AR`, `TR`, `EN` — twelve, all optional. `VOICE_CALM_ID` and `VOICE_CLEAR_ID` stay required.
 - Choice of a voice for (kind, language): that kind's variable for the language; else the other kind of the same sex for the language; else `VOICE_CALM_ID` for a `-calm` kind, `VOICE_CLEAR_ID` for a `-clear` kind (the "last resort").
