@@ -57,7 +57,9 @@ private val REPLAY_TARGET = 48.dp
  * under it in Body/M `text/secondary`, both aligned to the leading edge of the layout. With [onReplay] a 20 dp
  * speaker at the trailing edge replays the translation ([replayDescription] is what a screen reader says);
  * Numbers written in groups are drawn left to right and kept on one line ([drawnText]). [replayEnabled] false shows it dimmed and
- * inert (paused, offline, text too long). [flags] and [otherFlags] index into [text] and [otherLanguage]; each
+ * inert (paused, offline, text too long); [replayActive] draws it in the speaker's colour (`me/text`, `guest/text`)
+ * while its replay is asked for or playing (as the iPhone's block; a screen reader is told nothing more than
+ * [replayDescription]). [flags] and [otherFlags] index into [text] and [otherLanguage]; each
  * flagged range is underlined in `flag/text`, and with [onFlagTap] a tap on a flagged word of the headline gets its
  * `n`. An empty [otherLanguage] (not translated yet) draws no second line. With [textSemantics] the two lines
  * are one screen-reader node holding only what it sets (the drawn strings are not exposed); the replay button
@@ -72,6 +74,7 @@ fun ExchangeBlock(
     onReplay: (() -> Unit)?,
     modifier: Modifier = Modifier,
     replayEnabled: Boolean = true,
+    replayActive: Boolean = false,
     replayDescription: String? = null,
     flags: List<Flag> = emptyList(),
     otherFlags: List<Flag> = emptyList(),
@@ -134,7 +137,12 @@ fun ExchangeBlock(
                         .semantics { if (replayDescription != null) contentDescription = replayDescription },
                     contentAlignment = Alignment.Center,
                 ) {
-                    TercumanIcon("speaker", p.textSecondary, Modifier.size(REPLAY_ICON).alpha(if (replayEnabled) 1f else DISABLED_ALPHA))
+                    val tint = when {
+                        !replayActive -> p.textSecondary
+                        role == Who.me -> p.meText
+                        else -> p.guestText
+                    }
+                    TercumanIcon("speaker", tint, Modifier.size(REPLAY_ICON).alpha(if (replayEnabled) 1f else DISABLED_ALPHA))
                 }
             }
         }

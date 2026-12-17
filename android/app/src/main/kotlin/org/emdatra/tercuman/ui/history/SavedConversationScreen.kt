@@ -254,7 +254,9 @@ fun SavedConversationScreen(
                             style = Type.caption.copy(color = p.textSecondary, textAlign = TextAlign.Start),
                         )
                     }
-                    itemsIndexed(ui.lines) { index, line -> SavedLine(line, index, onReplay, strings) }
+                    itemsIndexed(ui.lines) { index, line ->
+                        SavedLine(line, index, active = ui.waiting == index || ui.playing == index, onReplay, strings)
+                    }
                 }
                 Column(
                     Modifier.fillMaxWidth().padding(start = Tokens.space[6], end = Tokens.space[6], top = Tokens.space[3], bottom = Tokens.space[3]),
@@ -274,9 +276,12 @@ fun SavedConversationScreen(
     }
 }
 
-/** One saved line; for a screen reader its two texts are one node, described with the stored texts (A38). */
+/**
+ * One saved line; for a screen reader its two texts are one node, described with the stored texts (A38). Its replay
+ * button is [active] while its replay is asked for or playing, so the tap is seen at once (iOS ruling I38).
+ */
 @Composable
-private fun SavedLine(line: SavedLineUi, index: Int, onReplay: (Int) -> Unit, strings: Strings) {
+private fun SavedLine(line: SavedLineUi, index: Int, active: Boolean, onReplay: (Int) -> Unit, strings: Strings) {
     val speaker = strings.get(if (line.who == Who.me) "a11y.speaker.me" else "a11y.speaker.guest", Lang.ar)
     val spoken = listOf(speaker, line.arabic, line.other).filter { it.isNotEmpty() }.joinToString("\n")
     ExchangeBlock(
@@ -286,6 +291,7 @@ private fun SavedLine(line: SavedLineUi, index: Int, onReplay: (Int) -> Unit, st
         live = false,
         onReplay = if (line.replay == ReplayOffer.hidden) null else { { onReplay(index) } },
         replayEnabled = line.replay == ReplayOffer.enabled,
+        replayActive = active,
         replayDescription = strings.get("a11y.replay", Lang.ar),
         textSemantics = { contentDescription = spoken },
     )

@@ -2,6 +2,7 @@ package org.emdatra.tercuman.ui.history
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import org.emdatra.tercuman.core.CaptionKind
 import org.emdatra.tercuman.core.Lang
 import org.emdatra.tercuman.core.LanguagePair
 import org.emdatra.tercuman.core.SavedConversation
@@ -58,10 +59,10 @@ class HistoryScreenshotTest {
     }
 
     @Composable
-    private fun Saved() = WithStrings {
+    private fun Saved(waiting: Int? = null, caption: CaptionKind? = null) = WithStrings {
         val pair = LanguagePair(Lang.ar, Lang.tr)
         SavedConversationScreen(
-            ui = ReplayUi(pair, RENT_FIVE.map { SavedLineUi(it.who, it.source, it.target, ReplayOffer.enabled) }, null, null, null),
+            ui = ReplayUi(pair, RENT_FIVE.map { SavedLineUi(it.who, it.source, it.target, ReplayOffer.enabled) }, null, waiting, caption),
             title = savedTitle(at(15, 14, 20), NOW, ZONE, S),
             meta = savedMeta(pair, S),
             onReplay = {}, onBack = {}, onContinue = {}, onCopy = {}, onShare = {},
@@ -77,6 +78,10 @@ class HistoryScreenshotTest {
 
     // Figma iOS 12 (light system setting).
     @Test fun saved_conversation() = shot("history/saved") { Saved() }
+
+    // The iPhone's `saved_offline`: the guest's line asked for and waiting while the connection is down, its button in
+    // the guest's colour and the offline caption above the buttons (light system setting, as frame 12).
+    @Test fun saved_waiting_offline() = shot("history/saved_offline") { Saved(waiting = 1, caption = CaptionKind.offline) }
 
     // No frame: iOS 12's layout in the Ink tokens of a dark system setting.
     @Config(qualifiers = "+night")
