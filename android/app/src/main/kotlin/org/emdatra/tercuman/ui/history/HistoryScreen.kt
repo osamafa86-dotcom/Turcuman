@@ -53,7 +53,7 @@ import org.emdatra.tercuman.ui.theme.systemMode
 
 // Figma Android A3 and iOS 11 History (spec §5 "History"; iOS ruling I35).
 
-/** How far a row must be swiped towards its trailing edge to be deleted when it is let go. */
+/** How far a row must be swiped (from its trailing edge towards its leading one) to be deleted when it is let go. */
 private val DELETE_DISTANCE = 96.dp
 
 /** History on [viewModel]: [onOpen] gets the id of the conversation tapped. */
@@ -76,8 +76,9 @@ fun HistoryRoute(viewModel: HistoryViewModel, onOpen: (Long) -> Unit, onBack: ()
  * History as drawn (Figma Android A3, iOS 11), in the system setting's mode, right to left: the way back and
  * `history.title`, the search field, then [sections] under their day headers, newest first, each row a
  * `SessionRow` (title; the guest language's Arabic name; the start's time) that opens its conversation. A row is
- * deleted, with no confirmation, by swiping it to its trailing edge (the left) or by the screen reader's custom
- * action `a11y.delete`. The bar, title and search field stay put; the list scrolls under them, and the whole screen
+ * deleted, with no confirmation, by the platform's trailing swipe (end to start: in this right-to-left screen the
+ * row is dragged to the right, uncovering its delete action at its trailing edge, the left; ruling A70, iOS I49) or
+ * by the screen reader's custom action `a11y.delete`. The bar, title and search field stay put; the list scrolls under them, and the whole screen
  * keeps above the keyboard (safe-drawing insets include it). An empty history shows the title and the search field
  * only.
  */
@@ -142,16 +143,18 @@ private fun HistoryRowItem(row: HistoryRow, deleteLabel: String, onOpen: () -> U
 }
 
 /**
- * A row that follows a horizontal drag towards its trailing edge (the left in right-to-left), over the trash icon on
- * `me/solid`; let go farther than [DELETE_DISTANCE], it calls [onDelete] and goes back into place (the list drops it
- * once the store has deleted it; a delete that fails leaves it where it was). A drag the other way does nothing.
+ * A row with the platform's trailing swipe to delete (Compose's `EndToStart`): it follows a horizontal drag from its
+ * end towards its start — to the right in right-to-left, to the left in left-to-right — and the strip it uncovers at
+ * its trailing edge (the left in right-to-left) shows the trash icon on `me/solid`. Let go farther than
+ * [DELETE_DISTANCE], it calls [onDelete] and goes back into place (the list drops it once the store has deleted it;
+ * a delete that fails leaves it where it was). A drag the other way does nothing.
  */
 @Composable
 private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
     val p = LocalPalette.current
     val delete by rememberUpdatedState(onDelete)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // How far the row is moved towards its trailing edge, in pixels (never negative).
+    // How far the row is moved from its end towards its start, in pixels (never negative).
     var moved by remember { mutableFloatStateOf(0f) }
     Box(
         Modifier
@@ -167,9 +170,9 @@ private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit)
                     onDragCancel = { moved = 0f },
                 ) { change, dx ->
                     change.consume()
-                    // The trailing edge is the left in right-to-left: a drag to the left moves the row towards it.
-                    val towardsTrailing = if (rtl) -dx else dx
-                    moved = (moved + towardsTrailing).coerceIn(0f, size.width.toFloat())
+                    // End to start: in right-to-left the start is the right, so a drag to the right moves the row.
+                    val endToStart = if (rtl) dx else -dx
+                    moved = (moved + endToStart).coerceIn(0f, size.width.toFloat())
                 }
             },
     ) {
@@ -181,7 +184,7 @@ private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit)
                 TercumanIcon("trash", p.textOnAccent, Modifier.size(22.dp))
             }
         }
-        Box(Modifier.fillMaxWidth().absoluteOffset { IntOffset(if (rtl) -moved.roundToInt() else moved.roundToInt(), 0) }) {
+        Box(Modifier.fillMaxWidth().absoluteOffset { IntOffset(if (rtl) moved.roundToInt() else -moved.roundToInt(), 0) }) {
             content()
         }
     }

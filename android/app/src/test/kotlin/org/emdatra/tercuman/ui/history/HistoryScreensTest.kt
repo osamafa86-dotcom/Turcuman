@@ -162,13 +162,14 @@ class HistoryScreensTest {
         val c = history.seed(at(15, 11, 0), listOf(SavedExchange(Who.me, "السطر الثالث", "Üçüncü")))
         openHistory()
 
-        // Towards the leading edge (the right): nothing.
-        rowNode("السطر الأول").performTouchInput { swipeRight() }
+        // A drag to the left (start to end, against the platform's trailing swipe): nothing.
+        rowNode("السطر الأول").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(listOf(c, b, a), history.all().map { it.id })
 
-        // Towards the trailing edge (the left): deleted, with no question.
-        rowNode("السطر الأول").performTouchInput { swipeLeft() }
+        // The platform's trailing swipe (end to start; in right-to-left a drag to the right, ruling A70): deleted,
+        // with no question.
+        rowNode("السطر الأول").performTouchInput { swipeRight() }
         rule.waitForIdle()
         assertEquals(listOf(c, b), history.all().map { it.id })
         assertFalse(app.shows("السطر الأول"))
@@ -202,7 +203,7 @@ class HistoryScreensTest {
         val id = seedRent()
         openHistory()
         history.failDelete = true
-        rowNode("مرحبا، البيت لسّا للإيجار؟").performTouchInput { swipeLeft() }
+        rowNode("مرحبا، البيت لسّا للإيجار؟").performTouchInput { swipeRight() }
         rule.waitForIdle()
         app.customAction(rowNode("مرحبا، البيت لسّا للإيجار؟"), ar("a11y.delete"))
         assertEquals(listOf(id), history.all().map { it.id })
@@ -448,7 +449,7 @@ class HistoryScreensTest {
     @Test fun `a conversation deleted from history is cleared from the conversation screen`() {
         val line = conversationSaved()
         app.tapDescription("history.title")
-        rowNode(line).performTouchInput { swipeLeft() }
+        rowNode(line).performTouchInput { swipeRight() }
         rule.waitForIdle()
         assertTrue(history.all().isEmpty())
         app.tapDescription("a11y.back")
