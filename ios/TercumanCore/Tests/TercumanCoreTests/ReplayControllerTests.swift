@@ -952,4 +952,77 @@ private func decoded(_ texts: [String]) -> [ClientMsg] { texts.compactMap(TestDe
         rig.player.report(.started("u1"))
         #expect(conversationEvents == [.started("u1")])
     }
+
+    // MARK: - Several lines in a row
+
+    @Test func replayLinesPlaysThemInOrder() {
+        let rig = Rig()
+        rig.vm.replay(lines: [0, 1])
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r1", text: rent[0].target, lang: .tr)])
+        rig.player.report(.started("r1"))
+        #expect(rig.speaks.count == 1)
+        rig.player.report(.ended("r1"))
+        #expect(rig.speaks.last == .speak(id: "r2", text: rent[1].target, lang: .ar))
+        rig.player.report(.started("r2"))
+        rig.player.report(.ended("r2"))
+        #expect(rig.speaks.count == 2)
+    }
+
+    @Test func aNewReplayReplacesTheRestOfTheList() {
+        let rig = Rig()
+        rig.vm.replay(lines: [0, 1])
+        rig.serve(ready)
+        rig.player.report(.started("r1"))
+        rig.vm.replay(line: 0)
+        #expect(rig.player.handled.contains(.stop(id: "r1")))
+        #expect(rig.speaks.last == .speak(id: "r2", text: rent[0].target, lang: .tr))
+        rig.player.report(.started("r2"))
+        rig.player.report(.ended("r2"))
+        #expect(rig.speaks.count == 2)
+    }
+
+    @Test func shutDownMidListSendsNothingMore() {
+        let rig = Rig()
+        rig.vm.replay(lines: [0, 1])
+        rig.serve(ready)
+        rig.player.report(.started("r1"))
+        rig.vm.shutDown()
+        #expect(rig.transports.count == 1)
+        #expect(rig.last.closed)
+        #expect(rig.speaks.count == 1)
+    }
+
+    @Test func anInterruptionEndsTheSequence() {
+        let rig = Rig()
+        rig.vm.replay(lines: [0, 1])
+        rig.serve(ready)
+        rig.player.report(.started("r1"))
+        #expect(rig.route.interrupt(.began))
+        #expect(rig.speaks.count == 1)
+        #expect(rig.ui.playing == nil)
+    }
+
+    @Test func skippedLinesAreNotSent() {
+        let hidden = SavedExchange(who: .me, source: "x", target: "")
+        let rig = Rig([hidden, rent[1]])
+        rig.vm.replay(lines: [0, 1])
+        rig.serve(ready)
+        #expect(rig.speaks == [.speak(id: "r1", text: rent[1].target, lang: .ar)])
+    }
+
+    @Test func aDropKeepsTheRestOfTheListBehindTheLineThatWaitsAgain() {
+        let rig = Rig()
+        rig.vm.replay(lines: [0, 1])
+        rig.serve(ready)
+        let first = rig.last
+        first.emit(.failed(httpStatus: nil)) // the connection drops before r1 plays
+        rig.scheduler.advance(by: .milliseconds(500))
+        rig.serve(ready)
+        #expect(rig.last !== first)
+        #expect(rig.speaks.last == .speak(id: "r2", text: rent[0].target, lang: .tr))
+        rig.player.report(.started("r2"))
+        rig.player.report(.ended("r2"))
+        #expect(rig.speaks.last == .speak(id: "r3", text: rent[1].target, lang: .ar))
+    }
 }
