@@ -1,4 +1,7 @@
 {
+  "app.name": {
+    "ar": "ترجمان"
+  },
   "status.listening": {
     "ar": "أسمعك…",
     "tr": "Dinliyorum…",
@@ -228,6 +231,9 @@
   },
   "a11y.delete": {
     "ar": "حذف المحادثة"
+  },
+  "a11y.share": {
+    "ar": "مشاركة النص"
   },
   "a11y.back": {
     "ar": "رجوع"

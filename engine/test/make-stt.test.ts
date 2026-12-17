@@ -4,7 +4,7 @@ import { WebSocketServer } from "ws";
 import { loadConfig } from "../src/config.js";
 import { makeStt } from "../src/stt/index.js";
 
-/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+/** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 const ENV = { GEMINI_API_KEY: "b", ELEVENLABS_API_KEY: "key-eleven", APP_TOKEN, VOICE_CALM_ID: "e", VOICE_CLEAR_ID: "f" };

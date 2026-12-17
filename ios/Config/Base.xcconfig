@@ -1,0 +1,10 @@
+// The build values the app reads from its Info.plist (EngineHost, EnginePath, AppToken).
+// ENGINE_HOST and APP_TOKEN are empty here and nothing real is ever committed: a git-ignored
+// ios/Secrets.xcconfig (copy ios/Secrets.example.xcconfig) sets them. Without that file the project still
+// generates and builds. ENGINE_HOST is a bare host name: an xcconfig cuts a value at "//", so the app
+// builds the URL itself from wss://, the host and ENGINE_PATH.
+ENGINE_HOST =
+ENGINE_PATH = /v1/session
+APP_TOKEN =
+
+#include? "../Secrets.xcconfig"

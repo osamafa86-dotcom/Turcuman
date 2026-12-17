@@ -1,0 +1,468 @@
+name: ios
+
+# One run per commit, on pushes only: the repository is public, but no pull request (and so no fork) starts this
+# workflow, and it uses no secret (only the run's own token). Branches only: GitHub does not apply `paths` to tag
+# pushes, so without this filter a tag would start a Mac job.
+#
+# Scratch branches: every branch whose name starts with `shots/ios` (`shots/ios`, `shots/ios-b`, one per
+# implementer) runs only the job `record`, which pushes its results to the branch's own name followed by `-out`
+# (`shots/ios` -> `shots/ios-out`, `shots/ios-b` -> `shots/ios-b-out`). Those results branches also start with
+# `shots/ios`, and so does `shots/ios-app-out`, but they are harmless: they are pushed only by the step "Push
+# results" with this workflow's own token (GITHUB_TOKEN), and a push made with that token starts no workflow run.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "ios/**"
+      - "protocol/**"
+      - "design/**"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+# No secrets: ios/Secrets.xcconfig is absent here, so the app's EngineHost and AppToken are empty strings.
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  XCODEGEN_VERSION: "2.49.1"
+  # sha256 of the release asset xcodegen.zip of XcodeGen 2.49.1.
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+  SIM_NAME: iPhone 17
+  SIM_OS: "26.5"
+
+jobs:
+  # The core on Linux, on every matching push except to a scratch branch (shots/ios*).
+  core:
+    if: ${{ !startsWith(github.ref, 'refs/heads/shots/ios') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The official Swift image at the Swift that Xcode 26.6 ships (6.3.3), so a core test that needs a newer Swift
+    # fails here and not only on the next Mac run. An image needs nothing downloaded, verified or cached by hand
+    # (the 1.1 GB toolchain tarball would need all three).
+    container: swift:6.3.3-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - run: swift test --package-path ios/TercumanCore
+      # The release pipeline's prepare script (ios/ci/prepare-release.sh), against a stub xcodegen.
+      - run: bash ios/ci/prepare-release-tests.sh
+
+  # Decides whether the app needs a Mac (ruling I23). The base is the head commit of the latest successful run of
+  # this workflow on this branch: that run either tested the app on a Mac or was itself decided against an earlier
+  # successful run, so a cancelled or red app run is never masked by a later push. No such run, a base that cannot
+  # be fetched, or any error on the way: the Mac runs. Changes to protocol/ or to the core's tests alone do not
+  # need a Mac.
+  # Not on a scratch branch (shots/ios*): record runs there instead.
+  app-changed:
+    if: ${{ !startsWith(github.ref, 'refs/heads/shots/ios') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read  # checkout
+      actions: read   # the runs of this workflow
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -o pipefail
+          # Paths whose change needs the app built and tested: the app tests replay protocol/fixtures in the
+          # conversation's snapshots, and ios/UITests/ holds the UI tests.
+          pattern='^(ios/App/|ios/AppTests/|ios/UITests/|ios/Config/|ios/TercumanCore/Sources/|ios/TercumanCore/Package\.swift$|ios/Package\.resolved$|ios/project\.yml$|design/|protocol/|\.github/workflows/ios\.yml$)'
+          run=true
+          # Runs are listed newest first; status=success keeps completed runs whose conclusion is success.
+          if ! base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs" -X GET \
+              -f branch="$BRANCH" -f event=push -f status=success -f per_page=20 \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == env.BRANCH)][0].head_sha // ""'); then
+            echo "Could not list the runs of this workflow: the app is built."
+          elif [ -z "$base" ]; then
+            echo "No successful run on $BRANCH yet: the app is built."
+          elif ! git cat-file -e "$base^{commit}" 2>/dev/null && ! git fetch -q --no-tags origin "$base"; then
+            echo "Base $base cannot be fetched: the app is built."
+          elif ! changed=$(git diff --name-only "$base" "$GITHUB_SHA"); then
+            echo "Could not diff $base..$GITHUB_SHA: the app is built."
+          else
+            echo "Changed since the last successful run ($base):"
+            printf '%s\n' "$changed"
+            # A here-string, not a pipe: under pipefail, `grep -q` leaving at its first match could fail the writer
+            # with SIGPIPE and turn a match into "no match".
+            if ! grep -qE "$pattern" <<< "$changed"; then run=false; fi
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
+  # The app on a Mac, only when app-side files changed and after the core is green. On failure it pushes what is
+  # needed to see why to shots/ios-app-out (artifact downloads are not reachable from the dev machine).
+  app:
+    needs: [core, app-changed]
+    if: needs.app-changed.outputs.run == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RECORD: "false"
+      OUT_BRANCH: shots/ios-app-out
+      SNAPSHOT_TESTING_RECORD: never
+      TEST_RUNNER_SNAPSHOT_TESTING_RECORD: never
+    steps: &mac-steps
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "$XCODE_APP is not on this image. Installed:"; ls -d /Applications/Xcode*; exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP"
+          {
+            echo "image: $ImageOS $ImageVersion"
+            xcodebuild -version
+            xcrun swift --version 2>&1
+          } | tee "$RUNNER_TEMP/out/runner.txt"
+      - name: Find the simulator and its screen size
+        run: |
+          set -o pipefail
+          xcrun simctl list devices available | tee "$RUNNER_TEMP/out/simulators.txt"
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          xcrun simctl list devicetypes -j > "$RUNNER_TEMP/devicetypes.json"
+          python3 - "$RUNNER_TEMP/devices.json" "$RUNNER_TEMP/devicetypes.json" <<'PY' | tee -a "$RUNNER_TEMP/out/runner.txt"
+          import json, os, plistlib, sys
+          name, os_version = os.environ["SIM_NAME"], os.environ["SIM_OS"]
+          runtime = "com.apple.CoreSimulator.SimRuntime.iOS-" + os_version.replace(".", "-")
+          devices = json.load(open(sys.argv[1]))["devices"].get(runtime, [])
+          udid = next((d["udid"] for d in devices if d["name"] == name), None)
+          if udid is None:
+              print(f"No available '{name}' simulator on iOS {os_version}; see the list above.")
+              sys.exit(1)
+          print(f"simulator: {name}, iOS {os_version}, {udid}")
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "sim-udid"), "w") as f:
+              f.write(udid)
+          types = json.load(open(sys.argv[2]))["devicetypes"]
+          bundle = next((t["bundlePath"] for t in types if t["name"] == name), None)
+          try:
+              profile = plistlib.load(open(os.path.join(bundle, "Contents/Resources/profile.plist"), "rb"))
+              scale = profile["mainScreenScale"]
+              width, height = profile["mainScreenWidth"] / scale, profile["mainScreenHeight"] / scale
+              print(f"screen: {width:g} x {height:g} pt at {scale:g}x")
+          except Exception as error:
+              print(f"screen: unknown ({error!r})")
+          PY
+          # Boot while the project builds.
+          xcrun simctl boot "$(cat "$RUNNER_TEMP/sim-udid")" >/dev/null 2>&1 &
+      - id: xcodegen-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/xcodegen
+          key: xcodegen-${{ env.XCODEGEN_VERSION }}
+      - name: Get XcodeGen
+        if: steps.xcodegen-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d ~
+      # Every package version, transitive ones included, is pinned by ios/Package.resolved.
+      - uses: actions/cache@v6
+        with:
+          path: ~/spm
+          key: spm-${{ hashFiles('ios/Package.resolved') }}
+          restore-keys: spm-
+      - name: Generate the project
+        working-directory: ios
+        run: |
+          ~/xcodegen/bin/xcodegen version
+          ~/xcodegen/bin/xcodegen generate
+      - name: Resolve packages from ios/Package.resolved
+        working-directory: ios
+        run: |
+          set -o pipefail
+          resolved=Tercuman.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          pinned=(-onlyUsePackageVersionsFromResolvedFile)
+          if [ -f Package.resolved ]; then
+            mkdir -p "$(dirname "$resolved")" && cp Package.resolved "$resolved"
+          elif [ "$RECORD" = true ]; then
+            echo "No ios/Package.resolved: resolving freely; the result comes back on $OUT_BRANCH to be committed."
+            pinned=()
+          else
+            echo "ios/Package.resolved is missing."; exit 1
+          fi
+          xcodebuild -resolvePackageDependencies -project Tercuman.xcodeproj -scheme Tercuman \
+            -clonedSourcePackagesDirPath ~/spm "${pinned[@]}" 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
+          cp "$resolved" "$RUNNER_TEMP/out/Package.resolved"
+      # Ruling I24: the git-ignored Secrets.xcconfig, when present, reaches the build settings. The example file
+      # stands in for it here and is removed again before the build, which runs without it as on any runner.
+      - name: The optional Secrets.xcconfig is applied
+        working-directory: ios
+        run: |
+          set -o pipefail
+          cp Secrets.example.xcconfig Secrets.xcconfig
+          trap 'rm -f Secrets.xcconfig' EXIT
+          xcodebuild -showBuildSettings -project Tercuman.xcodeproj -target Tercuman \
+            -disableAutomaticPackageResolution -clonedSourcePackagesDirPath ~/spm > "$RUNNER_TEMP/settings.txt"
+          grep -E '^ *(ENGINE_HOST|ENGINE_PATH|APP_TOKEN) = ' "$RUNNER_TEMP/settings.txt" \
+            | tee "$RUNNER_TEMP/out/secrets-xcconfig-check.txt"
+          grep -qE '^ *ENGINE_HOST = engine\.example\.org$' "$RUNNER_TEMP/settings.txt"
+          grep -qE '^ *APP_TOKEN = change-me$' "$RUNNER_TEMP/settings.txt"
+          rm Secrets.xcconfig
+          echo "Secrets.xcconfig applied, then removed." | tee -a "$RUNNER_TEMP/out/secrets-xcconfig-check.txt"
+      - name: Core tests on Apple's Foundation
+        continue-on-error: ${{ env.RECORD == 'true' }}
+        run: |
+          set -o pipefail
+          swift test --package-path ios/TercumanCore 2>&1 | tee "$RUNNER_TEMP/out/core-mac.txt"
+      - id: build
+        name: Build for testing
+        continue-on-error: ${{ env.RECORD == 'true' }}
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Tercuman.xcodeproj -scheme Tercuman \
+            -destination "platform=iOS Simulator,name=$SIM_NAME,OS=$SIM_OS" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath ~/spm -disableAutomaticPackageResolution \
+            -skipMacroValidation -skipPackagePluginValidation 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
+      - name: Test without building
+        if: steps.build.outcome == 'success'
+        continue-on-error: ${{ env.RECORD == 'true' }}
+        working-directory: ios
+        run: |
+          set -o pipefail
+          # The record-mode test compares what reaches the test process with this file (written here, not passed
+          # through the environment it checks).
+          mkdir -p build && printf '%s' "$SNAPSHOT_TESTING_RECORD" > build/expected-snapshot-record-mode
+          xcodebuild test-without-building -project Tercuman.xcodeproj -scheme Tercuman \
+            -destination "platform=iOS Simulator,name=$SIM_NAME,OS=$SIM_OS" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee -a "$RUNNER_TEMP/xcodebuild.log"
+      # Scratch branches only (record): what the owner's release pipeline does, with placeholder values and with
+      # signing turned off, so that a Release archive that fails is seen here first. The prepare script writes
+      # Secrets.xcconfig and generates the project again; the archive command is the pipeline's own (xcodebuild
+      # resolves the packages itself, as there), with CODE_SIGNING_ALLOWED=NO and versions no real build uses.
+      # The outcome, the Release signing settings, the archived app's Info.plist keys and the end of the log go to
+      # archive.txt in the results.
+      # The placeholder token holds every character the script allows (ASCII letters, digits and
+      # - _ . ~ ! @ % ^ * + = , : ?), with symbols at both ends, and the archived app's AppToken must equal it exactly:
+      # this is the proof that each allowed character reaches the app unchanged. A failure here fails the run, after
+      # the results are pushed (the step "The Release archive check passed").
+      - id: archive
+        name: Archive the Release configuration (no signing)
+        if: env.RECORD == 'true'
+        continue-on-error: true
+        working-directory: ios
+        env:
+          TERCUMAN_ENGINE_HOST: engine.example.invalid
+          TERCUMAN_APP_TOKEN: '-_.~!@%^*+=,:?Placeholder0not1a2secret-_.~!@%^*+=,:?'
+        run: |
+          report="$RUNNER_TEMP/out/archive.txt"
+          archive="$RUNNER_TEMP/Tercuman.xcarchive"
+          trap 'rm -f Secrets.xcconfig' EXIT
+          status=0
+          {
+            echo "== prepare"
+            PATH="$HOME/xcodegen/bin:$PATH" bash ci/prepare-release.sh 2>&1 || status=1
+            echo "== Release signing settings of the app target"
+            xcodebuild -showBuildSettings -project Tercuman.xcodeproj -target Tercuman -configuration Release \
+              -disableAutomaticPackageResolution -clonedSourcePackagesDirPath ~/spm 2>/dev/null \
+              | grep -E '^ *(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|ASSETCATALOG_COMPILER_APPICON_NAME) = ' \
+              || status=1
+          } > "$report"
+          if [ "$status" -eq 0 ]; then
+            if xcodebuild -project Tercuman.xcodeproj -scheme Tercuman -configuration Release \
+                -destination 'generic/platform=iOS' -archivePath "$archive" -derivedDataPath "$RUNNER_TEMP/archive-dd" \
+                archive -skipPackagePluginValidation -skipMacroValidation \
+                MARKETING_VERSION=9.8.7 CURRENT_PROJECT_VERSION=654 CODE_SIGNING_ALLOWED=NO \
+                > "$RUNNER_TEMP/archive.log" 2>&1; then
+              echo "== archive: succeeded" >> "$report"
+            else
+              echo "== archive: FAILED" >> "$report"
+              status=1
+            fi
+            { echo "== errors"; grep -E 'error:|BUILD FAILED|ARCHIVE FAILED' "$RUNNER_TEMP/archive.log" | sort -u | head -60; } \
+              >> "$report" || true
+          fi
+          app="$archive/Products/Applications/Tercuman.app"
+          if [ -d "$app" ]; then
+            python3 - "$app" >> "$report" <<'PY' || status=1
+          import os, plistlib, sys
+          app = sys.argv[1]
+          info = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
+          icons = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+          manifest = os.path.join(app, "PrivacyInfo.xcprivacy")
+          checks = [
+              ("CFBundleShortVersionString is MARKETING_VERSION", info.get("CFBundleShortVersionString") == "9.8.7"),
+              ("CFBundleVersion is CURRENT_PROJECT_VERSION", info.get("CFBundleVersion") == "654"),
+              ("CFBundleIdentifier", info.get("CFBundleIdentifier") == "org.emdatra.tercuman"),
+              ("CFBundleIconName (asset catalogue)", bool(info.get("CFBundleIconName") or icons.get("CFBundleIconName"))),
+              ("ITSAppUsesNonExemptEncryption is false", info.get("ITSAppUsesNonExemptEncryption") is False),
+              ("UIRequiredDeviceCapabilities", info.get("UIRequiredDeviceCapabilities") == ["arm64"]),
+              ("UIDeviceFamily is iPhone only", info.get("UIDeviceFamily") == [1]),
+              ("UILaunchScreen", "UILaunchScreen" in info),
+              ("portrait only", info.get("UISupportedInterfaceOrientations") == ["UIInterfaceOrientationPortrait"]),
+              ("NSMicrophoneUsageDescription", bool(info.get("NSMicrophoneUsageDescription"))),
+              ("CFBundleDisplayName", bool(info.get("CFBundleDisplayName"))),
+              ("EngineHost is the placeholder host exactly", info.get("EngineHost") == os.environ["TERCUMAN_ENGINE_HOST"]),
+              ("AppToken is the placeholder token exactly (every allowed symbol)", info.get("AppToken") == os.environ["TERCUMAN_APP_TOKEN"]),
+              ("PrivacyInfo.xcprivacy in the app", os.path.isfile(manifest) and plistlib.load(open(manifest, "rb"))["NSPrivacyTracking"] is False),
+          ]
+          print("== the archived app")
+          for name, ok in checks:
+              print(("ok   " if ok else "FAIL ") + name)
+          # Both are placeholders, not secrets: shown so that a character that changed can be found.
+          for key, name in (("EngineHost", "TERCUMAN_ENGINE_HOST"), ("AppToken", "TERCUMAN_APP_TOKEN")):
+              if info.get(key) != os.environ[name]:
+                  print("%s: expected %r, archived %r" % (key, os.environ[name], info.get(key)))
+          print("MinimumOSVersion: %s, DTSDKName: %s, DTXcode: %s" % (info.get("MinimumOSVersion"), info.get("DTSDKName"), info.get("DTXcode")))
+          sys.exit(0 if all(ok for _, ok in checks) else 1)
+          PY
+            # The debug-only UI-test launch code (App/Debug/, launch arguments --ui-test-...) must not reach a release
+            # build: no file of the archived app holds the arguments' text. The search fails closed: every file of the
+            # app is searched with `strings`, and a search that cannot run, an app with no files, or a Debug build of
+            # the tests (the control) in which the same search does not find both arguments fails the check.
+            debug_app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Tercuman.app"
+            searched=1
+            for side in release debug; do
+              if [ "$side" = release ]; then dir="$app"; else dir="$debug_app"; fi
+              files="$RUNNER_TEMP/ui-test-files-$side.txt"
+              text="$RUNNER_TEMP/ui-test-strings-$side.txt"
+              : > "$text"
+              if ! find "$dir" -type f > "$files" 2>> "$report" || [ ! -s "$files" ]; then
+                echo "FAIL the $side app has no files to search ($dir)" >> "$report"
+                searched=0
+                continue
+              fi
+              while IFS= read -r file; do
+                if ! strings -a "$file" >> "$text"; then
+                  echo "FAIL strings could not read $file" >> "$report"
+                  searched=0
+                fi
+              done < "$files"
+              echo "searched $(wc -l < "$files" | tr -d ' ') files of the $side app" >> "$report"
+            done
+            if [ "$searched" -eq 1 ]; then
+              found=0
+              grep -F -e '--ui-test-' "$RUNNER_TEMP/ui-test-strings-release.txt" > "$RUNNER_TEMP/ui-test-found.txt" || found=$?
+              case "$found" in
+                0) echo "FAIL the archived app holds UI-test launch code: $(sort -u "$RUNNER_TEMP/ui-test-found.txt" | tr '\n' ' ')" >> "$report"
+                   status=1 ;;
+                1) echo "ok   no UI-test launch argument in the archived app" >> "$report" ;;
+                *) echo "FAIL the search of the archived app did not run (grep $found)" >> "$report"
+                   status=1 ;;
+              esac
+              for argument in --ui-test-conversation --ui-test-navigation --ui-test-seeded; do
+                if grep -q -F -e "$argument" "$RUNNER_TEMP/ui-test-strings-debug.txt"; then
+                  echo "ok   control: the Debug build of the tests holds $argument" >> "$report"
+                else
+                  echo "FAIL control: the Debug build of the tests does not hold $argument" >> "$report"
+                  status=1
+                fi
+              done
+            else
+              status=1
+            fi
+          else
+            # No app where the archive puts it: nothing above was checked, so the check cannot pass.
+            echo "FAIL the archived app is not at $app" >> "$report"
+            status=1
+          fi
+          if [ -f "$RUNNER_TEMP/archive.log" ]; then
+            { echo "== the last 60 lines of the archive log"; tail -n 60 "$RUNNER_TEMP/archive.log"; } >> "$report"
+          fi
+          echo "== outcome: $([ "$status" -eq 0 ] && echo passed || echo FAILED)" >> "$report"
+          cat "$report"
+          exit "$status"
+      # Always on a scratch branch (record, to that branch's name followed by -out, e.g. shots/ios-out); elsewhere
+      # only when something failed (app, to shots/ios-app-out). Both jobs run this same step.
+      - name: Push results to ${{ env.OUT_BRANCH }}
+        if: ${{ !cancelled() && (env.RECORD == 'true' || failure()) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+          if [ -d ios/AppTests/__Snapshots__ ]; then
+            mkdir -p "$out/ios/AppTests" && cp -R ios/AppTests/__Snapshots__ "$out/ios/AppTests/"
+          fi
+          for f in expected-snapshot-record-mode observed-snapshot-record-mode; do
+            if [ -f "ios/build/$f" ]; then echo "$f: $(cat "ios/build/$f")"; fi
+          done | tee "$out/snapshot-record-mode.txt"
+          if [ -f "$RUNNER_TEMP/xcodebuild.log" ]; then
+            tail -n 400 "$RUNNER_TEMP/xcodebuild.log" > "$out/xcodebuild-tail.txt"
+            # Every error and every warning of the whole log, which the tail can cut off (first 300 of each,
+            # duplicates removed). Xcode's appintentsmetadataprocessor notes that the app uses no App Intents; that
+            # line is Apple's tool talking, not our code, so it stays out and an empty file means a clean build.
+            { grep -F 'error:' "$RUNNER_TEMP/xcodebuild.log" || true; } | awk '!seen[$0]++' | head -n 300 \
+              > "$out/build-errors.txt"
+            { grep -F 'warning:' "$RUNNER_TEMP/xcodebuild.log" || true; } \
+              | { grep -vE 'appintentsmetadataprocessor.*warning: Metadata extraction skipped\. No AppIntents\.framework dependency found\.' || true; } \
+              | awk '!seen[$0]++' | head -n 300 > "$out/build-warnings.txt"
+          fi
+          xcresult="$RUNNER_TEMP/Tests.xcresult"
+          if [ -d "$xcresult" ]; then
+            xcrun xcresulttool get test-results summary --path "$xcresult" > "$out/test-summary.json" || true
+            xcrun xcresulttool get test-results tests --path "$xcresult" > "$out/test-results.json" || true
+            # Failed-snapshot images and any other attachments of failed tests.
+            xcrun xcresulttool export attachments --path "$xcresult" --output-path "$out/failed-attachments" \
+              --only-failures || true
+            python3 - "$out/test-results.json" > "$out/tests.txt" <<'PY' || true
+          import json, sys
+          def walk(node, path):
+              kind, name = node.get("nodeType"), node.get("name", "")
+              if kind == "Test Case":
+                  print(f"{node.get('result', '?')}: {'/'.join(path + [name])}")
+                  for child in node.get("children", []):
+                      if child.get("nodeType") == "Failure Message":
+                          print(f"    {child.get('name', '')}")
+                  return
+              for child in node.get("children", []):
+                  walk(child, path + [name] if kind in ("Unit test bundle", "UI test bundle", "Test Suite") else path)
+          for node in json.load(open(sys.argv[1])).get("testNodes", []):
+              walk(node, [])
+          PY
+          else
+            echo "No result bundle: the tests did not run." > "$out/tests.txt"
+          fi
+          cat "$out/tests.txt"
+          cd "$out"
+          git init -q -b out
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "ios $GITHUB_JOB: run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT of $GITHUB_SHA"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$OUT_BRANCH"
+      # Scratch branches only: the archive check above may not stop the results from being pushed, but its failure
+      # fails the run (see archive.txt in the results).
+      - name: The Release archive check passed
+        if: ${{ !cancelled() && env.RECORD == 'true' }}
+        env:
+          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
+        run: |
+          echo "Archive check: $ARCHIVE_OUTCOME"
+          [ "$ARCHIVE_OUTCOME" = success ]
+
+  # Only on a scratch branch (every branch whose name starts with shots/ios): the same step list as app (one YAML
+  # anchor, so every scratch run exercises the failure report a red app run sends), recording snapshots, with
+  # failing tests allowed; the results always come back as one orphan commit on the pushed branch's own name
+  # followed by -out (shots/ios -> shots/ios-out, shots/ios-b -> shots/ios-b-out).
+  record:
+    if: ${{ startsWith(github.ref, 'refs/heads/shots/ios') }}
+    runs-on: macos-26
+    # 30 for the tests and 15 more for the Release archive check.
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      RECORD: "true"
+      OUT_BRANCH: ${{ github.ref_name }}-out
+      SNAPSHOT_TESTING_RECORD: all
+      TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
+    steps: *mac-steps

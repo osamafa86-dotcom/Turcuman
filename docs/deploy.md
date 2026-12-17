@@ -53,8 +53,8 @@ Every other setting keeps the default of `engine/src/config.ts`.
 
 The secrets live only on the server, in `/opt/sites/tercuman/.env`. They are the variables that
 `engine/.env.example` lists under "Secrets", without the two voice ids. Today that is
-`ELEVENLABS_API_KEY`, `GEMINI_API_KEY` and `APP_TOKEN`. `APP_TOKEN` is at least 24 random letters and
-digits; the engine refuses to start with a shorter one. `ANTHROPIC_API_KEY` is needed only when
+`ELEVENLABS_API_KEY`, `GEMINI_API_KEY` and `APP_TOKEN`. `APP_TOKEN` is at least 6 letters and
+digits; the engine refuses to start with a shorter one (a long random one is safer). `ANTHROPIC_API_KEY` is needed only when
 `TRANSLATION_VENDOR=claude`, and `SONIOX_API_KEY` only when `STT_VENDOR=soniox`. In the secrets file
 each value is written in single quotes, so that Compose does not expand a `$` inside a value. The
 infrastructure step refuses a value that holds a single quote or a newline.

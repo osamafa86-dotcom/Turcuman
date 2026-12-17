@@ -3,7 +3,7 @@ import { ClaudeAlternatives, ClaudeTranslator } from "../src/translate/claude.js
 import { GeminiAlternatives, GeminiTranslator } from "../src/translate/gemini.js";
 import { makeTranslation } from "../src/translate/index.js";
 
-/** R95: the engine refuses an APP_TOKEN shorter than 24 characters. */
+/** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
 const APP_TOKEN = "test-app-token-0123456789abcdef";
 
 // Each SDK's client class is wrapped so the test sees which clients were built, and with what.
@@ -38,11 +38,12 @@ beforeEach(() => {
   built.anthropic.length = 0;
 });
 
-test("gemini: the Gemini pair on one Gemini client with an 8 s timeout and one retry; no Anthropic client", () => {
+// R99: Gemini answers HTTP 400 to a deadline under 10 s, so every translation failed with 8 s.
+test("gemini: the Gemini pair on one Gemini client with a 10 s timeout and one retry; no Anthropic client", () => {
   const { translator, alternatives } = makeTranslation(loadConfig({ ...ENV, GEMINI_API_KEY: "gem-key" }));
   expect(translator).toBeInstanceOf(GeminiTranslator);
   expect(alternatives).toBeInstanceOf(GeminiAlternatives);
-  expect(built.gemini).toEqual([{ apiKey: "gem-key", httpOptions: { timeout: 8000, retryOptions: { attempts: 2 } } }]);
+  expect(built.gemini).toEqual([{ apiKey: "gem-key", httpOptions: { timeout: 10000, retryOptions: { attempts: 2 } } }]);
   expect(built.anthropic).toEqual([]);
 });
 
