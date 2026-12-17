@@ -132,8 +132,6 @@ public typealias SessionFactory = @MainActor (
     private var closed = false
     private var depth = 0
 
-    private static let maxReplayChars = 2000
-    private static let maxFixChars = 200
     private static let newConversationAfter: TimeInterval = 30 * 60
 
     public init(
@@ -262,7 +260,7 @@ public typealias SessionFactory = @MainActor (
         handling {
             guard let (id, flag) = fixTarget else { return }
             let text = replacement.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty, text.utf16.count <= Self.maxFixChars else { return }
+            guard !text.isEmpty, text.utf16.count <= TextLimits.fix else { return }
             if conversation?.client.send(.fix(id: id, flag: flag, replacement: text)) == true { fixTarget = nil }
         }
     }
@@ -297,7 +295,7 @@ public typealias SessionFactory = @MainActor (
     /// at most.
     public func replay(text: String, lang: Lang) {
         handling {
-            guard let current = conversation, canReplay(current), text.utf16.count <= Self.maxReplayChars else { return }
+            guard let current = conversation, canReplay(current), text.utf16.count <= TextLimits.replay else { return }
             replays += 1
             current.client.send(.speak(id: "r\(replays)", text: text, lang: lang))
         }
@@ -637,7 +635,7 @@ public typealias SessionFactory = @MainActor (
             pair: pair,
             mode: s.mode,
             handheld: s.layoutHandheld,
-            canReplayForGuest: replayable && latest.map { $0.target.utf16.count <= maxReplayChars } == true,
+            canReplayForGuest: replayable && latest.map { $0.target.utf16.count <= TextLimits.replay } == true,
             fix: fix,
             ended: ended,
             canReplay: replayable

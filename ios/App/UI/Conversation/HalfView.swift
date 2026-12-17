@@ -13,7 +13,7 @@ private let controlsHeight: CGFloat = 40
 private let transcriptSpace = "transcript"
 
 /// Where a status row starts: past a line's 12 pt marker and the 12 pt gap after it, so it lines up with the text.
-private let textInset: CGFloat = 12 + Tokens.space[3]
+let textInset: CGFloat = 12 + Tokens.space[3]
 
 /// One half of the conversation, drawn for its reader: the owner's (Ink, right to left) as it stands, the guest's
 /// (Porcelain, left to right) turned 180°. Its top, as its reader sees it, is the seam: the `controls` row first,
@@ -31,7 +31,13 @@ private let textInset: CGFloat = 12 + Tokens.space[3]
 /// the screen reader belongs to the owner), then its text. With `onFlagTap` (the owner half) a tap on a flagged word
 /// calls it with the line's id and the flag's `n`, and each flag is also a custom action. `captionSpeaker` colours the
 /// caption (A52); `onCaptionTap` makes it a button.
-struct HalfView<Controls: View>: View {
+///
+/// `footer` (the push-to-talk control) stands under the transcript, at the reader's edge. `sheet` (a `HalfSheet`, or
+/// nothing) is drawn over everything below the controls row, from 12 pt under it to the half's outer edge, in this
+/// half's theme and direction and turned with it (Figma 06 to 08): the controls row stays in view. `outerInset` is the
+/// safe-area inset beyond the half's outer edge (the home indicator under the owner's half, the status bar over the
+/// guest's): the sheet's surface reaches across it to the screen's edge.
+struct HalfView<Controls: View, Footer: View, Sheet: View>: View {
     private let side: Side
     private let lines: [Line]
     private let caption: Caption?
@@ -40,7 +46,10 @@ struct HalfView<Controls: View>: View {
     private let strings: Strings
     private let onCaptionTap: (() -> Void)?
     private let onFlagTap: ((_ id: String, _ flag: Int) -> Void)?
+    private let outerInset: CGFloat
     private let controls: Controls
+    private let footer: Footer
+    private let sheet: Sheet
 
     init(
         side: Side,
@@ -51,7 +60,10 @@ struct HalfView<Controls: View>: View {
         strings: Strings,
         onCaptionTap: (() -> Void)?,
         onFlagTap: ((_ id: String, _ flag: Int) -> Void)?,
-        @ViewBuilder controls: () -> Controls
+        outerInset: CGFloat = 0,
+        @ViewBuilder controls: () -> Controls,
+        @ViewBuilder footer: () -> Footer,
+        @ViewBuilder sheet: () -> Sheet
     ) {
         self.side = side
         self.lines = lines
@@ -61,7 +73,10 @@ struct HalfView<Controls: View>: View {
         self.strings = strings
         self.onCaptionTap = onCaptionTap
         self.onFlagTap = onFlagTap
+        self.outerInset = outerInset
         self.controls = controls()
+        self.footer = footer()
+        self.sheet = sheet()
     }
 
     var body: some View {
@@ -78,13 +93,22 @@ struct HalfView<Controls: View>: View {
                 .padding(.trailing, Tokens.space[4] - Tokens.space[0])
                 // The controls' touch targets reach 2 pt past the row: the row's 40 pt stay 24 pt from the line.
                 .padding(.top, Tokens.space[6] - Tokens.space[0])
-                Transcript(
-                    side: side, lines: lines, caption: caption, captionSpeaker: captionSpeaker, strings: strings,
-                    onCaptionTap: onCaptionTap, onFlagTap: onFlagTap
-                )
-                .padding(.horizontal, Tokens.space[6])
+                VStack(spacing: 0) {
+                    Transcript(
+                        side: side, lines: lines, caption: caption, captionSpeaker: captionSpeaker, strings: strings,
+                        onCaptionTap: onCaptionTap, onFlagTap: onFlagTap
+                    )
+                    .padding(.horizontal, Tokens.space[6])
+                    footer
+                }
                 .padding(.top, Tokens.space[4] - Tokens.space[0])
                 .padding(.bottom, Tokens.space[4])
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay {
+                    sheet
+                        .environment(\.sheetBleed, outerInset)
+                        .padding(.top, Tokens.space[3] - Tokens.space[0])
+                }
             }
             .environment(\.layoutDirection, guest ? .leftToRight : .rightToLeft)
             .accessibilityElement(children: .contain)
@@ -105,37 +129,14 @@ private struct Transcript: View {
     let onCaptionTap: (() -> Void)?
     let onFlagTap: ((_ id: String, _ flag: Int) -> Void)?
     @Environment(\.palette) private var palette
-    /// Whether the reader is at the newest line: the lines' lower edge is at the transcript's.
-    @State private var atNewest = true
 
     var body: some View {
         if lines.isEmpty {
             empty
         } else {
-            GeometryReader { geometry in
-                let room = geometry.size.height
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: Tokens.space[4]) {
-                            ForEach(lines) { line in
-                                row(line).id(line.id)
-                            }
-                        }
-                        // Fewer lines than the room: they gather at the reader's edge.
-                        .frame(maxWidth: .infinity, minHeight: room, alignment: .bottom)
-                        .onGeometryChange(for: Bool.self) { content in
-                            content.frame(in: .named(transcriptSpace)).maxY <= room + 2
-                        } action: { atNewest = $0 }
-                    }
-                    .coordinateSpace(.named(transcriptSpace))
-                    .scrollIndicators(.hidden)
-                    // At the newest line the transcript keeps to it while that line grows; scrolled back, it stays
-                    // where the reader is (a partial does not pull the reader to the newest line).
-                    .defaultScrollAnchor(atNewest ? .bottom : nil)
-                    // A new line brings the transcript back to the newest, as Android (keyed on the newest line's id).
-                    .onChange(of: lines.last?.id) { _, newest in
-                        if let newest { proxy.scrollTo(newest, anchor: .bottom) }
-                    }
+            NewestAtBottom(newest: lines.last?.id, spacing: Tokens.space[4]) {
+                ForEach(lines) { line in
+                    row(line).id(line.id)
                 }
             }
             .overlay(alignment: .top) {
@@ -148,23 +149,14 @@ private struct Transcript: View {
         }
     }
 
-    @ViewBuilder private var empty: some View {
-        if let caption, caption.body != nil {
-            // The idle hint, with the marker of this half's reader (iOS 03).
-            StatusCaptionView(caption: caption, speaker: side == .owner ? .me : .guest, onTap: onCaptionTap)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            StatusCaptionView(caption: caption, speaker: captionSpeaker, onTap: onCaptionTap)
-                .padding(.leading, textInset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        }
+    private var empty: some View {
+        LonelyCaption(caption: caption, reader: side == .owner ? .me : .guest, speaker: captionSpeaker, onTap: onCaptionTap)
     }
 
     @ViewBuilder private func row(_ line: Line) -> some View {
         if let caption, line.id == lines.last?.id {
             VStack(alignment: .leading, spacing: Tokens.space[1]) {
                 status(caption)
-                    .padding(.leading, textInset)
                 text(line)
             }
         } else {
@@ -172,13 +164,8 @@ private struct Transcript: View {
         }
     }
 
-    /// Over a conversation the idle hint is its title alone, like any other status row, and neutral (A51).
-    @ViewBuilder private func status(_ caption: Caption) -> some View {
-        if caption.body != nil {
-            StatusCaptionView(caption: Caption(title: caption.title, kind: caption.kind), speaker: nil, onTap: onCaptionTap)
-        } else {
-            StatusCaptionView(caption: caption, speaker: captionSpeaker, onTap: onCaptionTap)
-        }
+    private func status(_ caption: Caption) -> some View {
+        CaptionOverLines(caption: caption, speaker: captionSpeaker, onTap: onCaptionTap)
     }
 
     private func text(_ line: Line) -> some View {
@@ -199,4 +186,89 @@ private struct Transcript: View {
 /// The accessibility identifier of the line `id` on `side`'s half (UI tests find a line by it).
 func lineIdentifier(_ side: Side, _ id: String) -> String {
     "line.\(side == .owner ? "owner" : "guest").\(id)"
+}
+
+/// The caption of a transcript with no line: the idle hint (a caption with a body) centred with the marker of the
+/// `reader`, any other caption where the newest line would be, at the reader's edge, lined up with a line's text.
+struct LonelyCaption: View {
+    let caption: Caption?
+    let reader: Who
+    let speaker: Who?
+    let onTap: (() -> Void)?
+
+    var body: some View {
+        if let caption, caption.body != nil {
+            StatusCaptionView(caption: caption, speaker: reader, onTap: onTap)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            StatusCaptionView(caption: caption, speaker: speaker, onTap: onTap)
+                .padding(.leading, textInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
+    }
+}
+
+/// The caption over the newest line, lined up with its text. Over a conversation the idle hint is its title alone, like
+/// any other status row, and neutral (A51).
+struct CaptionOverLines: View {
+    let caption: Caption
+    let speaker: Who?
+    let onTap: (() -> Void)?
+
+    var body: some View {
+        Group {
+            if caption.body != nil {
+                StatusCaptionView(caption: Caption(title: caption.title, kind: caption.kind), speaker: nil, onTap: onTap)
+            } else {
+                StatusCaptionView(caption: caption, speaker: speaker, onTap: onTap)
+            }
+        }
+        .padding(.leading, textInset)
+    }
+}
+
+/// A list whose newest entry is at the bottom, the reader's edge, used by both halves and by the handheld layout.
+/// Fewer entries than the room gather at the bottom. The scroll rule (Task 12B, item 1): a new entry (`newest`
+/// changes) brings the list to it; at the newest entry the bottom is kept while that entry grows; once the reader has
+/// scrolled back, an entry growing scrolls nothing. Each entry of `content` carries its own `.id`, the one `newest`
+/// names.
+struct NewestAtBottom<Content: View>: View {
+    private let newest: String?
+    private let spacing: CGFloat
+    private let content: Content
+    /// Whether the reader is at the newest entry: the entries' lower edge is at the list's.
+    @State private var atNewest = true
+
+    init(newest: String?, spacing: CGFloat, @ViewBuilder content: () -> Content) {
+        self.newest = newest
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let room = geometry.size.height
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: spacing) {
+                        content
+                    }
+                    // Fewer entries than the room: they gather at the reader's edge.
+                    .frame(maxWidth: .infinity, minHeight: room, alignment: .bottom)
+                    .onGeometryChange(for: Bool.self) { entries in
+                        entries.frame(in: .named(transcriptSpace)).maxY <= room + 2
+                    } action: { atNewest = $0 }
+                }
+                .coordinateSpace(.named(transcriptSpace))
+                .scrollIndicators(.hidden)
+                // At the newest entry the list keeps to it while that entry grows; scrolled back, it stays where the
+                // reader is (a partial does not pull the reader to the newest entry).
+                .defaultScrollAnchor(atNewest ? .bottom : nil)
+                // A new entry brings the list back to the newest, as Android (keyed on the newest entry's id).
+                .onChange(of: newest) { _, newest in
+                    if let newest { proxy.scrollTo(newest, anchor: .bottom) }
+                }
+            }
+        }
+    }
 }

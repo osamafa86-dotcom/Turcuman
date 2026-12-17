@@ -59,13 +59,13 @@ struct TercumanApp: App {
     /// The app's screens; nothing when the app hosts the unit tests.
     @ViewBuilder private var app: some View {
         if let container, let navigation {
-            AppNavigation(navigation: navigation, strings: container.strings) { router in
+            let conversation = container.conversation
+            AppNavigation(
+                navigation: navigation, strings: container.strings, handheld: { conversation.handheld }
+            ) { router in
                 ConversationRoute(
-                    model: container.conversation, strings: container.strings,
-                    openHistory: { router.openHistory() }, openSettings: { router.openSettings() },
-                    // The language sheets come with Task 11.
-                    openMyLanguage: {}, openGuestLanguage: {},
-                    beforeTask11: true
+                    model: conversation, strings: container.strings,
+                    openHistory: { router.openHistory() }, openSettings: { router.openSettings() }
                 )
             }
         }

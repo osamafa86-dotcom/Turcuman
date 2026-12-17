@@ -245,6 +245,34 @@ struct OnboardingTests {
         #expect(topStyle(hosted) == .light, "the conversation again")
     }
 
+    /// The handheld layout is Ink all over: with a light system setting the conversation asks for the dark scheme
+    /// (light status-bar content) while it is handheld, the light scheme while it is facing, and a screen pushed over
+    /// it still follows the system (A62).
+    @Test func theHandheldConversationAsksForTheDarkScheme() async throws {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "the hosted tests run in the app, which has a window scene")
+        scene.traitOverrides.userInterfaceStyle = .light
+        defer { scene.traitOverrides.remove(UITraitUserInterfaceStyle.self) }
+
+        let rig = NavigationRig(onboarded: true, status: .granted)
+        let layout = LayoutBox()
+        layout.handheld = true
+        let hosted = Hosted(rig.view(strings: s, layout: layout), scene: scene)
+        defer { hosted.close() }
+        await hosted.settle()
+        #expect(topStyle(hosted) == .dark, "the handheld conversation")
+        rig.navigation.router.openSettings()
+        await hosted.settle()
+        #expect(topStyle(hosted) == .light, "settings pushed over the handheld conversation")
+        rig.navigation.router.back()
+        await hosted.settle()
+        #expect(topStyle(hosted) == .dark, "the handheld conversation again")
+        layout.handheld = false
+        await hosted.settle()
+        #expect(topStyle(hosted) == .light, "the facing conversation")
+    }
+
     @Test func theTextSizeIsCappedAtAccessibility3() async throws {
         for (asked, seen) in [(DynamicTypeSize.accessibility5, DynamicTypeSize.accessibility3), (.large, .large)] {
             let rig = NavigationRig(onboarded: true, status: .granted)
@@ -363,6 +391,11 @@ struct OnboardingTests {
     var value: ScenePhase = .active
 }
 
+/// The conversation's layout as the test sets it.
+@MainActor @Observable final class LayoutBox {
+    var handheld = false
+}
+
 /// The navigation over in-memory settings, a fake permission and a fake conversation; the conversation's place draws
 /// `ConversationProbe`.
 @MainActor final class NavigationRig {
@@ -390,8 +423,8 @@ struct OnboardingTests {
         )
     }
 
-    func view(strings: Strings, phase: PhaseBox = PhaseBox()) -> some View {
-        RigView(rig: self, strings: strings, phase: phase)
+    func view(strings: Strings, phase: PhaseBox = PhaseBox(), layout: LayoutBox = LayoutBox()) -> some View {
+        RigView(rig: self, strings: strings, phase: phase, layout: layout)
     }
 }
 
@@ -399,10 +432,12 @@ private struct RigView: View {
     let rig: NavigationRig
     let strings: Strings
     let phase: PhaseBox
+    let layout: LayoutBox
 
     var body: some View {
         let seen = rig.seen
-        AppNavigation(navigation: rig.navigation, strings: strings) { _ in
+        let layout = layout
+        AppNavigation(navigation: rig.navigation, strings: strings, handheld: { layout.handheld }) { _ in
             ConversationProbe(seen: seen)
         }
         .environment(\.scenePhase, phase.value)

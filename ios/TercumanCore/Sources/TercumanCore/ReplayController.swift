@@ -115,7 +115,6 @@ public struct ReplayUi: Equatable, Sendable {
     private var asked: Int?
     private var depth = 0
 
-    private static let maxReplayChars = 2000
     private static let idleTime: Duration = .seconds(60)
 
     /// `pair` and `exchanges` are the saved conversation's, as the store gives them.
@@ -348,7 +347,7 @@ public struct ReplayUi: Equatable, Sendable {
 
     private static func offer(_ e: SavedExchange) -> ReplayOffer {
         if e.target.isEmpty { return .hidden }
-        return e.target.utf16.count <= maxReplayChars ? .enabled : .disabled
+        return e.target.utf16.count <= TextLimits.replay ? .enabled : .disabled
     }
 
     /// Runs `body`, then, unless this is a call made from inside another, rebuilds `ui` and reports it if it changed.

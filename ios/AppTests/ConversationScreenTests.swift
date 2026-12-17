@@ -41,7 +41,6 @@ struct ConversationScreenTests {
             (s.get("history.title", .ar), "openHistory"),
             (s.get("a11y.layout.toHandheld", .ar), "toggleLayout"),
             (s.get("settings.title", .ar), "openSettings"),
-            ("العربية", "openMyLanguage"),
         ] {
             log.calls = []
             let button = try #require(owner.button(label), "no \(label) in \(owner)")
@@ -63,9 +62,6 @@ struct ConversationScreenTests {
             #expect(speaker.isEnabled == enabled)
             _ = speaker.activate()
             #expect(log.calls == (enabled ? ["replayForGuest"] : []))
-            log.calls = []
-            #expect(try #require(guest.button("Türkçe")).activate())
-            #expect(log.calls == ["openGuestLanguage"])
         }
     }
 
@@ -296,66 +292,62 @@ struct ConversationScreenTests {
         let route = ConversationRoute(
             model: rig.model, strings: s,
             openHistory: { log.calls.append("openHistory") },
-            openSettings: { log.calls.append("openSettings") },
-            openMyLanguage: { log.calls.append("openMyLanguage") },
-            openGuestLanguage: { log.calls.append("openGuestLanguage") },
-            beforeTask11: false)
+            openSettings: { log.calls.append("openSettings") })
         let hosted = Hosted(route)
         defer { hosted.close() }
         await hosted.settle()
         let tree = hosted.tree()
         let owner = try #require(tree.half(.owner))
-        let guest = try #require(tree.half(.guest))
         #expect(try #require(owner.button(s.get("history.title", .ar))).activate())
         #expect(try #require(owner.button(s.get("settings.title", .ar))).activate())
-        #expect(try #require(owner.button("العربية")).activate())
-        #expect(try #require(guest.button("Türkçe")).activate())
-        #expect(log.calls == ["openHistory", "openSettings", "openMyLanguage", "openGuestLanguage"])
+        #expect(log.calls == ["openHistory", "openSettings"])
 
         #expect(!rig.model.handheld)
         #expect(try #require(owner.button(s.get("a11y.layout.toHandheld", .ar))).activate())
         #expect(rig.model.handheld)
+        await hosted.settle()
+        // The route now draws the handheld layout, whose layout button goes back.
+        #expect(try #require(hosted.button(s.get("a11y.layout.toFacing", .ar)), "\(hosted.tree())").activate())
+        #expect(!rig.model.handheld)
         // Only the router tells the model it is visible; the screen did not.
         #expect(!rig.model.isVisible)
     }
 
-    /// Until Task 11: no layout button, a flagged word underlined without its action, chips that call nothing; history
-    /// and settings still open. Without the option the same route offers all three.
-    @Test func beforeTask11TheLayoutTheFlagsAndTheChipsDoNothing() async throws {
-        let rig = try ModelRig()
+    /// The three controls Task 12B left inert now work: the layout button is drawn, a flagged word of the owner half
+    /// is a fix action, and each chip opens its language sheet in its own half (no action leaves the screen for that).
+    @Test func theLayoutButtonTheFlagsAndTheChipsWork() async throws {
         let flagged = ConversationUi(
             owner: [Line(id: "u1", role: .me, lang: .ar, text: "القصر", flags: [Flag(n: 1, start: 0, end: 5)], level: .live, failed: false)],
             guest: [], ownerCaption: nil, guestCaption: nil, seam: .idle, speaker: nil,
             pair: LanguagePair(mine: .ar, guest: .tr), mode: .auto, handheld: false, canReplayForGuest: false, fix: nil,
             ended: nil, canReplay: false)
-        for before in [true, false] {
-            let log = ActionLog()
-            let route = ConversationRoute(
-                model: rig.model, strings: s,
-                openHistory: { log.calls.append("openHistory") },
-                openSettings: { log.calls.append("openSettings") },
-                openMyLanguage: { log.calls.append("openMyLanguage") },
-                openGuestLanguage: { log.calls.append("openGuestLanguage") },
-                beforeTask11: before)
-            // The screen the route draws, over a line with a flagged word (the model has no line to show).
-            let hosted = Hosted(ConversationView(ui: flagged, strings: s, actions: route.actions))
-            defer { hosted.close() }
-            await hosted.settle()
-            let tree = hosted.tree()
-            let owner = try #require(tree.half(.owner), "\(tree)")
-            let guest = try #require(tree.half(.guest), "\(tree)")
-            let line = try #require(owner.line(saying: "القصر"), "\(owner)")
-            #expect(line.customActions.isEmpty == before, "before Task 11: \(before)")
-            #expect((owner.button(s.get("a11y.layout.toHandheld", .ar)) == nil) == before, "\(owner)")
-            #expect(try #require(owner.button("العربية")).activate())
-            #expect(try #require(guest.button("Türkçe")).activate())
-            #expect(try #require(owner.button(s.get("history.title", .ar))).activate())
-            #expect(try #require(owner.button(s.get("settings.title", .ar))).activate())
-            #expect(
-                log.calls == (before
-                    ? ["openHistory", "openSettings"]
-                    : ["openMyLanguage", "openGuestLanguage", "openHistory", "openSettings"]))
-        }
+        let log = ActionLog()
+        let hosted = Hosted(ConversationView(ui: flagged, strings: s, actions: .recording(into: log)))
+        defer { hosted.close() }
+        await hosted.settle()
+        var tree = hosted.tree()
+        let owner = try #require(tree.half(.owner), "\(tree)")
+        let line = try #require(owner.line(saying: "القصر"), "\(owner)")
+        #expect(try #require(line.customActions.first).perform())
+        #expect(try #require(owner.button(s.get("a11y.layout.toHandheld", .ar))).activate())
+        #expect(log.calls == ["openFix u1 1", "toggleLayout"])
+
+        #expect(try #require(owner.button("العربية")).activate())
+        await hosted.settle()
+        tree = hosted.tree()
+        #expect(tree.half(.owner)?.descendants.contains { $0.label == s.get("languages.mine.title", .ar) } == true, "\(tree)")
+        #expect(log.calls == ["openFix u1 1", "toggleLayout"])
+
+        hosted.close()
+        let second = Hosted(ConversationView(ui: flagged, strings: s, actions: .recording(into: log)))
+        defer { second.close() }
+        await second.settle()
+        #expect(try #require(second.tree().half(.guest)?.button("Türkçe"), "\(second.tree())").activate())
+        await second.settle()
+        tree = second.tree()
+        #expect(tree.half(.guest)?.descendants.contains { $0.label == s.get("languages.guest.title", .tr) } == true, "\(tree)")
+        #expect(tree.half(.owner)?.descendants.contains { $0.label == s.get("languages.mine.title", .ar) } != true, "\(tree)")
+        #expect(log.calls == ["openFix u1 1", "toggleLayout"])
     }
 }
 
@@ -409,9 +401,7 @@ private struct RouteHost: View {
     var body: some View {
         ZStack {
             ForEach(shown.ids, id: \.self) { _ in
-                ConversationRoute(
-                    model: rig.model, strings: strings, openHistory: {}, openSettings: {}, openMyLanguage: {},
-                    openGuestLanguage: {}, beforeTask11: true)
+                ConversationRoute(model: rig.model, strings: strings, openHistory: {}, openSettings: {})
             }
         }
     }

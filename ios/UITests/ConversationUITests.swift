@@ -3,16 +3,18 @@ import XCTest
 /// Real touches at screen positions on the conversation screen, in the app's debug-only UI-test state (the launch
 /// argument `--ui-test-conversation`, `UITestLaunch` in the app): the screen fed with a fixed state, no container.
 /// The app writes the count of actions received and the last one into the label `ui-test.last-action`
-/// (`0 none`, `1 openGuestLanguage`, ...). The app is launched once for the whole class.
+/// (`0 none`, `1 talk guest true`, ...), and every action in order into `ui-test.actions`. The app is launched once for
+/// each set of launch arguments (`--ui-test-ptt`: push-to-talk mode; `--ui-test-fix`: the fix sheet open).
 final class ConversationUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
-    /// Case 1: a tap at the on-screen position of the guest's language chip, in the turned half, calls the guest's
-    /// language action once, and not the owner's.
+    /// Case 1: a tap at the on-screen position of the guest's language chip, in the turned half, opens the guest's
+    /// language sheet there (the screen's own state: no action leaves the screen). A tap on the sheet leaves it open; a
+    /// tap outside it, on the scrim, closes it.
     @MainActor
-    func test1_aTapOnTheGuestChipInTheTurnedHalfOpensTheGuestLanguageOnce() throws {
+    func test1_theGuestChipOpensItsSheetWhichATapOutsideClosesAndATapOnItDoesNot() throws {
         let screen = try ConversationScreenDriver.launched()
         let chip = screen.element("chip.guest")
         // The turned half: the chip, at the guest's leading edge and by the seam, shows at the right of the screen,
@@ -22,8 +24,22 @@ final class ConversationUITests: XCTestCase {
         XCTAssertGreaterThan(chip.frame.midY, screen.centre - 100, "chip at \(chip.frame)")
         let before = screen.count
         screen.tap(at: CGPoint(x: chip.frame.midX, y: chip.frame.midY))
-        screen.expectAction(before + 1, "openGuestLanguage")
-        screen.expectNothingMore(after: before + 1)
+        let sheet = screen.element("sheet")
+        // The guest's sheet rises from the guest's outer edge: on the screen it hangs from the top, above the chip.
+        XCTAssertLessThan(sheet.frame.maxY, chip.frame.minY, "sheet at \(sheet.frame), chip at \(chip.frame)")
+        XCTAssertLessThan(sheet.frame.minY, 120, "sheet at \(sheet.frame)")
+
+        // On the sheet, at its handle (the guest's top of the sheet, the screen's lower edge of it): it stays.
+        screen.tap(at: CGPoint(x: sheet.frame.midX, y: sheet.frame.maxY - 8))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(sheet.exists, "a tap on the sheet closed it")
+
+        // On the scrim, between the sheet and the controls row: it closes.
+        let gap = chip.frame.minY - sheet.frame.maxY
+        XCTAssertGreaterThan(gap, 16, "no scrim between the sheet \(sheet.frame) and the chip \(chip.frame)")
+        screen.tap(at: CGPoint(x: screen.size.width / 2, y: sheet.frame.maxY + gap / 2))
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "a tap on the scrim left the sheet open")
+        screen.expectNothingMore(after: before)
     }
 
     /// Cases 2 and 3: a tap on the flagged word of the owner's line calls `openFix` with that line and flag; the same
@@ -67,21 +83,80 @@ final class ConversationUITests: XCTestCase {
     }
 }
 
-/// The app in its UI-test state, launched once for all the tests of the class.
+extension ConversationUITests {
+    /// Push-to-talk: holding the guest's talk button calls `talk(.guest, down: true)`; sliding the finger off it while
+    /// still down calls nothing; lifting it calls `talk(.guest, down: false)` once. The owner's button is not touched.
+    @MainActor
+    func test4_holdingTheGuestsTalkButtonAndSlidingOffEndsTheHoldOnlyWhenLifted() throws {
+        let screen = try ConversationScreenDriver.launched(["--ui-test-ptt"])
+        let button = screen.element("talk.guest")
+        XCTAssertLessThan(button.frame.maxY, screen.centre, "guest talk button at \(button.frame)")
+        let before = screen.count
+        let start = screen.coordinate(CGPoint(x: button.frame.midX, y: button.frame.midY))
+        // Down, held, then 180 pt towards the screen's centre and off the button, then lifted there.
+        let away = screen.coordinate(CGPoint(x: button.frame.midX, y: button.frame.midY + 180))
+        start.press(forDuration: 1.5, thenDragTo: away)
+        screen.expectAction(before + 2, "talk guest false")
+        XCTAssertTrue(
+            screen.actions.hasSuffix("talk guest true | talk guest false"), "the app says \"\(screen.actions)\"")
+        screen.expectNothingMore(after: before + 2)
+
+        // A press without moving: one hold, one release.
+        start.press(forDuration: 0.5)
+        screen.expectAction(before + 4, "talk guest false")
+        XCTAssertTrue(screen.actions.hasSuffix("talk guest false | talk guest true | talk guest false"), screen.actions)
+    }
+
+    /// The fix sheet's own word (A57): "type it myself", a word typed, confirmed. The field keeps the keyboard's focus
+    /// while it is up and the sheet keeps its right-to-left layout (the field at the right, its confirm button at the
+    /// left, both above the keyboard); confirming sends the word.
+    @MainActor
+    func test5_typingAWordInTheFixSheetKeepsFocusAndConfirmSendsIt() throws {
+        let screen = try ConversationScreenDriver.launched(["--ui-test-fix"])
+        let own = screen.element("fix.own")
+        XCTAssertGreaterThan(own.frame.minY, screen.centre, "the fix sheet is in the owner half: \(own.frame)")
+        own.tap()
+        let field = screen.element("fix.field")
+        field.tap()
+        field.typeText("Ikindi")
+        XCTAssertEqual(field.value as? String, "Ikindi")
+        XCTAssertEqual(field.value(forKey: "hasKeyboardFocus") as? Bool, true, "the field lost the focus")
+        let confirm = screen.element("fix.confirm")
+        XCTAssertLessThan(confirm.frame.maxX, field.frame.minX, "confirm \(confirm.frame), field \(field.frame)")
+        XCTAssertGreaterThan(field.frame.minY, screen.centre, "field at \(field.frame)")
+        let keyboard = screen.app.keyboards.firstMatch
+        if keyboard.exists {
+            XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY + 1, "field \(field.frame) under the keyboard")
+            XCTAssertLessThanOrEqual(confirm.frame.maxY, keyboard.frame.minY + 1, "confirm under the keyboard")
+        }
+        let before = screen.count
+        confirm.tap()
+        screen.expectAction(before + 1, "chooseFix Ikindi")
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "the sheet did not close")
+    }
+}
+
+/// The app in its UI-test state, launched once for each set of arguments.
 @MainActor
 private struct ConversationScreenDriver {
     private static var running: XCUIApplication?
+    private static var runningArguments: [String] = []
 
     let app: XCUIApplication
 
-    static func launched() throws -> ConversationScreenDriver {
-        if let app = running, app.state == .runningForeground {
+    /// The app with `--ui-test-conversation` and `extra`, launched again when the arguments differ from the running
+    /// app's.
+    static func launched(_ extra: [String] = []) throws -> ConversationScreenDriver {
+        let arguments = ["--ui-test-conversation"] + extra
+        if let app = running, app.state == .runningForeground, runningArguments == arguments {
             return ConversationScreenDriver(app: app)
         }
+        running?.terminate()
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-conversation"]
+        app.launchArguments = arguments
         app.launch()
         running = app
+        runningArguments = arguments
         let driver = ConversationScreenDriver(app: app)
         XCTAssertTrue(driver.label.waitForExistence(timeout: 20), "the UI-test conversation screen is not shown")
         return driver
@@ -95,6 +170,9 @@ private struct ConversationScreenDriver {
 
     var label: XCUIElement { app.staticTexts["ui-test.last-action"] }
 
+    /// Every action the app has received, in order, joined by ` | `.
+    var actions: String { app.staticTexts["ui-test.actions"].label }
+
     func element(_ identifier: String) -> XCUIElement {
         let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         XCTAssertTrue(element.waitForExistence(timeout: 10), "no element \(identifier)")
@@ -106,13 +184,15 @@ private struct ConversationScreenDriver {
         Int(label.label.split(separator: " ").first ?? "") ?? -1
     }
 
-    /// A touch at `point`, in the screen's points.
-    func tap(at point: CGPoint) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-            .withOffset(CGVector(dx: point.x, dy: point.y))
-            .tap()
+    /// The screen point `point`, in the screen's points.
+    func coordinate(_ point: CGPoint) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: point.x, dy: point.y))
     }
 
+    /// A touch at `point`, in the screen's points.
+    func tap(at point: CGPoint) {
+        coordinate(point).tap()
+    }
     /// Waits for the label to read `count` and `action`.
     func expectAction(_ count: Int, _ action: String, file: StaticString = #filePath, line: UInt = #line) {
         let expected = "\(count) \(action)"

@@ -82,8 +82,9 @@ struct Seam: View {
 }
 
 /// The bars of the seam: 3 pt wide, rounded, centred vertically, 8 pt apart, starting and ending 20 pt from the
-/// band's edges. Still (3 pt dots) unless someone speaks; Off fills the middle as well, a dotted line across.
-private struct SeamBars: Shape {
+/// band's edges. Still (3 pt dots) unless someone speaks; Off fills the middle as well, a dotted line across. The
+/// handheld `Waveform` draws the same bars.
+struct SeamBars: Shape {
     let state: SeamState
 
     func path(in rect: CGRect) -> Path {

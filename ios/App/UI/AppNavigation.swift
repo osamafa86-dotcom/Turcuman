@@ -48,22 +48,26 @@ import UIKit
 /// `conversation` draws the conversation for the router (the app gives `ConversationRoute` over the container's model;
 /// the router tells that model when it is visible).
 ///
-/// The status bar: Welcome and the conversation have Porcelain at the top, so while one of them is shown with nothing
-/// pushed the window asks for dark status-bar content (the light colour scheme, A62); every other screen follows the
-/// system setting. Dynamic Type is capped at the accessibility size 3, above which the theme's type hierarchy inverts
+/// The status bar: Welcome and the conversation's facing layout have Porcelain at the top, so while one of them is
+/// shown with nothing pushed the window asks for dark status-bar content (the light colour scheme, A62); the
+/// conversation's handheld layout is Ink all over, so while it is shown with nothing pushed the window asks for light
+/// status-bar content (the dark colour scheme; `handheld` says which layout the conversation is in). Every other screen
+/// follows the system setting. Dynamic Type is capped at the accessibility size 3, above which the theme's type hierarchy inverts
 /// (ruling I29).
 struct AppNavigation<Conversation: View>: View {
     private let navigation: NavigationModel
     private let strings: Strings
+    private let handheld: @MainActor () -> Bool
     private let conversation: @MainActor (AppRouter) -> Conversation
     @Environment(\.scenePhase) private var scenePhase
 
     init(
-        navigation: NavigationModel, strings: Strings,
+        navigation: NavigationModel, strings: Strings, handheld: @escaping @MainActor () -> Bool = { false },
         @ViewBuilder conversation: @escaping @MainActor (AppRouter) -> Conversation
     ) {
         self.navigation = navigation
         self.strings = strings
+        self.handheld = handheld
         self.conversation = conversation
     }
 
@@ -105,11 +109,13 @@ struct AppNavigation<Conversation: View>: View {
         }
     }
 
-    /// The light scheme (dark status-bar content) over Welcome and the conversation with nothing pushed; else none.
+    /// With nothing pushed: the light scheme (dark status-bar content) over Welcome and the facing conversation, the
+    /// dark scheme (light content) over the handheld conversation; else none.
     private var statusBarScheme: ColorScheme? {
         guard navigation.path.isEmpty else { return nil }
         switch navigation.screen {
-        case .welcome, .conversation: return .light
+        case .welcome: return .light
+        case .conversation: return handheld() ? .dark : .light
         case .microphone: return nil
         }
     }
