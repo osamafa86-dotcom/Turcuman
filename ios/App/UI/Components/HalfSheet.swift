@@ -4,11 +4,11 @@ import SwiftUI
 
 /// A sheet drawn inside its parent (a half of the conversation), never in a window of its own, so it turns with the
 /// half. While presented it fills the parent with an opaque `surface/sunken` scrim (a tap on it closes the sheet)
-/// and raises a `surface/raised` sheet from the bottom edge: 28 pt top corners, the handle, then `content` 20 pt
-/// apart, 24 pt from the sides and 36 pt from the bottom. Content taller than the room under the handle (large
-/// type, a short half, the keyboard's share) scrolls under the handle, which stays; content that fits is laid out
-/// as if there were no scrolling. For a screen reader the scrim is hidden, the sheet is modal, and the escape
-/// gesture or the action named `closeLabel` closes it.
+/// and raises a `surface/raised` sheet from the bottom edge (a tap on the sheet itself does not close it): 28 pt top
+/// corners, the handle, then `content` 20 pt apart, 24 pt from the sides and 36 pt from the bottom. Content taller
+/// than the room under the handle (large type, a short half, the keyboard's share) scrolls under the handle, which
+/// stays; content that fits is laid out as if there were no scrolling. For a screen reader the scrim is hidden, the
+/// sheet is modal, and the escape gesture or the action named `closeLabel` closes it.
 ///
 /// The sheet's surface reaches `sheetBleed` (from the environment) past the parent's bottom edge, so that on a half that
 /// ends at a safe-area inset (the home indicator, or the status bar over the turned guest half) the sheet, not the
@@ -88,6 +88,9 @@ struct HalfSheet<Content: View>: View {
                 // Elevation/Sheet: Ink surface/base at 28 %, 40 blur, offset 12 towards the sheet's bottom, so that
                 // only a faint edge shows above it (measured against reference frame 08).
                 .shadow(color: Palette.of(.ink).surfaceBase.opacity(0.28), radius: 20, x: 0, y: 12)
+                // A tap on the sheet's own surface (between its controls, on the handle) is the sheet's: it does not
+                // fall through to the scrim, which would close it.
+                .onTapGesture {}
         )
         .contentShape(shape)
         .accessibilityElement(children: .contain)
