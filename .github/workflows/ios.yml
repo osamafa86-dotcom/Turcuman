@@ -94,7 +94,9 @@ jobs:
           else
             echo "Changed since the last successful run ($base):"
             printf '%s\n' "$changed"
-            if ! printf '%s\n' "$changed" | grep -qE "$pattern"; then run=false; fi
+            # A here-string, not a pipe: under pipefail, `grep -q` leaving at its first match could fail the writer
+            # with SIGPIPE and turn a match into "no match".
+            if ! grep -qE "$pattern" <<< "$changed"; then run=false; fi
           fi
           echo "run=$run" | tee -a "$GITHUB_OUTPUT"
 
