@@ -375,6 +375,42 @@ class ConversationViewModelTest {
     }
 
     @Test
+    fun `a microphone that stops by itself holds the session until the user's tap or the next onVisible`() = runTest {
+        // Ported from the iPhone's aMicrophoneThatStopsByItselfHoldsTheSessionUntilTheUsersTapOrTheNextOnVisible.
+        val rig = Rig(this)
+        rig.online()
+        assertEquals(listOf("send pause", "mic.stop", "player.stopAll", "route.release"), rig.act { rig.mic.stopByItself() })
+        assertEquals(SeamState.Paused, rig.ui.seam)
+        assertFalse(rig.ui.canReplay)
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.toggleListening() })
+
+        rig.mic.stopByItself()
+        runCurrent()
+        rig.vm.onHidden()
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.onVisible() })
+        assertEquals(2, rig.sent().count { it == wire(ClientMsg.Pause) }, "one pause per hold; hiding a held session adds none")
+    }
+
+    @Test
+    fun `a session held by a microphone that stopped by itself is paused again on a new connection, and a press resumes it in push-to-talk`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.mic.stopByItself()
+        runCurrent()
+        rig.drop()
+        rig.retry()
+        rig.serve(READY)
+        assertEquals(listOf("hello", "pause"), rig.last.types, "held, as after any reconnect")
+        assertEquals(SeamState.Paused, rig.ui.seam)
+        assertFalse(rig.mic.running)
+
+        rig.store.update { it.copy(mode = ListenMode.ptt) }
+        runCurrent()
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.talk(Who.me, down = true) })
+        assertEquals(wire(ClientMsg.Ptt(Who.me, true)), rig.sent().last(), "the press counts")
+    }
+
+    @Test
     fun `refused audio focus holds the session until the next onVisible`() = runTest {
         val rig = Rig(this)
         rig.route.grants = false

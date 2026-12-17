@@ -577,7 +577,7 @@ class ConversationViewModel(
         if (running) return
         if (!route.acquire()) return failToListen(c)
         acquired = true
-        if (!mic.start(::onFrame)) return failToListen(c)
+        if (!mic.start(::onFrame, ::onMicStopped)) return failToListen(c)
         running = true
         c.client.send(ClientMsg.Resume)
     }
@@ -587,6 +587,17 @@ class ConversationViewModel(
         noMicrophone = true
         c.client.send(ClientMsg.Pause)
         reconcile()
+    }
+
+    /**
+     * The microphone stopped by itself after it started (the iPhone's `onMicStopped`): held, as when it cannot start,
+     * until the next [onVisible] or the user's tap; `pause` is sent now and again on each new connection.
+     */
+    private fun onMicStopped() {
+        if (!running) return
+        noMicrophone = true
+        reconcile()
+        refresh()
     }
 
     /** Frames go to the session in both modes: the engine closes a session that gets no audio for 120 s. */

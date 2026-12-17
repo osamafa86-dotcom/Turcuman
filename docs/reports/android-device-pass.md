@@ -102,7 +102,7 @@ are the behaviours that no test on a computer can show. Each item has its own re
    - Result: waiting for the owner's phone.
 2. `record.stop()` really ends a blocked `read` promptly, and `stop()` leaves no stuck `AudioRecord`: the mic indicator goes off and the next `start` succeeds. This includes after a call or after another app took the mic.
    - Result: waiting for the owner's phone.
-3. What `read` returns when the input device goes away: an error ends the capture thread silently. With an app that silences the mic (Android 10+ concurrent capture), you get silent frames, not an error.
+3. What `read` returns when the input device goes away: an error, or reads that give nothing for about a second, end capture, and the conversation is held with the seam showing Paused until a tap (or until the screen is shown again). With an app that silences the mic (Android 10+ concurrent capture), you get silent frames, not an error.
    - Result: waiting for the owner's phone.
 4. `AudioTrack` (stream mode, `USAGE_VOICE_COMMUNICATION`, 24 kHz) plays with no gaps between chunks and no clicks. `WRITE_NON_BLOCKING` plus the 10 ms sleep keeps it fed.
    - Result: waiting for the owner's phone.

@@ -62,11 +62,14 @@ internal class FakeMic(private val log: MutableList<String>) : Mic {
     var onFrame: ((ByteArray) -> Unit)? = null
         private set
 
-    override fun start(onFrame: (ByteArray) -> Unit): Boolean {
+    private var onStopped: (() -> Unit)? = null
+
+    override fun start(onFrame: (ByteArray) -> Unit, onStopped: () -> Unit): Boolean {
         log += "mic.start"
         if (!works) return false
         running = true
         this.onFrame = onFrame
+        this.onStopped = onStopped
         return true
     }
 
@@ -76,6 +79,16 @@ internal class FakeMic(private val log: MutableList<String>) : Mic {
     }
 
     fun frame() = onFrame!!(ByteArray(1280))
+
+    /**
+     * The running microphone stops by itself, as [MicCapture][org.emdatra.tercuman.audio.MicCapture] does when the
+     * device fails: it is off, and the `onStopped` of its latest start is called once. Nothing when it is not running.
+     */
+    fun stopByItself() {
+        if (!running) return
+        running = false
+        onStopped?.invoke()
+    }
 }
 
 /**
