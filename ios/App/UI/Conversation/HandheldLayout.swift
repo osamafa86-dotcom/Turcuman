@@ -11,6 +11,14 @@ private let previousOpacity = 0.8
 /// Opacity of every older exchange (Figma instances 13:837 and 13:853).
 private let olderOpacity = 0.5
 
+/// An exchange of the handheld list with its place counted from the newest (0 for the newest), taken from the
+/// enumeration of the list rather than searched for row by row.
+private struct PlacedExchange: Identifiable {
+    let exchange: HandheldExchange
+    let fromNewest: Int
+    var id: String { exchange.id }
+}
+
 /// Handheld mode (spec §5): one Ink, right-to-left screen for one phone passed between two people. A controls row
 /// (both language chips at the leading edge, both opening the owner's language sheet through `onOpenSheet` (A56), then
 /// history, the layout button and settings), the exchanges with the newest at the bottom (`handheldExchanges`: one
@@ -116,13 +124,16 @@ struct HandheldLayout<Sheet: View>: View {
         if items.isEmpty {
             LonelyCaption(caption: ui.ownerCaption, reader: .me, speaker: ui.speaker, onTap: captionTap)
         } else {
-            TranscriptScroll(items: items, spacing: Tokens.space[5]) { item in
-                let fromNewest = items.count - 1 - (items.firstIndex { $0.id == item.id } ?? 0)
+            let placed = items.enumerated().map {
+                PlacedExchange(exchange: $0.element, fromNewest: items.count - 1 - $0.offset)
+            }
+            TranscriptScroll(items: placed, spacing: Tokens.space[5]) { entry in
+                let fromNewest = entry.fromNewest
                 VStack(alignment: .leading, spacing: Tokens.space[1]) {
                     if fromNewest == 0, let caption = ui.ownerCaption {
                         CaptionOverLines(caption: caption, speaker: ui.speaker, onTap: captionTap)
                     }
-                    exchange(item, live: fromNewest == 0)
+                    exchange(entry.exchange, live: fromNewest == 0)
                         .opacity(fromNewest == 0 ? 1 : fromNewest == 1 ? previousOpacity : olderOpacity)
                 }
             }
