@@ -96,7 +96,7 @@ const MIN_APP_TOKEN = 6;
 const VOICE_LANGS: readonly Lang[] = ["ar", "tr", "en"];
 
 function readVoices(get: (name: string) => string | undefined): Config["voices"] {
-  const voices = Object.fromEntries(VOICE_KINDS.map(kind => [kind, {}])) as Config["voices"];
+  const voices: Config["voices"] = { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} };
   for (const kind of VOICE_KINDS) {
     for (const lang of VOICE_LANGS) {
       const v = get(`VOICE_${kind.replace("-", "_").toUpperCase()}_${lang.toUpperCase()}`);
@@ -107,15 +107,26 @@ function readVoices(get: (name: string) => string | undefined): Config["voices"]
 }
 
 /**
- * The voice for a kind in a language: that kind's own; else the other kind of the same sex; else the
- * last resort (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear one), which is also what a
- * voice the vendor does not have is replaced by.
+ * The voices to try for a kind in a language, in order, each id once and unset ones skipped: the kind's own;
+ * the other kind of the same sex; the two kinds of the other sex (the one with the same word first); then
+ * the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear one) and
+ * the other last resort. Never empty: both last resorts are required.
  */
-export function voiceFor(cfg: Config, kind: VoiceKind, lang: Lang): { id: string; lastResort: string } {
-  const lastResort = kind.endsWith("-calm") ? cfg.voiceCalmId : cfg.voiceClearId;
+export function voiceFor(cfg: Config, kind: VoiceKind, lang: Lang): { candidates: string[] } {
+  const calm = kind.endsWith("-calm");
   const sex = kind.startsWith("woman") ? "woman" : "man";
-  const other: VoiceKind = kind.endsWith("-calm") ? `${sex}-clear` : `${sex}-calm`;
-  return { id: cfg.voices[kind][lang] ?? cfg.voices[other][lang] ?? lastResort, lastResort };
+  const otherSex = sex === "woman" ? "man" : "woman";
+  const word = calm ? "calm" : "clear";
+  const otherWord = calm ? "clear" : "calm";
+  const ordered: (string | undefined)[] = [
+    cfg.voices[kind][lang],
+    cfg.voices[`${sex}-${otherWord}`][lang],
+    cfg.voices[`${otherSex}-${word}`][lang],
+    cfg.voices[`${otherSex}-${otherWord}`][lang],
+    calm ? cfg.voiceCalmId : cfg.voiceClearId,
+    calm ? cfg.voiceClearId : cfg.voiceCalmId,
+  ];
+  return { candidates: [...new Set(ordered.filter((id): id is string => id !== undefined))] };
 }
 
 /**
@@ -207,8 +218,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     anthropicApiKey: secret("ANTHROPIC_API_KEY"),
     elevenLabsApiKey: secret("ELEVENLABS_API_KEY"),
     appToken: secret("APP_TOKEN"),
-    voiceCalmId: secret("VOICE_CALM_ID"),
-    voiceClearId: secret("VOICE_CLEAR_ID"),
+    voiceCalmId: secret("VOICE_CALM_ID").trim(),
+    voiceClearId: secret("VOICE_CLEAR_ID").trim(),
     voices: readVoices(get),
 
     port: int("PORT", 8080, 1, 65535),

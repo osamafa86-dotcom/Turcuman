@@ -53,8 +53,8 @@ test.each(["woman", "man-loud", "", "Calm"])("voice %j is refused", v => {
   expect(() => parseClientMsg(`{"type":"config","voice":${JSON.stringify(v)}}`)).toThrow(ProtocolError);
   expect(() => parseClientMsg(`{"type":"hello","v":1,"mine":"ar","guest":"tr","mode":"auto","speak":true,"voice":${JSON.stringify(v)},"rate":1}`)).toThrow(ProtocolError);
 });
-test("the old values are the first woman and the second man", () => {
-  expect(voiceKind("calm")).toBe("woman-calm");
-  expect(voiceKind("clear")).toBe("man-clear");
+test("the old values keep the voices the owner hears today: calm is the calm man, clear the clear woman", () => {
+  expect(voiceKind("calm")).toBe("man-calm");
+  expect(voiceKind("clear")).toBe("woman-clear");
   expect(VOICE_KINDS.map(voiceKind)).toEqual(VOICE_KINDS);
 });

@@ -5,13 +5,13 @@ export type Who = "me" | "guest";
 export interface Flag { n: number; start: number; end: number }
 
 const lang = z.enum(["ar", "tr", "en"]);
-export type VoiceKind = "woman-calm" | "woman-clear" | "man-calm" | "man-clear";
+export const VOICE_KINDS = ["woman-calm", "woman-clear", "man-calm", "man-clear"] as const;
+export type VoiceKind = (typeof VOICE_KINDS)[number];
 /** What the apps send: the two values of builds 1–4 stay as aliases of a kind. */
 export type WireVoice = "calm" | "clear" | VoiceKind;
-export const VOICE_KINDS: readonly VoiceKind[] = ["woman-calm", "woman-clear", "man-calm", "man-clear"];
-/** `calm` means `woman-calm` and `clear` means `man-clear`, for good. */
+/** `calm` means `man-calm` and `clear` means `woman-clear`, for good: the voices the installed apps already play. */
 export function voiceKind(v: WireVoice): VoiceKind {
-  return v === "calm" ? "woman-calm" : v === "clear" ? "man-clear" : v;
+  return v === "calm" ? "man-calm" : v === "clear" ? "woman-clear" : v;
 }
 const wireVoice = z.enum(["calm", "clear", ...VOICE_KINDS]);
 const who = z.enum(["me", "guest"]);

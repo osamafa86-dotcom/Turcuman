@@ -11,7 +11,7 @@ export class ElevenLabsTts implements Tts {
 
   async *synthesize(req: TtsRequest, signal: AbortSignal): AsyncGenerator<Buffer> {
     if (signal.aborted) return;
-    const voice = voiceFor(this.cfg, req.voice, req.lang);
+    const { candidates } = voiceFor(this.cfg, req.voice, req.lang);
     const body: Record<string, unknown> = {
       text: req.text,
       model_id: this.cfg.ttsModel,
@@ -39,15 +39,23 @@ export class ElevenLabsTts implements Tts {
           throw new TtsError("tts request failed", { cause: e });
         }
       };
-      let res = await send(voice.id);
-      if (res === undefined) return;
-      // A library voice can be withdrawn by its maker: repeat once with the last resort.
-      if (res.status === 404 && voice.id !== voice.lastResort) {
-        await res.body?.cancel().catch(() => undefined);
-        this.log("tts_voice_fallback", { kind: req.voice, lang: req.lang, status: 404 });
-        res = await send(voice.lastResort);
+      // A voice can be withdrawn by its maker or refused to the key: try the next native one, the last resorts last.
+      let res: Response | undefined;
+      let tried = 0;
+      let firstRefusal: number | undefined;
+      for (const voiceId of candidates) {
+        res = await send(voiceId);
         if (res === undefined) return;
+        tried++;
+        if (res.status !== 404 && res.status !== 403) break;
+        firstRefusal ??= res.status;
+        await res.body?.cancel().catch(() => undefined);
+        if (signal.aborted) return;
       }
+      if (firstRefusal !== undefined && !signal.aborted) {
+        try { this.log("tts_voice_fallback", { kind: req.voice, lang: req.lang, status: firstRefusal, tried }); } catch { /* logging never breaks speech */ }
+      }
+      if (res === undefined) return;
       if (!res.ok) {
         await res.body?.cancel().catch(() => undefined);
         throw new TtsError(`tts http ${res.status}`, { status: res.status });

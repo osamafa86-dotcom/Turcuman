@@ -334,31 +334,47 @@ test("R68: MAX_AUDIO_FRAME may not exceed the inbound audio bucket; the error na
   }
 });
 
-test("with no per-language voice every kind falls back to the last resort of its word", () => {
+test("with no per-language voice a kind tries its own word's last resort, then the other", () => {
   const c = loadConfig(SECRETS);
   for (const lang of ["ar", "tr", "en"] as const) {
-    expect(voiceFor(c, "woman-calm", lang)).toEqual({ id: "e", lastResort: "e" });
-    expect(voiceFor(c, "man-calm", lang)).toEqual({ id: "e", lastResort: "e" });
-    expect(voiceFor(c, "woman-clear", lang)).toEqual({ id: "f", lastResort: "f" });
-    expect(voiceFor(c, "man-clear", lang)).toEqual({ id: "f", lastResort: "f" });
+    expect(voiceFor(c, "woman-calm", lang)).toEqual({ candidates: ["e", "f"] });
+    expect(voiceFor(c, "man-calm", lang)).toEqual({ candidates: ["e", "f"] });
+    expect(voiceFor(c, "woman-clear", lang)).toEqual({ candidates: ["f", "e"] });
+    expect(voiceFor(c, "man-clear", lang)).toEqual({ candidates: ["f", "e"] });
   }
 });
-test("a kind's own voice for the language wins; then the other kind of the same sex; then the last resort", () => {
+test("only some voices set: unset ones are skipped, each id once, in the stated order", () => {
   const c = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "wc-tr", VOICE_MAN_CLEAR_TR: "mx-tr" });
-  expect(voiceFor(c, "woman-calm", "tr")).toEqual({ id: "wc-tr", lastResort: "e" });
-  expect(voiceFor(c, "woman-clear", "tr")).toEqual({ id: "wc-tr", lastResort: "f" });   // the other woman
-  expect(voiceFor(c, "man-calm", "tr")).toEqual({ id: "mx-tr", lastResort: "e" });      // the other man
-  expect(voiceFor(c, "man-clear", "tr")).toEqual({ id: "mx-tr", lastResort: "f" });
-  expect(voiceFor(c, "woman-calm", "en")).toEqual({ id: "e", lastResort: "e" });        // nothing set for English
+  expect(voiceFor(c, "woman-calm", "tr").candidates).toEqual(["wc-tr", "mx-tr", "e", "f"]);
+  expect(voiceFor(c, "woman-clear", "tr").candidates).toEqual(["wc-tr", "mx-tr", "f", "e"]);
+  expect(voiceFor(c, "man-calm", "tr").candidates).toEqual(["mx-tr", "wc-tr", "e", "f"]);
+  expect(voiceFor(c, "man-clear", "tr").candidates).toEqual(["mx-tr", "wc-tr", "f", "e"]);
+  expect(voiceFor(c, "woman-calm", "en").candidates).toEqual(["e", "f"]); // nothing set for English
+  // the same id set twice is tried once; a last resort that is also a per-language voice is not repeated
+  const dup = loadConfig({ ...SECRETS, VOICE_MAN_CALM_AR: "e", VOICE_WOMAN_CLEAR_AR: "f", VOICE_MAN_CLEAR_AR: "x" });
+  expect(voiceFor(dup, "man-calm", "ar").candidates).toEqual(["e", "x", "f"]);
 });
-test("all twelve variables are read, and an empty or blank one counts as not set", () => {
+test("the full set: six distinct ids in the order own, same sex, other sex (same word first), last resorts", () => {
   const env: Record<string, string> = { ...SECRETS };
   for (const k of ["WOMAN_CALM", "WOMAN_CLEAR", "MAN_CALM", "MAN_CLEAR"]) for (const l of ["AR", "TR", "EN"]) env[`VOICE_${k}_${l}`] = `${k}-${l}`;
   const c = loadConfig(env);
-  expect(voiceFor(c, "man-calm", "en").id).toBe("MAN_CALM-EN");
-  expect(voiceFor(c, "woman-clear", "ar").id).toBe("WOMAN_CLEAR-AR");
+  expect(voiceFor(c, "man-calm", "tr").candidates).toEqual(["MAN_CALM-TR", "MAN_CLEAR-TR", "WOMAN_CALM-TR", "WOMAN_CLEAR-TR", "e", "f"]);
+  expect(voiceFor(c, "woman-clear", "ar").candidates).toEqual(["WOMAN_CLEAR-AR", "WOMAN_CALM-AR", "MAN_CLEAR-AR", "MAN_CALM-AR", "f", "e"]);
+  expect(voiceFor(c, "woman-calm", "en").candidates).toEqual(["WOMAN_CALM-EN", "WOMAN_CLEAR-EN", "MAN_CALM-EN", "MAN_CLEAR-EN", "e", "f"]);
+  expect(voiceFor(c, "man-clear", "en").candidates).toEqual(["MAN_CLEAR-EN", "MAN_CALM-EN", "WOMAN_CLEAR-EN", "WOMAN_CALM-EN", "f", "e"]);
+  for (const kind of VOICE_KINDS) for (const lang of ["ar", "tr", "en"] as const) {
+    const ids = voiceFor(c, kind, lang).candidates;
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+  }
   const blank = loadConfig({ ...SECRETS, VOICE_WOMAN_CALM_TR: "", VOICE_WOMAN_CLEAR_TR: "   " });
-  expect(voiceFor(blank, "woman-calm", "tr").id).toBe("e");
+  expect(voiceFor(blank, "woman-calm", "tr").candidates).toEqual(["e", "f"]);
+});
+test("the two last resorts are trimmed like the twelve", () => {
+  const c = loadConfig({ ...SECRETS, VOICE_CALM_ID: "  e  ", VOICE_CLEAR_ID: "\tf\n" });
+  expect(c.voiceCalmId).toBe("e");
+  expect(c.voiceClearId).toBe("f");
+  expect(voiceFor(c, "man-calm", "tr").candidates).toEqual(["e", "f"]);
 });
 
 /** Reads a `NAME=value` settings file: blank lines and `#` comments are skipped, each line splits at the first `=`. */
@@ -381,11 +397,11 @@ test("the deployed settings file names only voice variables the engine reads, an
   const c = loadConfig({ ...SECRETS, ...file });
   const ids = new Set<string>();
   for (const kind of VOICE_KINDS) for (const lang of ["ar", "tr", "en"] as const) {
-    const v = voiceFor(c, kind, lang);
-    expect(file[`VOICE_${kind.toUpperCase().replace("-", "_")}_${lang.toUpperCase()}`]).toBe(v.id);
-    ids.add(v.id);
+    const first = voiceFor(c, kind, lang).candidates[0];
+    expect(file[`VOICE_${kind.toUpperCase().replace("-", "_")}_${lang.toUpperCase()}`]).toBe(first);
+    ids.add(first!);
   }
   expect(ids.size).toBe(12);
-  expect(c.voiceCalmId).toBe(voiceFor(c, "woman-calm", "ar").id);
-  expect(c.voiceClearId).toBe(voiceFor(c, "man-clear", "ar").id);
+  expect(c.voiceCalmId).toBe(voiceFor(c, "man-calm", "ar").candidates[0]);
+  expect(c.voiceClearId).toBe(voiceFor(c, "woman-clear", "ar").candidates[0]);
 });
