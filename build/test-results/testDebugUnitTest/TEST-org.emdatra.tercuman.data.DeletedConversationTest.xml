@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.data.DeletedConversationTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:48.009Z" hostname="runnervm5g69j" time="0.398">
+  <properties/>
+  <testcase name="a conversation deleted from the history leaves the conversation screen" classname="org.emdatra.tercuman.data.DeletedConversationTest" time="0.323"/>
+  <testcase name="a conversation removed by delete all leaves the conversation screen" classname="org.emdatra.tercuman.data.DeletedConversationTest" time="0.073"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

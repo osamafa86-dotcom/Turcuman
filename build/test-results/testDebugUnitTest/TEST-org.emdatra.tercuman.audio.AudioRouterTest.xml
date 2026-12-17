@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.audio.AudioRouterTest" tests="20" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:41.501Z" hostname="runnervm5g69j" time="4.198">
+  <properties/>
+  <testcase name="router - after a permanent focus loss it lets go, and acquire starts afresh" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="1.729"/>
+  <testcase name="router - a permanent loss during a transient one lets go, and no Ended follows" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.031"/>
+  <testcase name="router - acquire takes transient focus in communication mode on the loudspeaker, release restores" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.026"/>
+  <testcase name="route choice - a headset wins over the loudspeaker, wired before Bluetooth" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.017"/>
+  <testcase name="router - a gain with no loss before it emits nothing, nor does ducking" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.022"/>
+  <testcase name="router - after becoming noisy it lets go" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.045"/>
+  <testcase name="router - a becoming-noisy broadcast emits one Began, and nothing once released" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.022"/>
+  <testcase name="router - a device that is not a headset connecting emits nothing" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.022"/>
+  <testcase name="router - a headset connecting when not acquired emits nothing" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.02"/>
+  <testcase name="router - focus regained after a transient loss emits one Ended" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.017"/>
+  <testcase name="router - a headset input that connects emits nothing" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.018"/>
+  <testcase name="router - focus loss emits one Began" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.024"/>
+  <testcase name="router - after a headset connects, acquire routes to it" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.017"/>
+  <testcase name="router - after a transient loss it stays acquired until focus comes back" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.018"/>
+  <testcase name="router - a wired or Bluetooth headset is used instead of the loudspeaker" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.018"/>
+  <testcase name="router - a headset connecting while acquired emits one Began, lets go, and no Ended follows" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.02"/>
+  <testcase name="router - devices already connected at acquire emit nothing" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.016"/>
+  <testcase name="router - focus refused means not acquired, and the mode is left as it was" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.015"/>
+  <testcase name="router below API 31 - no headset turns the speakerphone on, release restores it" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="1.043"/>
+  <testcase name="router below API 31 - a Bluetooth headset starts SCO, release stops it" classname="org.emdatra.tercuman.audio.AudioRouterTest" time="0.049"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Intent = Intent { act=android.media.AUDIO_BECOMING_NOISY }; Matching wrappers: [Wrapper[receiver=[org.emdatra.tercuman.audio.AudioRouter$noisy$1@13833ffe], context=[android.app.ContextImpl@3cc3bd70], intentFilter=[android.content.IntentFilter@2a7adc27]]]
+Intent = Intent { act=android.media.AUDIO_BECOMING_NOISY }; Matching wrappers: [Wrapper[receiver=[org.emdatra.tercuman.audio.AudioRouter$noisy$1@68b1b9a6], context=[android.app.ContextImpl@1642e0df], intentFilter=[android.content.IntentFilter@5524b814]]]
+Intent = Intent { act=android.media.AUDIO_BECOMING_NOISY }; Matching wrappers: []
+]]></system-err>
+</testsuite>

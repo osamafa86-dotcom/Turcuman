@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.data.HistoryRepositoryTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:48.412Z" hostname="runnervm5g69j" time="0.5">
+  <properties/>
+  <testcase name="kiralik and KIRALIK with a dotted capital both find the Turkish word" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.031"/>
+  <testcase name="a query whose key is empty lists every conversation with an exchange" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.033"/>
+  <testcase name="ids are never used again - not after the newest is deleted, not after delete all" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.035"/>
+  <testcase name="list matches source and target by the search rules, delete and delete all remove" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.048"/>
+  <testcase name="a number typed with plain spaces finds the stored number" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.027"/>
+  <testcase name="conversations that started at the same time are listed newest id first" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.031"/>
+  <testcase name="delete one, delete all" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.043"/>
+  <testcase name="100 percent finds only text that contains 100 percent" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.03"/>
+  <testcase name="save then list - title is the first source line, count is the number of exchanges" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.028"/>
+  <testcase name="a save under an id that is not there writes nothing and answers that id" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.034"/>
+  <testcase name="the title is the first source line" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.027"/>
+  <testcase name="search matches Arabic and Turkish text, ignoring Arabic diacritics and case" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.035"/>
+  <testcase name="is finds an English Is" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.031"/>
+  <testcase name="saving again with the same id updates in place" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.028"/>
+  <testcase name="save with no id inserts and returns a new id, save with an id replaces that conversation" classname="org.emdatra.tercuman.data.HistoryRepositoryTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

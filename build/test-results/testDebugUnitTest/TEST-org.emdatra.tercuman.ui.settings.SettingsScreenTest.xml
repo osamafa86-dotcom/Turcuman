@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.settings.SettingsScreenTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:50:02.742Z" hostname="runnervm5g69j" time="0.876">
+  <properties/>
+  <testcase name="settings rows write through - speak, voice, rate, mode, save" classname="org.emdatra.tercuman.ui.settings.SettingsScreenTest" time="0.221"/>
+  <testcase name="the back button and the system back return to the conversation" classname="org.emdatra.tercuman.ui.settings.SettingsScreenTest" time="0.158"/>
+  <testcase name="turning saving off deletes nothing" classname="org.emdatra.tercuman.ui.settings.SettingsScreenTest" time="0.127"/>
+  <testcase name="the rate row shows the stored rate through SpeechRate snapped" classname="org.emdatra.tercuman.ui.settings.SettingsScreenTest" time="0.109"/>
+  <testcase name="a delete all that fails keeps the question open and deletes nothing, and nothing crashes" classname="org.emdatra.tercuman.ui.settings.SettingsScreenTest" time="0.116"/>
+  <testcase name="delete all asks for confirmation first" classname="org.emdatra.tercuman.ui.settings.SettingsScreenTest" time="0.143"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

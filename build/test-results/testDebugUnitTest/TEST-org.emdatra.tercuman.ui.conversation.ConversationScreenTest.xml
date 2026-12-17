@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:59.448Z" hostname="runnervm5g69j" time="1.808">
+  <properties/>
+  <testcase name="while idle each half shows the idle title alone over lines, and title and body when it has none" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.361"/>
+  <testcase name="the seam's description says pause while listening and resume while paused" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.079"/>
+  <testcase name="with an ended connection a tap on either caption or on the seam calls toggleListening once each" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.109"/>
+  <testcase name="the seam is hidden from a screen reader while a tap does nothing, and announced when it starts a new session" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.162"/>
+  <testcase name="the route tells the view-model when it is visible and keeps the screen awake while shown" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.115"/>
+  <testcase name="the guest half is rotated 180 degrees and its controls still receive taps" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.151"/>
+  <testcase name="a caption's icon follows what it is and its colour who is speaking, also with the seam Off in push-to-talk" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.04"/>
+  <testcase name="the newest line is at each reader's edge, the far side from the seam, and the list sticks to it when a line is added" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.243"/>
+  <testcase name="the guest's speaker button calls replayForGuest and is disabled when canReplayForGuest is false" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.123"/>
+  <testcase name="talkback - each half is a pane titled with its language, each line reads speaker then text" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.102"/>
+  <testcase name="tapping the flagged word on the owner half opens the fix sheet, on the guest half it does nothing" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.114"/>
+  <testcase name="tapping the seam toggles listening, history, layout and settings on the owner half call their actions" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenTest" time="0.201"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

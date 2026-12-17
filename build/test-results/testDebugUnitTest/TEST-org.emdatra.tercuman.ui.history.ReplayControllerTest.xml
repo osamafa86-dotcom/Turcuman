@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.history.ReplayControllerTest" tests="57" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:35.810Z" hostname="runnervm5g69j" time="0.158">
+  <properties/>
+  <testcase name="a route that cannot be had opens no session" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.011"/>
+  <testcase name="no stop is due while the connection is down" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.006"/>
+  <testcase name="a tap on a session older than 30 seconds ends it and opens a fresh one" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.006"/>
+  <testcase name="no replay is sent on a session whose hello is older than 30 seconds when lines follow each other past 120 seconds" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.006"/>
+  <testcase name="a replay lost to a drop is dropped when the connection then ends" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="player events are reported as playback and mark the playing line" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="the scope each session was given is cancelled when the session is stopped" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="an interruption silences the player" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="leaving is idempotent and nothing late changes anything" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="the waiting mark goes with an ended connection and at shut-down" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="the session is stopped 60 seconds after coming online when nothing played" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="leaving stops the client, silences the player and releases the route" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a tap before the first settings value waits for it, then opens the session with it" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="the ended that emptying the player reports after an ended connection goes nowhere" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a newer tap during the outage replaces the lost replay" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="the next tap after the stop opens a new session" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="late events of the closed session are ignored once a new one is open" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="a tap on the playing line stops it and plays it again" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="one replay waits and a newer tap replaces it" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a tap restarts the wait so a replay is not cut before it plays" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a replay sent and not yet playing is replaced by a newer tap" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="the ended that emptying the player reports at shut-down goes nowhere" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a translation of 2001 characters has its button disabled and a tap does nothing" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="a tap on a session 30 seconds old or younger uses it" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="an ended connection drops the waiting replay and shows the ended caption" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="the player is emptied when a session opens, and the replay reports only its own events" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a line without translation offers no replay" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="the lines carry the saved texts and their Arabic and other text" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="further taps use the open session with the next ids" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a replay after shut-down opens a new session and speaks" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="the line asked for is waiting until it plays" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="the limit counts UTF-16 units" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="a line with a grouped number is replayed with its stored text" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="leaving before any replay touches nothing" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="a tap on an old session while a line plays stops it and plays the tapped line on a fresh session" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="the ended old session's late events change nothing" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a tap before the first settings value is forgotten by a shut-down" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="a replay sent and lost to a drop is sent again with the next id" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="a guest line is replayed in Arabic" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="settings are read when the session is built" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="a newer tap moves the waiting mark" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="the daily limit drops the waiting replay and shows the limit caption" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a translation of 2000 characters can be replayed" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="a tap on another line replaces the one that plays and its late audio is dropped" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a replay waiting through a drop goes out on the reconnect's fresh hello" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a replay after two shut-downs opens one new session" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a tap takes the slot and opens a push-to-talk session with the saved pair and the settings" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a waiting replay shows the offline caption while the connection is down" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="audio reaches the player only after the route is acquired" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="the ended that emptying the player reports at the idle stop goes nowhere" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="no caption when nothing waits" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="a replay waiting through a drop is not sent on a reconnect whose hello is older than 30 seconds" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.004"/>
+  <testcase name="a route refused at open leaves no session and nothing to release" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="the replay is sent once the session is online" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.001"/>
+  <testcase name="playback is reported only for the replays it sent" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.003"/>
+  <testcase name="the session is stopped 60 seconds after the last playback ended" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <testcase name="a replay that started playing is not sent again after a drop" classname="org.emdatra.tercuman.ui.history.ReplayControllerTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.LauncherIconTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:31.923Z" hostname="runnervm5g69j" time="9.417">
+  <properties/>
+  <testcase name="launcher_layers" classname="org.emdatra.tercuman.LauncherIconTest" time="6.447"/>
+  <testcase name="the launcher label is the app name of the design strings" classname="org.emdatra.tercuman.LauncherIconTest" time="0.049"/>
+  <testcase name="the monochrome layer carries the three paths of symbol svg" classname="org.emdatra.tercuman.LauncherIconTest" time="0.032"/>
+  <testcase name="the foreground carries the three glyphs of app-icon svg and the background its colour" classname="org.emdatra.tercuman.LauncherIconTest" time="0.028"/>
+  <testcase name="the launcher icon is an adaptive icon with a themed layer" classname="org.emdatra.tercuman.LauncherIconTest" time="0.078"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

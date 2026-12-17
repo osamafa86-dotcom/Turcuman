@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:50:02.403Z" hostname="runnervm5g69j" time="0.335">
+  <properties/>
+  <testcase name="microphone in place at font scale 1_3" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.05"/>
+  <testcase name="microphone in place at font scale 2_0" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.047"/>
+  <testcase name="the welcome seam is a picture - it takes no taps and is no control" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.051"/>
+  <testcase name="microphone route at font scale 1_3" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.049"/>
+  <testcase name="microphone route at font scale 2_0" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.04"/>
+  <testcase name="welcome at font scale 1_3" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.047"/>
+  <testcase name="welcome at font scale 2_0" classname="org.emdatra.tercuman.ui.onboarding.SmallScreenTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

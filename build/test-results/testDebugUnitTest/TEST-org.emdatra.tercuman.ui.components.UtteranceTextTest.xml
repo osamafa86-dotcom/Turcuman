@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.components.UtteranceTextTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:59.096Z" hostname="runnervm5g69j" time="0.34">
+  <properties/>
+  <testcase name="tapping the flagged word calls onFlagTap with its n, tapping elsewhere does not" classname="org.emdatra.tercuman.ui.components.UtteranceTextTest" time="0.085"/>
+  <testcase name="tapping the flagged word of a line with a grouped number reports the flag n" classname="org.emdatra.tercuman.ui.components.UtteranceTextTest" time="0.08"/>
+  <testcase name="flag offsets outside the text are ignored, not a crash" classname="org.emdatra.tercuman.ui.components.UtteranceTextTest" time="0.062"/>
+  <testcase name="a line with a grouped number underlines exactly the flagged word" classname="org.emdatra.tercuman.ui.components.UtteranceTextTest" time="0.063"/>
+  <testcase name="the flagged range is underlined and uses flag text colour" classname="org.emdatra.tercuman.ui.components.UtteranceTextTest" time="0.047"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

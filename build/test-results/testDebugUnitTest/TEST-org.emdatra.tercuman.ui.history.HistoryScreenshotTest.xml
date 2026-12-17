@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.history.HistoryScreenshotTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:34.844Z" hostname="runnervm5g69j" time="0.67">
+  <properties/>
+  <testcase name="saved_waiting_offline" classname="org.emdatra.tercuman.ui.history.HistoryScreenshotTest" time="0.158"/>
+  <testcase name="history_dark" classname="org.emdatra.tercuman.ui.history.HistoryScreenshotTest" time="0.149"/>
+  <testcase name="saved_conversation_dark" classname="org.emdatra.tercuman.ui.history.HistoryScreenshotTest" time="0.113"/>
+  <testcase name="saved_conversation" classname="org.emdatra.tercuman.ui.history.HistoryScreenshotTest" time="0.121"/>
+  <testcase name="history" classname="org.emdatra.tercuman.ui.history.HistoryScreenshotTest" time="0.127"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

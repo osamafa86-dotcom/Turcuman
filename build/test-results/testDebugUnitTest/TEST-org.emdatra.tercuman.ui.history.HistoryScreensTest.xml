@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.history.HistoryScreensTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:06.540Z" hostname="runnervm5g69j" time="28.3">
+  <properties/>
+  <testcase name="replay on a saved line sends speak with the stored translation and its language" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="1.943"/>
+  <testcase name="clearing the screen's view-model shuts the replay down" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="18.05"/>
+  <testcase name="a replay is offered up to 2000 characters, disabled at 2001, and not drawn without a translation" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.266"/>
+  <testcase name="rows are grouped under day headers newest first and show title, guest language and time - no length" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.181"/>
+  <testcase name="a conversation deleted by delete all in settings is cleared from the conversation screen" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.363"/>
+  <testcase name="a list that fails from the start shows the empty screen, and nothing crashes" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.126"/>
+  <testcase name="the back button shuts the replay down" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.222"/>
+  <testcase name="a row opens saved with its id, and the back button and the system back return to history" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.341"/>
+  <testcase name="a store that fails to read the conversation or its lines leaves at once, and nothing crashes" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.146"/>
+  <testcase name="continue opens the conversation route with saved = this id" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.233"/>
+  <testcase name="the bar has the day and time, the meta line both languages, and every line its two texts" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.148"/>
+  <testcase name="copy puts the source and translation of every exchange on the clipboard" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.156"/>
+  <testcase name="the system back shuts the replay down" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.192"/>
+  <testcase name="a conversation deleted from history is cleared from the conversation screen" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.196"/>
+  <testcase name="a delete that fails keeps its row, and nothing crashes" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.141"/>
+  <testcase name="the app leaving the front shuts the replay down, and the next tap opens a fresh session (ON_STOP)" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="4.202"/>
+  <testcase name="an empty history shows the title and the search field only" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.111"/>
+  <testcase name="while a replay waits and the connection is down the caption says so in Arabic" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.162"/>
+  <testcase name="a Turkish query in capitals finds the conversation" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.183"/>
+  <testcase name="search matches Arabic without the alef forms and diacritics, and Turkish whatever its case" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.134"/>
+  <testcase name="share offers the same text to the system's share sheet" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.141"/>
+  <testcase name="a list that fails keeps the rows shown, and nothing crashes" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.11"/>
+  <testcase name="swiping a row to its trailing edge deletes that conversation, and TalkBack is offered the same action" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.128"/>
+  <testcase name="continue shuts the replay down" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.2"/>
+  <testcase name="a saved id whose conversation is gone leaves at once and never shows an empty screen" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.106"/>
+  <testcase name="a conversation deleted after the list was drawn leaves at once" classname="org.emdatra.tercuman.ui.history.HistoryScreensTest" time="0.109"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

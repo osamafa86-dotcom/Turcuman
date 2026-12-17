@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.audio.AudioTrackSinkTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:45.706Z" hostname="runnervm5g69j" time="0.051">
+  <properties/>
+  <testcase name="a track that cannot be built - nothing plays, nothing is held, nothing throws" classname="org.emdatra.tercuman.audio.AudioTrackSinkTest" time="0.004"/>
+  <testcase name="flush drops pending audio and the carried byte, and restarts the track" classname="org.emdatra.tercuman.audio.AudioTrackSinkTest" time="0.032"/>
+  <testcase name="a write the track refuses for good - the writer ends, the track is released, and the sink holds nothing" classname="org.emdatra.tercuman.audio.AudioTrackSinkTest" time="0.004"/>
+  <testcase name="release ends the writer thread and drops later writes" classname="org.emdatra.tercuman.audio.AudioTrackSinkTest" time="0.003"/>
+  <testcase name="partial writes - every byte reaches the track once, in order" classname="org.emdatra.tercuman.audio.AudioTrackSinkTest" time="0.005"/>
+  <testcase name="an odd byte waits for the next write - the track only ever gets whole frames" classname="org.emdatra.tercuman.audio.AudioTrackSinkTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

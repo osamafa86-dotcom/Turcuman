@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" tests="54" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:02.208Z" hostname="runnervm5g69j" time="0.376">
+  <properties/>
+  <testcase name="canReplayForGuest is false until an utterance of me is translated" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.026"/>
+  <testcase name="push-to-talk - a press during a passing interruption whose focus is refused is ignored" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.005"/>
+  <testcase name="refused audio focus holds the session until the next onVisible" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.005"/>
+  <testcase name="pause is sent again when a held session gets a new connection, and only then" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.008"/>
+  <testcase name="a microphone that cannot start holds the session until the user's tap" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.005"/>
+  <testcase name="the screen hidden during an interruption releases the route, and a late end changes nothing" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="a session paused before a drop is still paused after it, and a tap during the drop did not resume it" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.006"/>
+  <testcase name="continueSaved shows the saved lines first, uses the saved pair and saves into the same conversation" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.007"/>
+  <testcase name="seam state - Idle, Me and Guest follow who while hearing, translating or speaking, Paused, Off in ptt mode and when not online" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.013"/>
+  <testcase name="push-to-talk sends ptt down and up for the pressed side only in ptt mode" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.007"/>
+  <testcase name="replay is disabled while paused, while not online and for a text over 2000 characters" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.008"/>
+  <testcase name="changing the guest language updates settings, saves and clears the screen, and the next hello carries it" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.006"/>
+  <testcase name="a save that fails leaves the conversation as it was" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="a conversation continued while hidden and left unseen for 30 minutes is cleared at the next showing" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.006"/>
+  <testcase name="in push-to-talk mode toggleListening does nothing, unless the connection has ended" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="changing the mode to push-to-talk clears the user's pause" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="the speaker follows who while hearing, translating or speaking and is null when idle or paused, in both modes" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.008"/>
+  <testcase name="a deleted conversation is not written back by a translation that arrives while hidden" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.012"/>
+  <testcase name="onCleared ends the session and lets go of the microphone and route" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="the session resumes on return only when the user had not paused" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="continueSaved with a history that cannot be read continues nothing and keeps the conversation on screen" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="a session held by a microphone that stopped by itself is paused again on a new connection, and a press resumes it in push-to-talk" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.009"/>
+  <testcase name="frames flow in push-to-talk mode with no button down" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="a conversation continued while the screen was hidden is shown even after 30 minutes" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="a change of mode, speak, voice or rate while online is sent as one config with only the changed fields" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.008"/>
+  <testcase name="the ids kept for the player are only those still in it, however long the conversation runs" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.083"/>
+  <testcase name="chooseFix sends fix and closes the sheet, keepWord sends keep" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.008"/>
+  <testcase name="while not online chooseFix and keepWord send nothing and the sheet stays open" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="a tap while reconnecting changes nothing, and the session is listening when the connection returns" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="a conversation deleted by delete all while the screen was hidden is cleared too" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="fix limits - blank or over 200 characters is not sent, nothing is sent offline, only live flags open" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.005"/>
+  <testcase name="an audio interruption pauses the session and keeps the route, its end resumes" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="player Started and Ended are reported as playback messages, and the session's audio goes to the player" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="a deleted conversation is not written back when another is continued" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.007"/>
+  <testcase name="a count of undecodable messages is reported when it grows" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="push-to-talk - a press after an interruption with no end resumes the session, then counts as a press" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="after an interruption with no end, the user's tap or the next onVisible resumes" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="onVisible starts session and microphone, onHidden sends pause, stops microphone and player and keeps the connection" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.002"/>
+  <testcase name="a conversation deleted while the screen was hidden is cleared and not saved again" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.005"/>
+  <testcase name="the screen shown again 30 minutes or more after it was hidden begins a new conversation" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="the conversation is saved when the screen is hidden and after each translated utterance" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="a conversation replaced while its save waits is saved under its own id, and the new one gets another" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.011"/>
+  <testcase name="replayForGuest sends speak r1 with the latest translation for the guest, the next replay is r2" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.011"/>
+  <testcase name="a save in progress when the view-model is cleared still completes" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="playback is reported only for ids whose audio this session gave the player" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="when the connection has ended the seam is Off, the microphone stops, and a tap starts a new session" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="a deleted conversation is not written back by a change of guest language" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.007"/>
+  <testcase name="microphone frames go to the session only while not paused" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.002"/>
+  <testcase name="a conversation with no translated utterance is not saved, and nothing is saved when the setting is off" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="push-to-talk - a press while the microphone cannot start sends no ptt, a later press resumes" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.002"/>
+  <testcase name="a microphone that stops by itself holds the session until the user's tap or the next onVisible" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="fix sheet shows the heard word and the two options once they arrive" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <testcase name="onVisible takes the slot from the session that held it" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.004"/>
+  <testcase name="a conversation continued while visible follows the 30-minute rule from when the screen is hidden" classname="org.emdatra.tercuman.ui.conversation.ConversationViewModelTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

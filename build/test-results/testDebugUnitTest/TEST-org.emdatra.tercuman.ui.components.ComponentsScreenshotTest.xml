@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:57.100Z" hostname="runnervm5g69j" time="1.992">
+  <properties/>
+  <testcase name="seam_all_states_ink" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.155"/>
+  <testcase name="utterance_levels_me_and_guest_rtl_and_ltr" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.157"/>
+  <testcase name="talk_and_listen_both_modes" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.13"/>
+  <testcase name="half_sheet_both_modes" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.275"/>
+  <testcase name="utterance_mixed_direction_scale_1_3" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.132"/>
+  <testcase name="rows_ink" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.27"/>
+  <testcase name="utterance_numbers" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.093"/>
+  <testcase name="rows_porcelain" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.163"/>
+  <testcase name="utterance_flagged" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.099"/>
+  <testcase name="buttons_chips_rows_both_modes" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.169"/>
+  <testcase name="status_captions_both_modes" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.151"/>
+  <testcase name="exchange_both_modes" classname="org.emdatra.tercuman.ui.components.ComponentsScreenshotTest" time="0.19"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

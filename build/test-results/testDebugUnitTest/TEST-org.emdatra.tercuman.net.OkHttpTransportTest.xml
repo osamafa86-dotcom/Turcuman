@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.net.OkHttpTransportTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:48.959Z" hostname="runnervm5g69j" time="7.358">
+  <properties/>
+  <testcase name="a blank or unusable address ends the session without a connection" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="0.03"/>
+  <testcase name="engineUrl reads wss and ws addresses" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="0.033"/>
+  <testcase name="a close from the server is answered and reported once with its code" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="1.084"/>
+  <testcase name="an upgrade that gets no answer fails within the open timeout, once" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="1.522"/>
+  <testcase name="the client times out a connection that does not open and pings every 20 seconds, with no read timeout" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="0.018"/>
+  <testcase name="transport sends Authorization and X-Install-Id headers and carries text and binary frames each way" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="0.066"/>
+  <testcase name="an open connection that stays quiet for longer than the open timeout is not closed by it" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="1.524"/>
+  <testcase name="a server that is not there is a network failure" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="0.014"/>
+  <testcase name="close before the connection opens cancels it, with at most one report and none after" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="2.02"/>
+  <testcase name="a refused upgrade reports its HTTP status" classname="org.emdatra.tercuman.net.OkHttpTransportTest" time="1.039"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

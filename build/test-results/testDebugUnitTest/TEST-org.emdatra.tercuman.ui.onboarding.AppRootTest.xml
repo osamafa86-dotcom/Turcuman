@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.onboarding.AppRootTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:36.230Z" hostname="runnervm5g69j" time="0.092">
+  <properties/>
+  <testcase name="the app root provides the strings and renders its start destination" classname="org.emdatra.tercuman.ui.onboarding.AppRootTest" time="0.091"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

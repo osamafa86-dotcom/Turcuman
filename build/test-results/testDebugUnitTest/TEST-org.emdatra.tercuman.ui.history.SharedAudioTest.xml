@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.history.SharedAudioTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:36.203Z" hostname="runnervm5g69j" time="0.025">
+  <properties/>
+  <testcase name="the conversation shown before the replay is shut down keeps the audio" classname="org.emdatra.tercuman.ui.history.SharedAudioTest" time="0.007"/>
+  <testcase name="no connection of the conversation ever carries a playback for a replay's id" classname="org.emdatra.tercuman.ui.history.SharedAudioTest" time="0.005"/>
+  <testcase name="the usual order ends the same way" classname="org.emdatra.tercuman.ui.history.SharedAudioTest" time="0.004"/>
+  <testcase name="a second replay controller closes the first without its shut-down" classname="org.emdatra.tercuman.ui.history.SharedAudioTest" time="0.006"/>
+  <testcase name="while the replay holds the slot the conversation sends nothing for the player's events" classname="org.emdatra.tercuman.ui.history.SharedAudioTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

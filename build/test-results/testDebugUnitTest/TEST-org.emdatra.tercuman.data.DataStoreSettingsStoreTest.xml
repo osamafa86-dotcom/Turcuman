@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:47.684Z" hostname="runnervm5g69j" time="0.322">
+  <properties/>
+  <testcase name="a stored rate reads as the nearest one the engine takes, and one that is not a positive number as the default" classname="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" time="0.152"/>
+  <testcase name="a settings file that cannot be read gives the defaults and one install id, and a write changes nothing" classname="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" time="0.035"/>
+  <testcase name="a corrupt settings file at start reads as the defaults and is replaced by the next write" classname="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" time="0.057"/>
+  <testcase name="a write that fails leaves the settings as they were and throws nothing" classname="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" time="0.025"/>
+  <testcase name="settings start at the defaults and keep what is written" classname="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" time="0.025"/>
+  <testcase name="the install id is a version 4 UUID, made once and kept, and there before the first settings" classname="org.emdatra.tercuman.data.DataStoreSettingsStoreTest" time="0.024"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

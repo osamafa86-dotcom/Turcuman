@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.audio.PcmPlayerTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:47.646Z" hostname="runnervm5g69j" time="0.034">
+  <properties/>
+  <testcase name="a sink that fails mid-utterance - nothing is held or reported any more, and the next Start plays again" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.008"/>
+  <testcase name="a jump over a whole utterance still reports it, in order" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="Stop of the playing id keeps the utterance queued behind it" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.003"/>
+  <testcase name="Stop flushes the sink and emits Ended for the playing id only once" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="two utterances queue - Ended u1 comes before Started u2" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="chunks for an id that was stopped are discarded" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.001"/>
+  <testcase name="a new sample rate reopens the sink" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="an utterance without audio is never reported" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="a sink that cannot open keeps nothing and reports nothing, and the next Start opens it again" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="Started is emitted when the first frame of an id has played, Ended when all of its frames have" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.003"/>
+  <testcase name="Ended waits for the end of the id even when every frame received so far has played" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.001"/>
+  <testcase name="Stop of an id queued behind the playing one leaves the playing one where it was" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="Stop without an id silences everything, reports the playing id once and releases the sink" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <testcase name="a failure seen while only watching drops everything queued and stops the watcher" classname="org.emdatra.tercuman.audio.PcmPlayerTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

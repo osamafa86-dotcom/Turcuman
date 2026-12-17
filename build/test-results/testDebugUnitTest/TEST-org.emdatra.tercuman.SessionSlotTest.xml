@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.SessionSlotTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:41.347Z" hostname="runnervm5g69j" time="0.144">
+  <properties/>
+  <testcase name="taking the slot stops the previous holder exactly once and not the new one" classname="org.emdatra.tercuman.SessionSlotTest" time="0.134"/>
+  <testcase name="taking the slot again with the holder calls nothing" classname="org.emdatra.tercuman.SessionSlotTest" time="0.002"/>
+  <testcase name="a released holder is neither stopped nor told" classname="org.emdatra.tercuman.SessionSlotTest" time="0.003"/>
+  <testcase name="releasing a client that does not hold the slot changes nothing" classname="org.emdatra.tercuman.SessionSlotTest" time="0.002"/>
+  <testcase name="the holder is stopped and then told once when another client takes the slot" classname="org.emdatra.tercuman.SessionSlotTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

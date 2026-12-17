@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.theme.ThemeScreenshotTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:50:04.018Z" hostname="runnervm5g69j" time="0.192">
+  <properties/>
+  <testcase name="font_weights" classname="org.emdatra.tercuman.ui.theme.ThemeScreenshotTest" time="0.064"/>
+  <testcase name="icons" classname="org.emdatra.tercuman.ui.theme.ThemeScreenshotTest" time="0.126"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

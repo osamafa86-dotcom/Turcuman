@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.conversation.SheetsTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:03.960Z" hostname="runnervm5g69j" time="2.572">
+  <properties/>
+  <testcase name="system back closes an open sheet before leaving the screen" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.187"/>
+  <testcase name="handheld - the guest chip opens the owner's language sheet, English there sets the guest language" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.171"/>
+  <testcase name="type it myself shows a field, confirming sends the typed word, an empty field cannot be confirmed" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.451"/>
+  <testcase name="replay of a line holding a grouped number carries the text as stored, without isolates" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.073"/>
+  <testcase name="holding the guest talk button calls talk(guest,true), releasing or a cancelled gesture calls talk(guest,false) once, sliding off does not" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.108"/>
+  <testcase name="choosing a guest language calls setGuestLanguage and closes the sheet, the selected one only closes it" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.275"/>
+  <testcase name="the sheet lists two options only after they arrive and shows a progress row before" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.119"/>
+  <testcase name="the talk buttons stay usable while the session is paused" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.07"/>
+  <testcase name="at font scale 1_3 the fix sheet scrolls to the typed-word field, its confirm button and the correct button" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.166"/>
+  <testcase name="choosing an alternative calls chooseFix with it" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.144"/>
+  <testcase name="handheld push-to-talk - each button sends its own who, and an ended connection is restarted from the caption" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.109"/>
+  <testcase name="handheld - the listen button, the layout button, replay and a flagged word call their actions" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.119"/>
+  <testcase name="only one talk button is down at a time and the owner's sends me" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.078"/>
+  <testcase name="handheld - replay is disabled for a translation over 2000 characters and enabled at 2000" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.09"/>
+  <testcase name="on a short screen the fix sheet scrolls to the typed-word field, its confirm button and the correct button" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.174"/>
+  <testcase name="a fix opened while the guest's sheet is open closes it for good" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.147"/>
+  <testcase name="with English as the guest language the guest's sheet is in English" classname="org.emdatra.tercuman.ui.conversation.SheetsTest" time="0.085"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

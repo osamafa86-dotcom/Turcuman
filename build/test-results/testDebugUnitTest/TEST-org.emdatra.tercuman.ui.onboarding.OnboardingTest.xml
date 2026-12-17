@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.onboarding.OnboardingTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:36.701Z" hostname="runnervm5g69j" time="25.697">
+  <properties/>
+  <testcase name="in the conversation's place a denial with a dialog keeps allow, one without opens the app's system settings" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="6.141"/>
+  <testcase name="start leads to the microphone screen when permission is missing, straight to conversation when granted" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.124"/>
+  <testcase name="allow requests RECORD_AUDIO, granted opens the conversation" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.105"/>
+  <testcase name="permission revoked while in background - returning to conversation shows the microphone screen, no crash" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.086"/>
+  <testcase name="on route mic a denial with a dialog keeps allow, one without opens the app's system settings" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="6.134"/>
+  <testcase name="the view-model is not told it is visible while the permission is missing" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.062"/>
+  <testcase name="system bar icons are readable on what is under them" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="2.255"/>
+  <testcase name="continueSaved is called once for the conversation route with saved=7, not again after the activity is re-created or on return" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.189"/>
+  <testcase name="a continued conversation is not continued again by its route restored after the process was killed" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="6.125"/>
+  <testcase name="after a denial through the dialog, a grant opens the conversation" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="4.099"/>
+  <testcase name="first launch starts at welcome, later launches at conversation" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.082"/>
+  <testcase name="not now leaves the app usable - history and settings open, conversation shows the microphone screen" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.188"/>
+  <testcase name="granted in the system settings, the conversation opens on return" classname="org.emdatra.tercuman.ui.onboarding.OnboardingTest" time="0.1"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

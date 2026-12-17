@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:49:01.260Z" hostname="runnervm5g69j" time="0.944">
+  <properties/>
+  <testcase name="offline" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" time="0.211"/>
+  <testcase name="long_conversation_font_scale_1_3" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" time="0.154"/>
+  <testcase name="guest_replies" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" time="0.144"/>
+  <testcase name="ready" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" time="0.117"/>
+  <testcase name="long_conversation_mixed_line_live_font_scale_1_3" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" time="0.145"/>
+  <testcase name="i_speak" classname="org.emdatra.tercuman.ui.conversation.ConversationScreenshotTest" time="0.165"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

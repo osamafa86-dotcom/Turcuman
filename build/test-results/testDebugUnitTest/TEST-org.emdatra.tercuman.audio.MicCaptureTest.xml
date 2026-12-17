@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.emdatra.tercuman.audio.MicCaptureTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-17T10:48:45.763Z" hostname="runnervm5g69j" time="1.88">
+  <properties/>
+  <testcase name="start while running keeps the one microphone, and it can start again after stop" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="0.062"/>
+  <testcase name="a read that fails after capture started is reported once, on the thread that started the microphone, and ends capture" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="0.162"/>
+  <testcase name="frames of 1280 bytes come in order on the thread that started the microphone" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="0.039"/>
+  <testcase name="a stop the app asked for is never reported, even when a read fails as it stops" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="0.288"/>
+  <testcase name="empty reads among audio are waited out and not reported" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="0.176"/>
+  <testcase name="no frame arrives after stop" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="0.084"/>
+  <testcase name="reads that give nothing for about a second end capture and are reported, without spinning" classname="org.emdatra.tercuman.audio.MicCaptureTest" time="1.062"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
