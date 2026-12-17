@@ -33,8 +33,9 @@ public struct SavedExchange: Equatable, Sendable {
     }
 }
 
-/// Saved conversations. Synchronous: a call has finished when it returns. SwiftData-backed from Task 13;
-/// `MemoryHistoryStore` until then and in tests.
+/// Saved conversations. Synchronous: a call has finished when it returns. The app keeps them on the phone with
+/// SwiftData (`SwiftDataHistoryStore`); `MemoryHistoryStore` serves the tests, the debug UI-test launches, and the
+/// app when the phone's store cannot be opened.
 @MainActor public protocol HistoryStore: AnyObject {
     /// Newest first; a blank query lists everything, otherwise conversations whose source or target text matches.
     func list(query: String) throws -> [SavedConversation]

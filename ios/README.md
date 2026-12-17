@@ -6,6 +6,10 @@ What is here:
   tests on Linux as well as on a Mac. Its tests read the shared fixtures in `protocol/` and the design
   files in `design/` from the repository.
 - `App/` is the SwiftUI app and `AppTests/` its tests. They need a Mac with Xcode.
+- `UITests/` holds the UI tests (`TercumanUITests`), which drive the app in the simulator through the debug-only
+  launch arguments below. They need a Mac with Xcode too.
+- `ci/` holds `prepare-release.sh`, which readies a checkout for a Release archive (see "Release builds"), and
+  `prepare-release-tests.sh`, its tests.
 - `project.yml` describes the Xcode project for [XcodeGen](https://github.com/yonaskolb/XcodeGen).
   The generated `Tercuman.xcodeproj` is not committed.
 - `Config/Base.xcconfig` is the build settings file; `Secrets.example.xcconfig` shows the two secret
@@ -60,6 +64,23 @@ commit the new `Package.resolved` from the generated project.
   square filled in the icon's background colour `#0B1423` and no alpha channel: iOS rounds the corners itself.
 
 Snapshot tests draw through `AppTests/Snapshot.swift` and keep their images in `AppTests/__Snapshots__/`.
+
+## The UI tests' launch arguments (Debug only)
+
+The UI tests start the app with launch arguments that `App/Debug/` reads. That code is compiled only in Debug
+builds (`#if DEBUG`), so a Release app knows none of these arguments:
+
+- `--ui-test-conversation`: the conversation screen fed with a fixed state, with no socket, no microphone and no
+  audio session (`UITestLaunch`).
+- `--ui-test-ptt`: with `--ui-test-conversation`, that state in push-to-talk mode.
+- `--ui-test-fix`: with `--ui-test-conversation`, the fix sheet of the owner's flagged word open.
+- `--ui-test-navigation`: the app's real navigation with no container, as on a first launch, over a microphone
+  permission that is never granted, settings in memory and an empty history (`UITestNavigationLaunch`).
+- `--ui-test-seeded`: with `--ui-test-navigation`, onboarded, the permission granted, and two saved conversations
+  in a history store in memory, so that history, a saved conversation and settings can be walked.
+
+The workflow's Release archive check (on scratch branches) searches every file of the archived app for
+`--ui-test-` and fails if one is found; as a control, the same search must find the arguments in the Debug build.
 
 ## The build values
 
