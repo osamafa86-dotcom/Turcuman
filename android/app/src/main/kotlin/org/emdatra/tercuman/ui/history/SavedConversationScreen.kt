@@ -64,6 +64,7 @@ import org.emdatra.tercuman.ui.components.NavBar
 import org.emdatra.tercuman.ui.components.PrimaryButton
 import org.emdatra.tercuman.ui.components.SecondaryButton
 import org.emdatra.tercuman.ui.components.StatusCaption
+import org.emdatra.tercuman.ui.conversation.captionLook
 import org.emdatra.tercuman.ui.theme.LocalPalette
 import org.emdatra.tercuman.ui.theme.SystemBarIcons
 import org.emdatra.tercuman.ui.theme.TercumanTheme
@@ -264,7 +265,10 @@ fun SavedConversationScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     ui.caption?.let { kind ->
-                        StatusCaption(Caption(strings.get(kind.key, Lang.ar), kind = kind), role = null)
+                        // The app's one caption rule (no speaker here): offline, ended and limit get the no-connection icon.
+                        val caption = Caption(strings.get(kind.key, Lang.ar), kind = kind)
+                        val look = captionLook(caption, speaker = null)
+                        StatusCaption(caption, role = look.role, icon = look.icon)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.space[3])) {
                         PrimaryButton(strings.get("saved.continue", Lang.ar), onContinue, Modifier.weight(1f))
