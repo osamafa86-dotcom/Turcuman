@@ -38,6 +38,11 @@ import TercumanCore
     /// The saved conversation on the router's path, if any.
     private(set) var saved: SavedPage?
 
+    /// The settings screen's voice sample, made by `voiceSample(strings:)` after the screen is pushed.
+    private var sample: VoiceSample?
+    /// Whether settings is on the path as last reported, so a sample asked for while the screen is leaving is not kept.
+    private var settingsOpen = false
+
     private let newSession: SessionFactory
     private let slot: SessionSlot
     private let player: any Player
@@ -102,17 +107,39 @@ import TercumanCore
         saved?.conversation.id == id ? saved : nil
     }
 
-    /// The router's path is now `path`: a saved conversation no longer on it is closed for good.
-    func pathChanged(_ path: [PushedScreen]) {
-        guard let page = saved, !path.contains(.saved(page.conversation.id)) else { return }
-        close()
+    /// The voice sample of the settings screen on the path: made on the first call after a push (guest language as set
+    /// now, the sample sentence in Arabic and in the guest's language, the container's session factory, slot, player,
+    /// route, settings and scheduler; ruling I37), and the same one until the screen leaves the path (a sample asked for
+    /// when settings is not on the path is not kept).
+    func voiceSample(strings: Strings) -> VoiceSample {
+        if let sample { return sample }
+        let guest = settings.current.guest
+        let made = VoiceSample(
+            guest: guest, mineText: strings.get("settings.voice.sample", .ar),
+            guestText: strings.get("settings.voice.sample", guest), newSession: newSession, slot: slot,
+            player: player, route: route, settings: settings, scheduler: scheduler)
+        if settingsOpen { sample = made }
+        return made
     }
 
-    /// The scene came to the front (`true`) or left it: leaving shuts the replay down (the session says `bye`, the
-    /// slot, the player and the route let go); the screen stays and its next tap opens a session again.
+    /// The router's path is now `path`: a saved conversation no longer on it is closed for good, and so is the voice
+    /// sample when settings is no longer on it (it is shut down and dropped).
+    func pathChanged(_ path: [PushedScreen]) {
+        if let page = saved, !path.contains(.saved(page.conversation.id)) { close() }
+        settingsOpen = path.contains(.settings)
+        if !settingsOpen, let sample {
+            self.sample = nil
+            sample.shutDown()
+        }
+    }
+
+    /// The scene came to the front (`true`) or left it: leaving shuts the replay and the voice sample down (the
+    /// session says `bye`, the slot, the player and the route let go); the screen stays and its next tap opens a
+    /// session again.
     func sceneActive(_ active: Bool) {
         guard !active else { return }
         saved?.controller.shutDown()
+        sample?.shutDown()
     }
 
     private func close() {

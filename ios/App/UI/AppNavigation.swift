@@ -129,8 +129,10 @@ struct AppNavigation<Conversation: View>: View {
                 SurfaceOnly()
             }
         case .settings:
+            let sample = screens.voiceSample(strings: strings)
             SettingsScreen(
-                settings: screens.settings, history: screens.history, strings: strings, onBack: { router.back() })
+                settings: screens.settings, history: screens.history, strings: strings, onBack: { router.back() },
+                playSample: { sample.play() })
         }
     }
 
