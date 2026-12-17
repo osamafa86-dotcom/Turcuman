@@ -3,6 +3,7 @@ package org.emdatra.tercuman
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -19,6 +20,7 @@ import org.emdatra.tercuman.audio.PcmPlayer
 import org.emdatra.tercuman.audio.Player
 import org.emdatra.tercuman.core.ClientMsg
 import org.emdatra.tercuman.core.LanguagePair
+import org.emdatra.tercuman.core.SavedExchange
 import org.emdatra.tercuman.core.ServerMsg
 import org.emdatra.tercuman.core.SessionClient
 import org.emdatra.tercuman.core.Strings
@@ -31,6 +33,7 @@ import org.emdatra.tercuman.net.OkHttpTransport
 import org.emdatra.tercuman.net.engineHttpClient
 import org.emdatra.tercuman.net.engineUrl
 import org.emdatra.tercuman.ui.conversation.ConversationViewModel
+import org.emdatra.tercuman.ui.history.ReplayController
 
 /**
  * Who holds the one live session of this install (A4): the engine closes an older connection of the same install
@@ -134,6 +137,23 @@ class AppContainer(context: Context) {
         saveScope = sessionScope,
         onUndecoded = if (BuildConfig.DEBUG) { n -> Log.d(WIRE_TAG, "undecodable messages: $n") } else { _ -> },
     )
+
+    /**
+     * The replay logic of a saved conversation's screen; it runs in [scope] (the screen's, on the main thread), and
+     * each session it opens runs in a child of it.
+     */
+    fun replayController(pair: LanguagePair, exchanges: List<SavedExchange>, scope: CoroutineScope): ReplayController =
+        ReplayController(
+            pair = pair,
+            exchanges = exchanges,
+            sessions = ::newSession,
+            slot = slot,
+            player = player,
+            route = route,
+            settingsStore = settings,
+            scope = scope,
+            clock = SystemClock::elapsedRealtime,
+        )
 
     private companion object {
         const val CONFIG_TAG = "tercuman.config"
