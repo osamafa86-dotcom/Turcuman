@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colour of design/brand/app-icon.svg's rounded square (the launcher's mask does the rounding). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <path
+        android:pathData="M0 0H240V240H0Z"
+        android:fillColor="#FF0B1423" />
+</vector>

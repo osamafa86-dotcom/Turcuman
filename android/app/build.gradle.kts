@@ -18,6 +18,21 @@ val localProperties = Properties().apply {
 fun buildSetting(name: String): String =
     localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull ?: ""
 
+// The release signing and version come from the release pipeline's environment (names fixed by the store pipeline).
+// Nothing here is a secret and no secret is ever written to a file of this repository.
+fun releaseSetting(name: String): String? = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+
+val appVersionCode: Int = releaseSetting("APP_VERSION_CODE")?.let {
+    it.toIntOrNull()?.takeIf { code -> code >= 1 }
+        ?: throw GradleException("APP_VERSION_CODE must be a whole number of 1 or more.")
+} ?: 1
+
+// The app's name (ruling A23) is design/strings.json "app.name": the launcher label is generated from it at build
+// time (resValue app_name) and typed nowhere else.
+@Suppress("UNCHECKED_CAST")
+val appName: String = (groovy.json.JsonSlurper().parse(rootDir.parentFile.resolve("design/strings.json")) as Map<String, Map<String, String>>)
+    .getValue("app.name").getValue("ar")
+
 fun kotlinStringLiteral(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 
@@ -33,8 +48,10 @@ android {
         applicationId = "org.emdatra.tercuman"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = "1.0.0"
+
+        resValue("string", "app_name", appName)
 
         buildConfigField("String", "ENGINE_URL", kotlinStringLiteral(buildSetting("ENGINE_URL")))
         buildConfigField("String", "APP_TOKEN", kotlinStringLiteral(buildSetting("APP_TOKEN")))
@@ -43,6 +60,33 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // resValue: the launcher label, generated from design/strings.json.
+        resValues = true
+    }
+
+    signingConfigs {
+        // Only when the pipeline gives a keystore; otherwise the release build is left unsigned and still builds.
+        releaseSetting("APP_KEYSTORE")?.let { keystore ->
+            create("release") {
+                val keystoreFile = file(keystore)
+                if (!keystoreFile.isFile) throw GradleException("APP_KEYSTORE is set but names no file.")
+                val password = releaseSetting("APP_KEYSTORE_PASSWORD")
+                    ?: throw GradleException("APP_KEYSTORE is set but APP_KEYSTORE_PASSWORD is not.")
+                storeFile = keystoreFile
+                storePassword = password
+                keyAlias = releaseSetting("APP_KEY_ALIAS") ?: "upload"
+                keyPassword = password
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     compileOptions {

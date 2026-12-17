@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the three glyph paths of design/brand/app-icon.svg (same 240 box; the 108 dp adaptive canvas
+     shows the middle 72 dp, and the glyph stays inside the 66 dp safe circle). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <path
+        android:pathData="M64.2 117.8C64.2 148.8 82.8 164.3 120 164.3C157.2 164.3 175.8 148.8 175.8 114.7"
+        android:strokeWidth="17.05"
+        android:strokeColor="#FFF4F1E9"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M101.4 95.325C108.676 95.325 114.575 89.4264 114.575 82.15C114.575 74.8737 108.676 68.975 101.4 68.975C94.1236 68.975 88.225 74.8737 88.225 82.15C88.225 89.4264 94.1236 95.325 101.4 95.325Z"
+        android:fillColor="#FF2FD0BD" />
+    <path
+        android:pathData="M138.6 64.325L156.425 82.15L138.6 99.975L120.775 82.15L138.6 64.325Z"
+        android:fillColor="#FFFF6A4D"
+        android:strokeWidth="4.65"
+        android:strokeColor="#FFFF6A4D"
+        android:strokeLineJoin="round" />
+</vector>

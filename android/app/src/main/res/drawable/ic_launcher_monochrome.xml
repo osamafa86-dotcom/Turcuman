@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/brand/symbol.svg for themed icons: the system uses only the shape (alpha) and tints it.
+     The 96 box is drawn at 0.6 on the 108 dp canvas (viewport 180) and centred on the symbol's own centre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="180"
+    android:viewportHeight="180">
+    <group
+        android:translateX="41.5"
+        android:translateY="45.5">
+        <path
+            android:pathData="M12 44C12 64 24 74 48 74C72 74 84 64 84 42"
+            android:strokeWidth="11"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M36 29.5C40.6944 29.5 44.5 25.6944 44.5 21C44.5 16.3056 40.6944 12.5 36 12.5C31.3056 12.5 27.5 16.3056 27.5 21C27.5 25.6944 31.3056 29.5 36 29.5Z"
+            android:fillColor="#FF000000" />
+        <path
+            android:pathData="M60 9.5L71.5 21L60 32.5L48.5 21L60 9.5Z"
+            android:fillColor="#FF000000"
+            android:strokeWidth="3"
+            android:strokeColor="#FF000000"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

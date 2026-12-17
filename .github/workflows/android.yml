@@ -16,7 +16,9 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
-# No secrets: ENGINE_URL and APP_TOKEN are absent here, so BuildConfig holds empty strings.
+# Ruling A72: this repository is public, so its CI holds no secret, gives no build an engine address or app password
+# (BuildConfig holds empty strings) and uploads no APK or bundle. The installable build comes from the owner's release
+# pipeline (android/README.md); the jobs here only prove that everything builds.
 jobs:
   build:
     # A push to shots/android runs only the record job below.
@@ -41,11 +43,54 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Test and build
         run: ./gradlew :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug
-      - uses: actions/upload-artifact@v7
+
+  # The release build with R8, the script the release pipeline calls, and what can be proved about the release APK
+  # without a phone. Runs on every push, the scratch branch shots/android included. Nothing here is uploaded.
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    env:
+      # Placeholders, not secrets: a made-up host (RFC 2606) and a token made of every symbol the script allows.
+      PLACEHOLDER_HOST: engine.example.org
+      PLACEHOLDER_SECRET: "-_.~!@%^*+=,:?Qx7Vk2Rz9W-_.~!@%^*+=,:?"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
-          name: tercuman-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: "17093898"
+          packages: platform-tools platforms;android-37.2 build-tools;37.0.0
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test the release script
+        run: bash ci/prepare-release-tests.sh
+      - name: Build the release APK and bundle, unsigned and without an address
+        run: ./gradlew :app:assembleRelease :app:bundleRelease
+      - name: Check the release APK (no address, no password)
+        run: >
+          python3 ci/check-release.py app/build/outputs/apk/release/app-release-unsigned.apk
+          app/build/outputs/mapping/release/mapping.txt
+          app/build/generated/source/buildConfig/release/org/emdatra/tercuman/BuildConfig.java
+          --expect-empty
+      - name: Prepare the release as the pipeline does, with the placeholders, and build again
+        env:
+          TERCUMAN_ENGINE_HOST: ${{ env.PLACEHOLDER_HOST }}
+          TERCUMAN_APP_TOKEN: ${{ env.PLACEHOLDER_SECRET }}
+        run: |
+          bash ci/prepare-release.sh
+          ./gradlew :app:assembleRelease :app:bundleRelease
+      - name: Check the release APK (the placeholders, exactly)
+        run: >
+          python3 ci/check-release.py app/build/outputs/apk/release/app-release-unsigned.apk
+          app/build/outputs/mapping/release/mapping.txt
+          app/build/generated/source/buildConfig/release/org/emdatra/tercuman/BuildConfig.java
+          "--engine-url=wss://$PLACEHOLDER_HOST/v1/session" "--token=$PLACEHOLDER_SECRET"
 
   # Records the screenshot goldens on a runner (Maven Central refuses Robolectric's runtime jar to the dev machine).
   # Push to shots/android; the goldens, the test reports and the tail of the Gradle output come back as one orphan
