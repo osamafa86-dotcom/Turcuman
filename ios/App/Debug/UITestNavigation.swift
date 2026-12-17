@@ -106,7 +106,7 @@ enum UITestNavigationLaunch {
 
 /// `AppNavigation` over `UITestNavigationLaunch.navigation()`. In the seeded launch the conversation's place shows
 /// a stand-in with the conversation's history and settings buttons (`conversation.history`,
-/// `conversation.settings`). The label `ui-test.swipe` says what the swipe back's gate last saw (a diagnostic for the
+/// `conversation.settings`). The label `ui-test.swipe` says what the swipe back last saw (a diagnostic for the
 /// UI tests).
 struct UITestNavigationScreen: View {
     let navigation: NavigationModel

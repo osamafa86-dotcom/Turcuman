@@ -9,8 +9,8 @@ import UIKit
     @ObservationIgnored let router: AppRouter
     /// What the pushed screens use, and the saved conversation open on top.
     @ObservationIgnored let screens: PushedScreens
-    /// The edge swipe back's gate, one for the stack's life.
-    @ObservationIgnored let swipeBack = SwipeBackGate()
+    /// The swipe back from the screen's right edge, one for the stack's life.
+    @ObservationIgnored let swipeBack: EdgeSwipeBack
     private(set) var screen: RootScreen
     private(set) var path: [PushedScreen]
     private(set) var micAction: MicAction?
@@ -18,6 +18,7 @@ import UIKit
     init(router: AppRouter, screens: PushedScreens) {
         self.router = router
         self.screens = screens
+        swipeBack = EdgeSwipeBack(back: { router.back() })
         screen = router.screen
         path = router.path
         micAction = router.micAction
@@ -59,8 +60,8 @@ import UIKit
 /// `conversation` draws the conversation for the router (the app gives `ConversationRoute` over the container's model;
 /// the router tells that model when it is visible). The pushed screens are drawn over `navigation.screens`: a history
 /// row opens its conversation (`PushedScreens.openSaved`), a saved conversation's Continue goes to the router's
-/// `continueSaved`, and every back control to the router's `back()`. A pushed screen is also left by the system's edge
-/// swipe back (`SwipeBackGate`), which shortens the stack's path and so reaches the router as `back()`.
+/// `continueSaved`, and every back control to the router's `back()`. A pushed screen is also left by a swipe from the
+/// screen's right edge (`EdgeSwipeBack`), which calls the router's `back()` too.
 ///
 /// The status bar: Welcome and the conversation's facing layout have Porcelain at the top, so while one of them is
 /// shown with nothing pushed the window asks for dark status-bar content (the light colour scheme, A62); the
@@ -90,11 +91,11 @@ struct AppNavigation<Conversation: View>: View {
         NavigationStack(path: $bound.stackPath) {
             root
                 .toolbar(.hidden, for: .navigationBar)
-                .background { SwipeBackHook(gate: navigation.swipeBack) }
+                .background { EdgeSwipeHook(swipe: navigation.swipeBack) }
                 .navigationDestination(for: PushedScreen.self) { pushed in
                     destination(pushed)
                         .toolbar(.hidden, for: .navigationBar)
-                        .background { SwipeBackHook(gate: navigation.swipeBack) }
+                        .background { EdgeSwipeHook(swipe: navigation.swipeBack) }
                 }
         }
         .preferredColorScheme(statusBarScheme)
@@ -215,43 +216,69 @@ extension NavigationModel {
 
 // MARK: - The swipe back
 
-/// The system's edge swipe back over a pushed screen (ruling I54). The screens draw their own bar (`NavBar`,
-/// `ScreenHeader`), so the system's bar is hidden, and UIKit then refuses its edge swipe. This one object, made once
-/// for the stack's life, becomes the delegate of the stack's `interactivePopGestureRecognizer` and lets it begin only
-/// while a screen is pushed and no transition runs: never on the root, where it would freeze the stack. As UIKit's own
-/// delegate does, it makes the other pans (a scroll view's, a list row's swipe) wait for the edge swipe to fail, which
-/// it does at once for a touch that does not begin at the edge; so a history row's own swipe keeps working. The pop it
-/// makes shortens the stack's path, which reaches the router as `back()` (`NavigationModel.stackPath`), so the
-/// router's path and the stack's agree. The edge is UIKit's: the leading edge of the phone's language (the left for
-/// English, the right for Arabic).
-@MainActor final class SwipeBackGate: NSObject, UIGestureRecognizerDelegate {
+/// The swipe back over a pushed screen (ruling I54): a drag that begins at the screen's right edge, the leading edge
+/// of this right-to-left app whatever the phone's language, and travels a quarter of the screen's width towards the
+/// left calls the router's `back()` once when the finger lifts. It is not interactive: the screen leaves with the
+/// stack's own animation after the lift. It is a recogniser of ours on the stack's view (the system's own swipe back
+/// stays off, as UIKit keeps it while the system's bar is hidden), made once for the stack's life; it may begin only
+/// while a screen is pushed and no transition runs, so on the root nothing happens and nothing freezes. The router's
+/// path changes, and the stack follows it, so the two never disagree. Other pans (a scroll view's, a list row's swipe)
+/// wait for it to fail, which it does at once for a touch that does not begin at the edge; so a history row's own
+/// swipe keeps working.
+@MainActor final class EdgeSwipeBack: NSObject, UIGestureRecognizerDelegate {
+    /// The recogniser, on the stack's view once a screen of the stack has appeared.
+    let recognizer: UIScreenEdgePanGestureRecognizer
+    private let back: @MainActor () -> Void
     private weak var stack: UINavigationController?
     #if DEBUG
     private var touches = 0
     private var asked = ""
+    private var ended = ""
     #endif
 
-    /// Takes the edge swipe of `stack`: becomes its delegate (once) and keeps it enabled. Called each time a screen
-    /// of the stack appears or is laid out, since SwiftUI may switch the recogniser off when it hides the bar.
-    func install(on stack: UINavigationController?) {
-        guard let stack, let swipe = stack.interactivePopGestureRecognizer else { return }
-        self.stack = stack
-        if swipe.delegate !== self { swipe.delegate = self }
-        if !swipe.isEnabled { swipe.isEnabled = true }
+    /// `back` is the router's `back()`.
+    init(back: @escaping @MainActor () -> Void) {
+        self.back = back
+        recognizer = UIScreenEdgePanGestureRecognizer(target: nil, action: nil)
+        super.init()
+        recognizer.edges = .right
+        recognizer.delegate = self
+        recognizer.addTarget(self, action: #selector(swiped(_:)))
     }
 
-    /// Whether `stack`'s edge swipe has this gate as its delegate (for the tests).
-    func governs(_ stack: UINavigationController) -> Bool {
-        stack.interactivePopGestureRecognizer?.delegate === self
+    /// Puts the recogniser on `stack`'s view, once.
+    func install(on stack: UINavigationController?) {
+        guard let stack, recognizer.view !== stack.view else { return }
+        self.stack = stack
+        recognizer.view?.removeGestureRecognizer(recognizer)
+        stack.view.addGestureRecognizer(recognizer)
+    }
+
+    /// A drag from the right edge ended `travel` points to the left of where it began, on a stack `width` points
+    /// wide: a quarter of the width or more goes back once, when a screen is pushed and no transition runs.
+    func finish(travel: CGFloat, width: CGFloat) {
+        #if DEBUG
+        ended = "travel=\(Int(travel))/\(Int(width))"
+        #endif
+        guard canGoBack, travel >= width / 4 else { return }
+        back()
+    }
+
+    private var canGoBack: Bool {
+        guard let stack else { return false }
+        return stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
+    }
+
+    @objc private func swiped(_ recognizer: UIScreenEdgePanGestureRecognizer) {
+        guard recognizer.state == .ended, let view = recognizer.view else { return }
+        finish(travel: -recognizer.translation(in: view).x, width: view.bounds.width)
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let stack else { return false }
-        let begin = stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
         #if DEBUG
-        asked = "begin=\(begin)@\(stack.viewControllers.count)"
+        asked = "begin=\(canGoBack)"
         #endif
-        return begin
+        return canGoBack
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -261,7 +288,7 @@ extension NavigationModel {
         return true
     }
 
-    /// Other pans wait for the edge swipe to fail.
+    /// Other pans wait for this one to fail.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
@@ -269,37 +296,30 @@ extension NavigationModel {
     }
 
     #if DEBUG
-    /// Debug builds only: what the gate and the recogniser are now, for the UI tests' diagnostics (`ui-test.swipe`).
+    /// Debug builds only: what the swipe saw, for the UI tests' diagnostics (`ui-test.swipe`).
     var report: String {
-        guard let stack, let swipe = stack.interactivePopGestureRecognizer else { return "not installed" }
-        var parts = [
-            "depth=\(stack.viewControllers.count)", "enabled=\(swipe.isEnabled)", "ours=\(swipe.delegate === self)",
-            "state=\(swipe.state.rawValue)", "touches=\(touches)", "asked=\(asked)",
-            "dir=\(stack.view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? "rtl" : "ltr")",
-            "recognizers=\(stack.view.gestureRecognizers?.count ?? 0)",
-        ]
-        if let edge = swipe as? UIScreenEdgePanGestureRecognizer { parts.append("edges=\(edge.edges.rawValue)") }
-        return parts.joined(separator: " ")
+        guard let stack else { return "not installed" }
+        return "depth=\(stack.viewControllers.count) on=\(recognizer.view === stack.view) touches=\(touches) "
+            + "asked=\(asked) ended=\(ended) state=\(recognizer.state.rawValue)"
     }
     #endif
 }
 
-/// Placed behind the root and every pushed screen: when its screen appears, it hands the stack's edge swipe to the
-/// gate.
-private struct SwipeBackHook: UIViewControllerRepresentable {
-    let gate: SwipeBackGate
+/// Placed behind the root and every pushed screen: when its screen appears, it puts the swipe on the stack's view.
+private struct EdgeSwipeHook: UIViewControllerRepresentable {
+    let swipe: EdgeSwipeBack
 
     func makeUIViewController(context: Context) -> HookController {
-        HookController(gate: gate)
+        HookController(swipe: swipe)
     }
 
     func updateUIViewController(_ controller: HookController, context: Context) {}
 
     final class HookController: UIViewController {
-        private let gate: SwipeBackGate
+        private let swipe: EdgeSwipeBack
 
-        init(gate: SwipeBackGate) {
-            self.gate = gate
+        init(swipe: EdgeSwipeBack) {
+            self.swipe = swipe
             super.init(nibName: nil, bundle: nil)
         }
 
@@ -313,17 +333,12 @@ private struct SwipeBackHook: UIViewControllerRepresentable {
 
         override func didMove(toParent parent: UIViewController?) {
             super.didMove(toParent: parent)
-            gate.install(on: navigationController)
+            swipe.install(on: navigationController)
         }
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            gate.install(on: navigationController)
-        }
-
-        override func viewDidLayoutSubviews() {
-            super.viewDidLayoutSubviews()
-            gate.install(on: navigationController)
+            swipe.install(on: navigationController)
         }
     }
 }

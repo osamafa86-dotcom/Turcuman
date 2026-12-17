@@ -107,20 +107,18 @@ struct SheetsTests {
         let box = ScreenBox(try ConversationSamples.fixUi(options: false, strings: s))
         let hosted = await host(box, ActionLog())
         defer { hosted.close() }
-        // For a screen reader the row is the system's indeterminate progress (ruling I55): it is named and marked as
-        // a bare `ProgressView` is (the system's words), with no text of the app's (not the question, which was just
-        // read). The bare view's value (its spinner's state) is not carried by a representation.
+        // For a screen reader the row says what the system says for an indeterminate progress (ruling I55): the name
+        // of a spinning `UIActivityIndicatorView`, no text of the app's (not the question, which was just read), and it
+        // is not marked as updating, since it is still.
         let progress = try #require(hosted.elements().first { $0.identifier == "fix.progress" }, "\(hosted.tree())")
-        #expect(progress.label != s.get("fix.question", .ar), "\(progress)")
-        let reference = Hosted(ProgressView())
-        await reference.settle()
-        let system = try #require(reference.elements().first, "\(reference.tree())")
-        reference.close()
-        let seen = "row: '\(progress.label)' \(progress.traits.rawValue) \(String(describing: progress.object.accessibilityValue))"
-            + ", system: '\(system.label)' \(system.traits.rawValue) \(String(describing: system.object.accessibilityValue))"
-        #expect(!progress.label.isEmpty, "\(seen)")
-        #expect(progress.label == system.label, "\(seen)")
-        #expect(progress.traits == system.traits, "\(seen)")
+        let spinner = UIActivityIndicatorView(style: .medium)
+        spinner.startAnimating()
+        let system = spinner.accessibilityLabel ?? ""
+        spinner.stopAnimating()
+        #expect(!system.isEmpty, "the system names a spinning indicator")
+        #expect(progress.label == system, "row: '\(progress.label)', system: '\(system)'")
+        #expect(progress.label != s.get("fix.question", .ar))
+        #expect(!progress.traits.contains(.updatesFrequently))
         #expect(hosted.elements().contains { $0.label == "ممكن أشوفه اليوم بعد القصر؟" })
         #expect(hosted.button("العصر") == nil)
         #expect(hosted.button("الظهر") == nil)

@@ -10,9 +10,8 @@ final class NavigationUITests: XCTestCase {
     }
 
     /// Conversation → history → a saved conversation → back → back → settings → back, by the back buttons; then history
-    /// → the saved conversation → the system's edge swipe back → history, and back. The edge is the leading edge of the
-    /// simulator's language (UIKit's): the left for a left-to-right language, the right otherwise. On the root a swipe
-    /// from that edge does nothing, and the stack still answers afterwards.
+    /// → the saved conversation → a swipe from the screen's right edge (the app's leading edge, whatever the simulator's
+    /// language) → history, and back. On the root the same swipe does nothing, and the stack still answers afterwards.
     @MainActor
     func testHistoryASavedConversationAndSettingsByTheBackButtonsAndOnceByTheSwipeBack() throws {
         let strings = try Self.arabicStrings()
@@ -57,7 +56,7 @@ final class NavigationUITests: XCTestCase {
             swipeBack(app, slowly: true)
             XCTAssertTrue(
                 waitForNonExistence(continueButton),
-                "the swipe back did not leave the saved conversation (\(Self.edgeName)); the gate saw before: "
+                "the swipe back did not leave the saved conversation (language \(Self.language)); the swipe saw before: "
                     + "\(before); after the first drag: \(afterFirst); after the second: \(Self.gateReport(app))")
         }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "back in history after the swipe")
@@ -114,14 +113,8 @@ final class NavigationUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 
-    /// Whether the simulator's language is written right to left: UIKit's swipe back then starts at the right edge.
-    private static var languageIsRightToLeft: Bool {
-        Locale.Language(identifier: Locale.preferredLanguages.first ?? "en").characterDirection == .rightToLeft
-    }
-
-    private static var edgeName: String {
-        "from the \(languageIsRightToLeft ? "right" : "left") edge, language \(Locale.preferredLanguages.first ?? "?")"
-    }
+    /// The simulator's language, for the failure messages.
+    private static var language: String { Locale.preferredLanguages.first ?? "?" }
 
     @MainActor
     private static func gateReport(_ app: XCUIApplication) -> String {
@@ -129,14 +122,12 @@ final class NavigationUITests: XCTestCase {
         return report.exists ? report.label : "no report"
     }
 
-    /// A drag from the leading edge of the simulator's language towards the other side of the screen: from the very
-    /// edge at the default speed, or (`slowly`) from just inside it, held a moment first and slower.
+    /// A drag from the screen's right edge towards its left side, past the middle: from the very edge at the default
+    /// speed, or (`slowly`) from just inside it, held a moment first and slower.
     @MainActor
     private func swipeBack(_ app: XCUIApplication, slowly: Bool = false) {
-        let rtl = Self.languageIsRightToLeft
-        let inset = slowly ? 0.01 : 0.0
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: rtl ? 1 - inset : inset, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: rtl ? 0.2 : 0.8, dy: 0.5))
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: slowly ? 0.99 : 0.998, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
         if slowly {
             start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
         } else {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import TercumanCore
 
 // Figma A2 Fix a word (15:171), sheet 15:237; iOS 06 (12:335).
@@ -119,8 +120,8 @@ struct FixWordSheet: View {
 
     /// The alternatives are on their way: three still dots in `text/tertiary` where the chips will be, as tall as a
     /// chip. Figma draws no such row; it does not move, so that snapshots and tests stay still. A screen reader gets the
-    /// system's own indeterminate progress in its place (ruling I55, as Android's `ProgressBarRangeInfo.Indeterminate`):
-    /// no text of the app's.
+    /// system's own words for an indeterminate progress (ruling I55, as Android's `ProgressBarRangeInfo.Indeterminate`):
+    /// no text of the app's. (A `ProgressView` as its accessibility representation has no name on iOS 26.)
     private var progress: some View {
         HStack(spacing: 6) {
             ForEach(0..<3, id: \.self) { _ in
@@ -129,7 +130,8 @@ struct FixWordSheet: View {
         }
         .padding(.horizontal, Tokens.space[4])
         .frame(height: 44)
-        .accessibilityRepresentation { ProgressView() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: SystemProgress.name))
         .accessibilityIdentifier("fix.progress")
     }
 
@@ -166,4 +168,15 @@ struct FixWordSheet: View {
         let text = TextLimits.typedFix(draft.text)
         if TextLimits.canConfirmFix(text) { onChoose(text) }
     }
+}
+
+/// What VoiceOver says for an indeterminate progress, in the system's own words: the name of a spinning
+/// `UIActivityIndicatorView`, read at run time.
+@MainActor enum SystemProgress {
+    static let name: String = {
+        let spinner = UIActivityIndicatorView(style: .medium)
+        spinner.startAnimating()
+        defer { spinner.stopAnimating() }
+        return spinner.accessibilityLabel ?? ""
+    }()
 }

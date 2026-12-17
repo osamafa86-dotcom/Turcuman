@@ -125,8 +125,8 @@ struct NavigationWiringTests {
             await settled(hosted, depth: 2)
             #expect(rig.navigation.path == [.history])
         case .swipe:
-            // What the stack's path binding does when the system's edge swipe pops the screen.
-            rig.navigation.stackPath = [.history]
+            // What the swipe from the right edge does when the finger lifts after a long enough drag.
+            rig.navigation.swipeBack.finish(travel: 300, width: 402)
             await settled(hosted, depth: 2)
             #expect(rig.navigation.path == [.history])
         case .continued:
@@ -189,31 +189,46 @@ struct NavigationWiringTests {
         #expect(rig.conversation.calls == ["visible", "hidden"])
     }
 
-    // MARK: - The swipe back's gate
+    // MARK: - The swipe back
 
-    /// The stack's edge swipe is the gate's: it may begin over a pushed screen, never on the root (where it would
-    /// freeze the stack).
-    @Test func theEdgeSwipeBackMayBeginOnlyOverAPushedScreen() async throws {
-        let rig = NavigationRig(onboarded: true, status: .granted)
+    /// The swipe from the right edge is on the stack's view; over a pushed screen, a drag that travelled a quarter of
+    /// the width or more goes back through the router (and the stack follows), a shorter one does nothing; on the root
+    /// it may not even begin, and nothing happens.
+    @Test func theEdgeSwipeGoesBackThroughTheRouterOnlyOverAPushedScreen() async throws {
+        let history = MemoryHistoryStore()
+        let id = try history.save(id: nil, startedAt: Date(), pair: savedArTr, exchanges: savedRentDialogue)
+        let rig = NavigationRig(onboarded: true, status: .granted, history: history)
         let hosted = Hosted(rig.view(strings: s))
         defer { hosted.close() }
         await settled(hosted, depth: 1)
         let stack = try #require(navigationController(in: hosted.host))
-        let swipe = try #require(stack.interactivePopGestureRecognizer)
-        let gate = rig.navigation.swipeBack
-        #expect(gate.governs(stack), "the gate is the edge swipe's delegate")
-        #expect(!gate.gestureRecognizerShouldBegin(swipe), "on the root")
+        let swipe = rig.navigation.swipeBack
+        #expect(swipe.recognizer.view === stack.view, "the swipe is on the stack's view")
+        #expect(swipe.recognizer.edges == .right, "from the right edge, the leading edge of the app")
+        #expect(!swipe.gestureRecognizerShouldBegin(swipe.recognizer), "on the root")
+        swipe.finish(travel: 300, width: 402)
+        #expect(rig.navigation.path.isEmpty)
+        #expect(rig.conversation.calls == ["visible"])
 
         rig.navigation.router.openSettings()
         await settled(hosted, depth: 2)
-        #expect(gate.governs(stack))
         #expect(stack.isNavigationBarHidden || stack.navigationBar.isHidden, "the system's bar stays hidden")
-        #expect(swipe.isEnabled, "the system's bar is hidden; the swipe is kept on")
-        #expect(gate.gestureRecognizerShouldBegin(swipe), "over settings")
-
-        rig.navigation.router.back()
+        #expect(swipe.gestureRecognizerShouldBegin(swipe.recognizer), "over settings")
+        swipe.finish(travel: 99, width: 402)
+        #expect(rig.navigation.path == [.settings], "not far enough")
+        swipe.finish(travel: 101, width: 402)
+        #expect(rig.navigation.path.isEmpty)
         await settled(hosted, depth: 1)
-        #expect(!gate.gestureRecognizerShouldBegin(swipe), "on the root again")
+        #expect(stack.viewControllers.count == 1, "the stack follows the router")
+        #expect(rig.conversation.calls == ["visible", "hidden", "visible"])
+
+        rig.navigation.router.openHistory()
+        rig.navigation.screens.openSaved(id, router: rig.navigation.router)
+        await settled(hosted, depth: 3)
+        swipe.finish(travel: 200, width: 402)
+        #expect(rig.navigation.path == [.history], "one screen at a time")
+        await settled(hosted, depth: 2)
+        #expect(stack.viewControllers.count == 2)
     }
 
     // MARK: - A34 on screen
