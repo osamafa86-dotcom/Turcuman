@@ -1,6 +1,5 @@
 import SwiftUI
 import TercumanCore
-import UIKit
 
 /// The core's `AppRouter` for SwiftUI: it holds the router and copies what the router shows (`screen`, `path`,
 /// `micAction`) into observable properties each time the router reports a change. It decides nothing: every event goes
@@ -25,7 +24,7 @@ import UIKit
         set { pathChanged(to: newValue) }
     }
 
-    /// The navigation stack's path became `new`: when it is shorter (the back button of the system, a swipe back),
+    /// The navigation stack's path became `new`: when it is shorter (however the stack closed a screen),
     /// `back()` once for each screen removed. The path changes no other way: pushes go through the router's events.
     func pathChanged(to new: [PushedScreen]) {
         let removed = path.count - new.count
@@ -72,7 +71,6 @@ struct AppNavigation<Conversation: View>: View {
         NavigationStack(path: $bound.stackPath) {
             root
                 .toolbar(.hidden, for: .navigationBar)
-                .background { SwipeBack() }
                 .navigationDestination(for: PushedScreen.self) { pushed in
                     PlaceholderScreen(title: title(of: pushed), strings: strings, onBack: { navigation.router.back() })
                         .toolbar(.hidden, for: .navigationBar)
@@ -120,36 +118,6 @@ struct AppNavigation<Conversation: View>: View {
         case .settings: strings.get("settings.title", .ar)
         case .saved: ""
         }
-    }
-}
-
-/// Keeps the system's swipe back on the pushed screens. The screens draw their own bar (`NavBar`), so the system's is
-/// hidden, and UIKit then stops its edge swipe back: this gives the stack's swipe a delegate of ours, which lets it
-/// begin whenever a screen is pushed and no transition is running. Placed on the root, it lasts as long as the stack.
-private struct SwipeBack: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> Controller { Controller() }
-    func updateUIViewController(_ controller: Controller, context: Context) {}
-
-    final class Controller: UIViewController {
-        private let gate = SwipeBackGate()
-
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
-            guard let stack = navigationController, let swipe = stack.interactivePopGestureRecognizer else { return }
-            gate.stack = stack
-            swipe.delegate = gate
-            swipe.isEnabled = true
-        }
-    }
-}
-
-/// Lets the swipe back begin only over a pushed screen, never on the root, and not during a transition.
-@MainActor private final class SwipeBackGate: NSObject, UIGestureRecognizerDelegate {
-    weak var stack: UINavigationController?
-
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let stack else { return false }
-        return stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
     }
 }
 
