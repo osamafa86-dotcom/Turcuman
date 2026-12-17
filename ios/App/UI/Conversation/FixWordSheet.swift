@@ -176,7 +176,6 @@ struct FixWordSheet: View {
     static let name: String = {
         let spinner = UIActivityIndicatorView(style: .medium)
         spinner.startAnimating()
-        defer { spinner.stopAnimating() }
         return spinner.accessibilityLabel ?? ""
     }()
 }
