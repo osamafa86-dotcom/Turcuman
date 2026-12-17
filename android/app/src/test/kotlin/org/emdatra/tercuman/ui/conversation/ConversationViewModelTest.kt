@@ -165,6 +165,16 @@ private class CountingHistoryStore(val inner: MemoryHistoryStore = MemoryHistory
     }
 }
 
+/** A history whose saves fail. */
+private class FailingHistoryStore(private val inner: MemoryHistoryStore = MemoryHistoryStore()) : HistoryStore by inner {
+    var attempts = 0
+
+    override suspend fun save(id: Long?, startedAt: Long, pair: LanguagePair, exchanges: List<SavedExchange>): Long {
+        attempts++
+        throw IllegalStateException("the disk is full")
+    }
+}
+
 private fun hello(guest: Lang = Lang.tr, mode: ListenMode = ListenMode.auto, speak: Boolean = true, voice: Voice = Voice.calm, rate: Double = 1.0) =
     wire(ClientMsg.Hello(Lang.ar, guest, mode, speak, voice, rate))
 
@@ -825,6 +835,199 @@ class ConversationViewModelTest {
         assertEquals(3, history.saves.size, "hidden: saved again")
         assertEquals(first.id to 2, history.saves.last(), "into the same id")
         assertEquals(listOf(first.id), rig.history.list("").first().map { it.id })
+    }
+
+    // --- a deleted conversation is never written back (A34, iOS ruling I33) ---
+    // Each case runs with saving on throughout, and with saving switched off at the deletion and on again before
+    // what follows.
+
+    @Test
+    fun `a deleted conversation is not written back when another is continued`() = runTest {
+        for (switched in listOf(false, true)) {
+            val history = CountingHistoryStore()
+            val other = history.inner.save(null, 1_000L, AR_EN, listOf(SavedExchange(Who.me, "مرحبا", "Hello")))
+            val rig = Rig(this, history = history)
+            rig.online()
+            rig.serve(final("u1", "شكرا"), translated("u1", "Teşekkürler"))
+            val id = history.list("").first().single { it.id != other }.id
+            rig.vm.onHidden()
+            runCurrent()
+            if (switched) rig.store.update { it.copy(saveHistory = false) }
+            history.delete(id) // swiped away in History
+            if (switched) rig.store.update { it.copy(saveHistory = true) }
+            runCurrent()
+            val mark = history.saves.size
+            rig.vm.continueSaved(other)
+            runCurrent()
+            assertTrue(history.saves.drop(mark).none { it.first == id }, "no save of the deleted conversation is even asked for")
+            assertNull(history.conversation(id), "not written back")
+            assertEquals(listOf(other), history.list("").first().map { it.id })
+            rig.vm.onVisible()
+            runCurrent()
+            assertEquals(listOf("h/1"), rig.ui.owner.map { it.id })
+        }
+    }
+
+    @Test
+    fun `a deleted conversation is not written back by a change of guest language`() = runTest {
+        for (switched in listOf(false, true)) {
+            val history = CountingHistoryStore()
+            val rig = Rig(this, history = history)
+            rig.online()
+            rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+            rig.vm.onHidden()
+            runCurrent()
+            if (switched) rig.store.update { it.copy(saveHistory = false) }
+            history.deleteAll() // in Settings
+            if (switched) rig.store.update { it.copy(saveHistory = true) }
+            runCurrent()
+            val mark = history.saves.size
+            rig.store.update { it.copy(guest = Lang.en) } // in Settings too
+            runCurrent()
+            assertEquals(mark, history.saves.size, "no save is even asked for")
+            assertEquals(emptyList(), history.list("").first(), "the store stays empty")
+            assertEquals(AR_EN, rig.ui.pair)
+        }
+    }
+
+    @Test
+    fun `a deleted conversation is not written back by a translation that arrives while hidden`() = runTest {
+        for (switched in listOf(false, true)) {
+            val history = CountingHistoryStore()
+            val rig = Rig(this, history = history)
+            rig.online()
+            rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"), final("u2", "شكرا"), delta("u2", "Teş"))
+            rig.vm.onHidden() // the connection is kept: u2's translation is still under way
+            runCurrent()
+            val id = history.list("").first().single().id
+            if (switched) rig.store.update { it.copy(saveHistory = false) }
+            history.delete(id)
+            if (switched) rig.store.update { it.copy(saveHistory = true) }
+            runCurrent()
+            val mark = history.saves.size
+            rig.serve(translated("u2", "Teşekkürler"))
+            assertEquals(emptyList(), history.list("").first(), "not written back")
+            rig.vm.onVisible()
+            runCurrent()
+            assertEquals(emptyList(), history.list("").first())
+            assertTrue(history.saves.drop(mark).none { it.first == id }, "no save of the deleted conversation is even asked for")
+            assertEquals(emptyList(), rig.ui.owner, "cleared at the next showing")
+            rig.serve(READY, final("u1", "أهلا"), translated("u1", "Selam"))
+            val next = history.list("").first().single()
+            assertTrue(next.id != id)
+            assertEquals(listOf(SavedExchange(Who.me, "أهلا", "Selam")), history.exchanges(next.id))
+        }
+    }
+
+    @Test
+    fun `a conversation deleted while the screen was hidden is cleared and not saved again`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        rig.vm.onHidden()
+        runCurrent()
+        val id = rig.history.list("").first().single().id
+        rig.history.delete(id)
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(2, rig.transports.size)
+        assertEquals("bye", rig.transports[0].types.last())
+        assertEquals(emptyList(), rig.ui.owner)
+        assertEquals(emptyList(), rig.history.list("").first(), "not saved again")
+        assertTrue(rig.mic.running)
+        rig.serve(READY, final("u1", "شكرا"), translated("u1", "Teşekkürler"))
+        val next = rig.history.list("").first().single()
+        assertEquals(listOf(SavedExchange(Who.me, "شكرا", "Teşekkürler")), rig.history.exchanges(next.id))
+    }
+
+    @Test
+    fun `a conversation deleted by delete all while the screen was hidden is cleared too`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        rig.vm.onHidden()
+        runCurrent()
+        rig.history.deleteAll()
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(2, rig.transports.size)
+        assertEquals(emptyList(), rig.ui.owner)
+        assertEquals(emptyList(), rig.history.list("").first())
+    }
+
+    @Test
+    fun `a save that fails leaves the conversation as it was`() = runTest {
+        val history = FailingHistoryStore()
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.serve(final("u1", "مرحبا"), translated("u1", "Merhaba"))
+        rig.vm.onHidden()
+        runCurrent()
+        assertEquals(2, history.attempts)
+        assertEquals(listOf("route.acquire", "mic.start", "send resume"), rig.act { rig.vm.onVisible() })
+        assertEquals(listOf("u1"), rig.ui.owner.map { it.id })
+    }
+
+    // --- the hidden time starts afresh when a new conversation begins (iOS ruling I32) ---
+
+    @Test
+    fun `a conversation continued while the screen was hidden is shown even after 30 minutes`() = runTest {
+        val history = MemoryHistoryStore()
+        val id = history.save(null, 1_000L, AR_TR, listOf(SavedExchange(Who.me, "مرحبا", "Merhaba")))
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.vm.onHidden()
+        rig.clock += 31 * 60_000L
+        rig.vm.continueSaved(id) // from the history screen, over the hidden conversation screen
+        runCurrent()
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(listOf("h/1"), rig.ui.owner.map { it.id })
+        assertEquals(2, rig.transports.size)
+        assertTrue(rig.mic.running)
+    }
+
+    @Test
+    fun `a conversation continued while hidden and left unseen for 30 minutes is cleared at the next showing`() = runTest {
+        val history = MemoryHistoryStore()
+        val id = history.save(null, 1_000L, AR_TR, listOf(SavedExchange(Who.me, "مرحبا", "Merhaba")))
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.vm.onHidden()
+        rig.vm.continueSaved(id)
+        runCurrent()
+        rig.clock += 30 * 60_000L - 1
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(listOf("h/1"), rig.ui.owner.map { it.id }, "the hidden time started again at continueSaved")
+        rig.vm.onHidden()
+        rig.vm.continueSaved(id)
+        runCurrent()
+        rig.clock += 30 * 60_000L
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(emptyList(), rig.ui.owner, "unseen for 30 minutes since it began")
+    }
+
+    @Test
+    fun `a conversation continued while visible follows the 30-minute rule from when the screen is hidden`() = runTest {
+        val history = MemoryHistoryStore()
+        val id = history.save(null, 1_000L, AR_TR, listOf(SavedExchange(Who.me, "مرحبا", "Merhaba")))
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.vm.continueSaved(id)
+        runCurrent()
+        rig.clock += 60 * 60_000L
+        rig.vm.onHidden()
+        rig.clock += 30 * 60_000L - 1
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(listOf("h/1"), rig.ui.owner.map { it.id }, "no hidden time while visible")
+        rig.vm.onHidden()
+        rig.clock += 30 * 60_000L
+        rig.vm.onVisible()
+        runCurrent()
+        assertEquals(emptyList(), rig.ui.owner)
     }
 
     @Test

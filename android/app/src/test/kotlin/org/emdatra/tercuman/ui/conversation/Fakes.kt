@@ -78,34 +78,82 @@ internal class FakeMic(private val log: MutableList<String>) : Mic {
     fun frame() = onFrame!!(ByteArray(1280))
 }
 
+/**
+ * A player the test drives. [report] plays the speaker: an id reported started and not yet ended is ended by
+ * [stopAll] and by a `Stop` for it (or for everything), as the real player does. [emitter] sends events as they are.
+ */
 internal class FakePlayer(private val log: MutableList<String>) : Player {
     val emitter = MutableSharedFlow<PlaybackEvent>(extraBufferCapacity = Channel.UNLIMITED)
     override val events = emitter
     val handled = mutableListOf<AudioEvent>()
+    var stopAlls = 0
+        private set
+
+    /** The id reported started and not yet reported ended. */
+    private var playing: String? = null
 
     override fun handle(event: AudioEvent) {
         handled += event
+        val id = playing
+        if (event is AudioEvent.Stop && id != null && (event.id == null || event.id == id)) report(PlaybackEvent.Ended(id))
     }
 
     override fun stopAll() {
         log += "player.stopAll"
+        stopAlls++
+        playing?.let { report(PlaybackEvent.Ended(it)) }
+    }
+
+    /** The speaker started or ended [event]'s id. */
+    fun report(event: PlaybackEvent) {
+        when (event) {
+            is PlaybackEvent.Started -> playing = event.id
+            is PlaybackEvent.Ended -> if (playing == event.id) playing = null
+        }
+        emitter.tryEmit(event)
     }
 }
 
+/**
+ * An audio route the test drives. [emitter] sends interruptions as they are; [interrupt] keeps the `AudioRoute`
+ * contract: interruptions only while acquired.
+ */
 internal class FakeRoute(private val log: MutableList<String>) : AudioRoute {
     val emitter = MutableSharedFlow<AudioInterruption>(extraBufferCapacity = Channel.UNLIMITED)
     override val interruptions = emitter
 
     /** Whether the next [acquire] gets audio focus. */
     var grants = true
+    var acquired = false
+        private set
+
+    /** Every call of [acquire]. */
+    var acquires = 0
+        private set
+
+    /** Releases that let go of an acquired route. */
+    var releases = 0
+        private set
 
     override fun acquire(): Boolean {
         log += "route.acquire"
+        acquires++
+        if (grants) acquired = true
         return grants
     }
 
     override fun release() {
         log += "route.release"
+        if (!acquired) return
+        acquired = false
+        releases++
+    }
+
+    /** Reports [interruption] if acquired; false otherwise. */
+    fun interrupt(interruption: AudioInterruption): Boolean {
+        if (!acquired) return false
+        emitter.tryEmit(interruption)
+        return true
     }
 }
 
@@ -134,5 +182,7 @@ internal fun options(id: String, flag: Int, a: String, b: String) =
     """{"type":"options","id":"$id","flag":$flag,"options":["$a","$b"]}"""
 
 internal fun audioStart(id: String) = """{"type":"audio.start","id":"$id","sampleRate":24000}"""
+
+internal fun audioEnd(id: String) = """{"type":"audio.end","id":"$id"}"""
 
 internal fun fatalError(code: String) = """{"type":"error","code":"$code","message":"m","fatal":true}"""

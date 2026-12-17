@@ -1,6 +1,7 @@
 package org.emdatra.tercuman.ui.conversation
 
 import androidx.lifecycle.ViewModel
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -115,6 +116,9 @@ class ConversationViewModel(
         val client: SessionClient = sessions.create(scope, { hello(pair) }, { pair }, initial)
         var seen: ConversationState = client.state.value
         var wasOnline = false
+
+        /** Its saved copy was deleted from the history: it is never saved again (A34, iOS ruling I33). */
+        var deleted = false
     }
 
     private val parentJob: Job? get() = scope.coroutineContext[Job]
@@ -160,7 +164,12 @@ class ConversationViewModel(
 
     // --- screen ---
 
-    /** The conversation screen is visible (`ON_START`). */
+    /**
+     * The conversation screen is visible (`ON_START`). A conversation deleted from the history meanwhile is cleared
+     * without being saved again (A34); one hidden for 30 minutes or more is saved and cleared; otherwise the session
+     * resumes, unless the user had paused. Whether a saved conversation is still in the history is asked of the store
+     * before it is shown again.
+     */
     fun onVisible() {
         val at = hiddenAt
         hidden = false
@@ -169,7 +178,17 @@ class ConversationViewModel(
         noMicrophone = false
         val current = conversation
         if (current != null && settings != null) {
-            if (at != null && now() - at >= NEW_CONVERSATION_AFTER_MS) newConversation(current.pair) else show(current)
+            when {
+                current.deleted -> newConversation(current.pair, saveOld = false)
+                at != null && now() - at >= NEW_CONVERSATION_AFTER_MS -> newConversation(current.pair)
+                current.savedId == null -> show(current)
+                else -> scope.launch {
+                    val deleted = isDeleted(current)
+                    if (conversation !== current || hidden) return@launch
+                    if (deleted) newConversation(current.pair, saveOld = false) else show(current)
+                    refresh()
+                }
+            }
         }
         refresh()
     }
@@ -346,12 +365,18 @@ class ConversationViewModel(
         refresh()
     }
 
+    /** The player's events, while the conversation holds the session slot and with it the phone's audio (I37). */
     private fun onPlayback(event: PlaybackEvent) {
+        val c = conversation ?: return
+        if (!slot.holds(c.client)) return
         val state = if (event is PlaybackEvent.Started) PlaybackState.started else PlaybackState.ended
-        conversation?.client?.send(ClientMsg.Playback(event.id, state))
+        c.client.send(ClientMsg.Playback(event.id, state))
     }
 
+    /** The route's interruptions, while the conversation holds the session slot (I37). */
     private fun onInterruption(event: AudioInterruption) {
+        val c = conversation ?: return
+        if (!slot.holds(c.client)) return
         interrupted = event == AudioInterruption.Began
         reconcile()
         refresh()
@@ -396,15 +421,16 @@ class ConversationViewModel(
         if (hidden) c.client.setVisible(false) else if (settings != null) show(c)
     }
 
-    /** Saves and ends the conversation on screen, and begins a new one in its place. */
+    /** Saves (unless [saveOld] is false) and ends the conversation on screen, and begins a new one in its place. */
     private fun newConversation(
         pair: LanguagePair,
         initial: List<Utterance> = emptyList(),
         startedAt: Long? = null,
         savedId: Long? = null,
+        saveOld: Boolean = true,
     ) {
         conversation?.let { old ->
-            save(old)
+            if (saveOld) save(old)
             if (running) {
                 running = false
                 mic.stop()
@@ -418,8 +444,27 @@ class ConversationViewModel(
         pressed = null
         fixTarget = null
         engineHas = null
+        // A conversation begun while the screen is hidden has been out of sight from now on (iOS ruling I32).
+        hiddenAt = if (hidden) now() else null
         startConversation(pair, initial, startedAt, savedId)
         refresh()
+    }
+
+    /**
+     * Whether [c]'s saved copy was deleted from the history; once found, [c] stays marked as deleted. A store that
+     * cannot be read deletes nothing.
+     */
+    private suspend fun isDeleted(c: Conversation): Boolean {
+        if (c.deleted) return true
+        val id = c.savedId ?: return false
+        c.deleted = try {
+            history.conversation(id) == null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return false
+        }
+        return c.deleted
     }
 
     /** The screen shows [c]: it holds the slot, it is visible, and it is started unless its connection has ended. */
@@ -514,6 +559,9 @@ class ConversationViewModel(
      * Saves [c] when saving is on and it has a translated utterance; the first save gives the id later ones use.
      * The save runs in [saveScope], not the view-model's scope, so neither clearing the view-model nor replacing
      * the conversation cancels it (A48); [saving] still runs saves one at a time, in the order they were asked.
+     * A conversation whose saved copy was deleted from the history is never written back, on any path (A34, iOS
+     * ruling I33): no save of it is even asked of the store. A save that fails changes nothing; the next one tries
+     * again.
      */
     private fun save(c: Conversation) {
         if (settings?.saveHistory != true) return
@@ -523,7 +571,16 @@ class ConversationViewModel(
         if (exchanges.isEmpty()) return
         val startedAt = c.startedAt ?: now()
         saveScope.launch {
-            saving.withLock { c.savedId = history.save(c.savedId, startedAt, c.pair, exchanges) }
+            saving.withLock {
+                if (isDeleted(c)) return@withLock
+                try {
+                    c.savedId = history.save(c.savedId, startedAt, c.pair, exchanges)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Kept as it was; the next save tries again.
+                }
+            }
         }
     }
 

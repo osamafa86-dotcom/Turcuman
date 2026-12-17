@@ -34,22 +34,40 @@ import org.emdatra.tercuman.ui.conversation.ConversationViewModel
 
 /**
  * Who holds the one live session of this install (A4): the engine closes an older connection of the same install
- * with 4409, which would end it for good. Call from the main thread.
+ * with 4409, which would end it for good. The holder also owns the phone's audio (iOS ruling I37): only the holder
+ * acts on the player's events and the route's interruptions, and whoever takes the slot acquires the route only
+ * after `take` has returned. Call from the main thread.
  */
 class SessionSlot {
     private var holder: SessionClient? = null
+    private var onLost: (() -> Unit)? = null
 
-    /** Stops the client that held the slot (it says `bye`), unless it is [client], and makes [client] the holder. */
-    fun take(client: SessionClient) {
+    /**
+     * Makes [client] the holder. When another client held the slot, it is stopped (it says `bye`) and then its
+     * holder's [onLost] is called, both before `take` returns. Taking the slot with the client that holds it calls
+     * nothing and keeps its `onLost`.
+     */
+    fun take(client: SessionClient, onLost: (() -> Unit)? = null) {
+        if (holder === client) return
         val previous = holder
+        val lost = this.onLost
         holder = client
-        if (previous != null && previous !== client) previous.stop()
+        this.onLost = onLost
+        if (previous != null) {
+            previous.stop()
+            lost?.invoke()
+        }
     }
 
-    /** Forgets [client] if it holds the slot. */
+    /** Forgets [client] and its `onLost` if it holds the slot. */
     fun release(client: SessionClient) {
-        if (holder === client) holder = null
+        if (holder !== client) return
+        holder = null
+        onLost = null
     }
+
+    /** Whether [client] holds the slot. */
+    fun holds(client: SessionClient): Boolean = holder === client
 }
 
 /** The app's object graph, made once in [TercumanApp.onCreate]. Everything here is used from the main thread. */
