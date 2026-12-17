@@ -19,6 +19,7 @@ import org.emdatra.tercuman.audio.AudioRoute
 import org.emdatra.tercuman.audio.Mic
 import org.emdatra.tercuman.audio.PlaybackEvent
 import org.emdatra.tercuman.audio.Player
+import org.emdatra.tercuman.core.AudioEvent
 import org.emdatra.tercuman.core.Caption
 import org.emdatra.tercuman.core.ClientMsg
 import org.emdatra.tercuman.core.Connection
@@ -119,6 +120,12 @@ class ConversationViewModel(
 
         /** Its saved copy was deleted from the history: it is never saved again (A34, iOS ruling I33). */
         var deleted = false
+
+        /**
+         * The ids whose audio this conversation's session gave the player since it last took the session slot: the
+         * only ids it reports `playback` for (A66). Another holder's replays (`r1`, …) are never among them.
+         */
+        val inPlayer = mutableSetOf<String>()
     }
 
     private val parentJob: Job? get() = scope.coroutineContext[Job]
@@ -365,9 +372,14 @@ class ConversationViewModel(
         refresh()
     }
 
-    /** The player's events, while the conversation holds the session slot and with it the phone's audio (I37). */
+    /**
+     * The player's events for ids of the conversation's own session, while it holds the session slot and with it the
+     * phone's audio (I37, A66).
+     */
     private fun onPlayback(event: PlaybackEvent) {
         val c = conversation ?: return
+        if (event.id !in c.inPlayer) return
+        if (event is PlaybackEvent.Ended) c.inPlayer.remove(event.id)
         if (!slot.holds(c.client)) return
         val state = if (event is PlaybackEvent.Started) PlaybackState.started else PlaybackState.ended
         c.client.send(ClientMsg.Playback(event.id, state))
@@ -417,7 +429,13 @@ class ConversationViewModel(
                 }
             }
         }
-        c.scope.launch { c.client.audio.collect { if (conversation === c) player.handle(it) } }
+        c.scope.launch {
+            c.client.audio.collect {
+                if (conversation !== c) return@collect
+                if (it is AudioEvent.Start) c.inPlayer += it.id
+                player.handle(it)
+            }
+        }
         if (hidden) c.client.setVisible(false) else if (settings != null) show(c)
     }
 
@@ -469,6 +487,9 @@ class ConversationViewModel(
 
     /** The screen shows [c]: it holds the slot, it is visible, and it is started unless its connection has ended. */
     private fun show(c: Conversation) {
+        // Taken back from another holder, which emptied the player: nothing queued is this session's any more, and
+        // the `Ended` the holder's last replay still reports is not this session's to report (A66).
+        if (!slot.holds(c.client)) c.inPlayer.clear()
         slot.take(c.client)
         c.client.setVisible(true)
         if (c.client.ended.value == null) c.client.start()

@@ -289,6 +289,26 @@ class ReplayControllerTest {
     }
 
     @Test
+    fun `a tap before the first settings value is forgotten by a shut-down`() = runTest {
+        val settings = MutableSharedFlow<Settings>()
+        val late = object : SettingsStore {
+            override val settings: Flow<Settings> = settings
+            override suspend fun update(f: (Settings) -> Settings) = Unit
+        }
+        val rig = Rig(this, settingsStore = late)
+        rig.tap(1)
+        assertEquals(1, rig.ui.waiting)
+        rig.vm.shutDown()
+        runCurrent()
+        assertNull(rig.ui.waiting, "nothing is left marked as waiting")
+        settings.emit(Settings())
+        runCurrent()
+        assertNull(rig.ui.waiting)
+        assertTrue(rig.transports.isEmpty(), "no session is opened")
+        assertEquals(0, rig.route.acquires)
+    }
+
+    @Test
     fun `further taps use the open session with the next ids`() = runTest {
         val rig = Rig(this)
         rig.replayOnline(0)

@@ -30,6 +30,7 @@ import org.emdatra.tercuman.ui.conversation.FakePlayer
 import org.emdatra.tercuman.ui.conversation.FakeRoute
 import org.emdatra.tercuman.ui.conversation.READY
 import org.emdatra.tercuman.ui.conversation.audioStart
+import org.emdatra.tercuman.ui.conversation.typeOf
 import org.emdatra.tercuman.ui.conversation.wire
 import org.junit.Test
 
@@ -128,6 +129,7 @@ private class World(val test: TestScope) {
         assertTrue(route.acquired)
         assertTrue(mic.running)
         val c = conversationLast
+        text(c, audioStart("u1"))
         report(PlaybackEvent.Started("u1"))
         assertEquals(wire(ClientMsg.Playback("u1", PlaybackState.started)), c.texts.last())
         report(PlaybackEvent.Ended("u1"))
@@ -229,6 +231,29 @@ class SharedAudioTest {
         world.conversationBack()
         world.expectConversationOwnsTheAudio(world.replayLast.texts.size)
         assertNull(first.ui.value.playing)
+    }
+
+    @Test
+    fun `no connection of the conversation ever carries a playback for a replay's id`() = runTest {
+        val world = World(this)
+        world.conversationThenHistory()
+        val replay = world.replayController()
+        world.replaying(replay)
+
+        // The conversation takes the slot back: the replay's close empties the player, which ends r1.
+        world.conversationBack()
+        // The conversation's session is online at this point; a late end of the replay's id still reaches nobody.
+        world.report(PlaybackEvent.Ended("r1"))
+        world.report(PlaybackEvent.Started("r1"))
+        world.report(PlaybackEvent.Ended("r1"))
+        replay.shutDown()
+        runCurrent()
+        world.report(PlaybackEvent.Ended("r1"))
+
+        val playbacks = world.conversationConnections.flatMap { it.texts }.filter { typeOf(it) == "playback" }
+        assertEquals(emptyList(), playbacks)
+        // The conversation's own ids are still reported.
+        world.expectConversationOwnsTheAudio(world.replayLast.texts.size)
     }
 
     @Test

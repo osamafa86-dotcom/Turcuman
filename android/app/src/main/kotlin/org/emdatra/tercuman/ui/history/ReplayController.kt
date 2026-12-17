@@ -196,6 +196,7 @@ class ReplayController(
     fun shutDown() = handling {
         ended = null
         deferred = null
+        asked = null // a tap kept for the first settings value has no session to clear it
         close()
     }
 

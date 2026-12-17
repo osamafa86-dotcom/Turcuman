@@ -241,6 +241,7 @@ class ConversationViewModelTest {
         assertEquals(AudioEvent.Start("u1", 24000), rig.player.handled.last())
         rig.player.emitter.tryEmit(PlaybackEvent.Started("u1"))
         rig.player.emitter.tryEmit(PlaybackEvent.Ended("u1"))
+        rig.serve(audioStart("r1"))
         rig.player.emitter.tryEmit(PlaybackEvent.Started("r1"))
         runCurrent()
         assertEquals(
@@ -249,6 +250,25 @@ class ConversationViewModelTest {
                 wire(ClientMsg.Playback("u1", PlaybackState.ended)),
                 wire(ClientMsg.Playback("r1", PlaybackState.started)),
             ),
+            rig.sent().filter { typeOf(it) == "playback" },
+        )
+    }
+
+    @Test
+    fun `playback is reported only for ids whose audio this session gave the player`() = runTest {
+        val rig = Rig(this)
+        rig.online()
+        rig.player.emitter.tryEmit(PlaybackEvent.Started("r7"))
+        rig.player.emitter.tryEmit(PlaybackEvent.Ended("r7"))
+        runCurrent()
+        assertEquals(emptyList(), rig.sent().filter { typeOf(it) == "playback" })
+        rig.serve(audioStart("u2"))
+        rig.player.emitter.tryEmit(PlaybackEvent.Started("u2"))
+        rig.player.emitter.tryEmit(PlaybackEvent.Ended("u2"))
+        rig.player.emitter.tryEmit(PlaybackEvent.Ended("u2")) // a second end of the same id is not its own any more
+        runCurrent()
+        assertEquals(
+            listOf(wire(ClientMsg.Playback("u2", PlaybackState.started)), wire(ClientMsg.Playback("u2", PlaybackState.ended))),
             rig.sent().filter { typeOf(it) == "playback" },
         )
     }
