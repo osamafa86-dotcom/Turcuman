@@ -27,6 +27,7 @@ enum SettingsChoice: Equatable {
 
     private let settings: any SettingsSource
     private let history: any HistoryStore
+    private let playSample: @MainActor () -> Void
 
     /// The voices, by their string keys.
     static let voices: [(value: Voice, key: String)] = [
@@ -38,9 +39,11 @@ enum SettingsChoice: Equatable {
         Settings.rates, ["settings.rate.slow", "settings.rate.normal", "settings.rate.fast"]
     ).map { (value: $0, key: $1) }
 
-    init(settings: any SettingsSource, history: any HistoryStore) {
+    /// `playSample` plays the voice sample; it is called each time a voice is chosen.
+    init(settings: any SettingsSource, history: any HistoryStore, playSample: @escaping @MainActor () -> Void = {}) {
         self.settings = settings
         self.history = history
+        self.playSample = playSample
         current = settings.current
     }
 
@@ -60,10 +63,11 @@ enum SettingsChoice: Equatable {
 
     func setMode(_ mode: ListenMode) { write { $0.mode = mode } }
 
-    /// Writes the voice and closes its sheet.
+    /// Writes the voice and plays its sample. The sheet stays open, so the owner can hear one voice after another;
+    /// choosing the voice already chosen plays the sample again.
     func setVoice(_ voice: Voice) {
         write { $0.voice = voice }
-        choosing = nil
+        playSample()
     }
 
     /// Writes the rate and closes its sheet.
@@ -95,8 +99,9 @@ enum SettingsChoice: Equatable {
 }
 
 /// iOS 13 Settings. The way back and the title; `settings.voice`: speaking the translation (a switch), the voice and
-/// the rate (each a row with its current value that opens a sheet of the choices, the chosen one checked; choosing
-/// writes it and closes the sheet); `settings.listening`: the mode as a segmented control with its hint;
+/// the rate (each a row with its current value that opens a sheet of the choices, the chosen one checked; choosing a
+/// rate writes it and closes the sheet, choosing a voice writes it, plays its sample and leaves the sheet open);
+/// `settings.listening`: the mode as a segmented control with its hint;
 /// `settings.conversations`: saving (a switch) and deleting all, which asks first in a sheet. Each row writes through
 /// the settings source. In the mode of the system appearance, right to left.
 struct SettingsScreen: View {
@@ -104,9 +109,14 @@ struct SettingsScreen: View {
     private let strings: Strings
     private let onBack: () -> Void
 
-    /// `history` is the store "delete all" empties.
-    init(settings: any SettingsSource, history: any HistoryStore, strings: Strings, onBack: @escaping () -> Void) {
-        self.init(panel: SettingsPanel(settings: settings, history: history), strings: strings, onBack: onBack)
+    /// `history` is the store "delete all" empties; `playSample` plays the voice sample when a voice is chosen.
+    init(
+        settings: any SettingsSource, history: any HistoryStore, strings: Strings, onBack: @escaping () -> Void,
+        playSample: @escaping @MainActor () -> Void = {}
+    ) {
+        self.init(
+            panel: SettingsPanel(settings: settings, history: history, playSample: playSample), strings: strings,
+            onBack: onBack)
     }
 
     /// The screen over a panel made by the caller (tests and snapshots open its sheets).

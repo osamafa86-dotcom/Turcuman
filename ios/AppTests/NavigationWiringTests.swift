@@ -91,6 +91,55 @@ struct NavigationWiringTests {
         #expect(rig.conversation.calls == ["visible", "hidden", "continue \(ids[1])", "visible"])
     }
 
+    // MARK: - The voice sample of the settings screen
+
+    /// Settings pushed, the sample played and its session online: its transport, and the route's release count.
+    private func playingSample() throws -> (rig: NavigationRig, sample: VoiceSample, transport: FakeTransport) {
+        let rig = NavigationRig(onboarded: true, status: .granted)
+        rig.navigation.router.openSettings()
+        #expect(rig.navigation.path == [.settings])
+        let sample = rig.navigation.screens.voiceSample(strings: s)
+        sample.play()
+        let transport = try #require(rig.factory.last)
+        transport.emit(.opened)
+        transport.emit(.text(readyText))
+        #expect(transport.types == ["hello", "speak"])
+        #expect(!transport.closed)
+        return (rig, sample, transport)
+    }
+
+    @Test func sampleClosesWhenSettingsLeavesThePath() throws {
+        let (rig, sample, transport) = try playingSample()
+        #expect(rig.navigation.screens.voiceSample(strings: s) === sample, "one sample while the screen is open")
+        let releases = rig.route.releases
+        rig.navigation.router.back()
+        #expect(rig.navigation.path.isEmpty)
+        #expect(transport.closed)
+        #expect(transport.types.last == "bye")
+        #expect(rig.route.releases == releases + 1)
+        rig.navigation.router.openSettings()
+        #expect(rig.navigation.screens.voiceSample(strings: s) !== sample, "a later push has a new sample")
+    }
+
+    @Test func sampleClosesWhenTheSceneLeaves() throws {
+        let (rig, sample, transport) = try playingSample()
+        let releases = rig.route.releases
+        rig.navigation.screens.sceneActive(false)
+        #expect(transport.closed)
+        #expect(transport.types.last == "bye")
+        #expect(rig.route.releases == releases + 1)
+        #expect(rig.navigation.path == [.settings], "the screen stays")
+        #expect(rig.navigation.screens.voiceSample(strings: s) === sample)
+        sample.play()
+        #expect(rig.factory.made.count == 2, "the next choice opens a session again")
+    }
+
+    @Test func aSampleAskedForWhileSettingsIsNotOnThePathIsNotKept() throws {
+        let rig = NavigationRig(onboarded: true, status: .granted)
+        let first = rig.navigation.screens.voiceSample(strings: s)
+        #expect(rig.navigation.screens.voiceSample(strings: s) !== first)
+    }
+
     // MARK: - Every way out of a saved conversation
 
     /// Each exit ends with the replay controller shut down (`bye`, the connection closed) and the audio route released
