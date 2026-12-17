@@ -328,13 +328,20 @@ class ConversationViewModel(
 
     /**
      * Shows saved conversation [id]: the conversation on screen is saved and ends, the saved lines come first (ids
-     * `h/1`, `h/2`, …), the saved pair is used and kept in settings, and what follows is saved into [id].
+     * `h/1`, `h/2`, …), the saved pair is used and kept in settings, and what follows is saved into [id]. A history
+     * that cannot be read continues nothing, as on the iPhone (`try?`): the conversation on screen stays.
      */
     fun continueSaved(id: Long) {
         scope.launch {
-            val saved = history.conversation(id) ?: return@launch
+            val (saved, exchanges) = try {
+                (history.conversation(id) ?: return@launch) to history.exchanges(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return@launch
+            }
             val pair = LanguagePair(saved.mine, saved.guest)
-            val initial = history.exchanges(id).mapIndexed { i, e -> seeded("h/${i + 1}", e, pair) }
+            val initial = exchanges.mapIndexed { i, e -> seeded("h/${i + 1}", e, pair) }
             newConversation(pair, initial, saved.startedAt, id)
             settingsStore.update { it.copy(guest = saved.guest) }
         }

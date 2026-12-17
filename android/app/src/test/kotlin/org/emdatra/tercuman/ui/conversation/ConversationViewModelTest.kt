@@ -175,6 +175,18 @@ private class FailingHistoryStore(private val inner: MemoryHistoryStore = Memory
     }
 }
 
+/** A history whose reads of one saved conversation fail, one kind at a time. */
+private class UnreadableHistoryStore(val inner: MemoryHistoryStore = MemoryHistoryStore()) : HistoryStore by inner {
+    var failConversation = false
+    var failExchanges = false
+
+    override suspend fun conversation(id: Long) =
+        if (failConversation) throw IllegalStateException("the database cannot be read") else inner.conversation(id)
+
+    override suspend fun exchanges(id: Long) =
+        if (failExchanges) throw IllegalStateException("the database cannot be read") else inner.exchanges(id)
+}
+
 private fun hello(guest: Lang = Lang.tr, mode: ListenMode = ListenMode.auto, speak: Boolean = true, voice: Voice = Voice.calm, rate: Double = 1.0) =
     wire(ClientMsg.Hello(Lang.ar, guest, mode, speak, voice, rate))
 
@@ -847,6 +859,30 @@ class ConversationViewModelTest {
             listOf(SavedExchange(Who.me, "مرحبا", "Hello"), SavedExchange(Who.guest, "Hi", "أهلا"), SavedExchange(Who.me, "شكرا", "Thanks")),
             rig.history.exchanges(id),
         )
+    }
+
+    @Test
+    fun `continueSaved with a history that cannot be read continues nothing and keeps the conversation on screen`() = runTest {
+        val history = UnreadableHistoryStore()
+        val id = history.save(null, 1_000L, AR_EN, listOf(SavedExchange(Who.me, "مرحبا", "Hello")))
+        val rig = Rig(this, history = history)
+        rig.online()
+        rig.serve(final("u1", "شكرا"), translated("u1", "Teşekkürler"))
+        fun expectNothingContinued() {
+            rig.vm.continueSaved(id)
+            runCurrent()
+            assertEquals(listOf("u1"), rig.ui.owner.map { it.id }, "the conversation on screen stays")
+            assertEquals(AR_TR, rig.ui.pair)
+            assertEquals(1, rig.transports.size, "no new session")
+            assertEquals(Lang.tr, rig.store.current.guest)
+            assertTrue(rig.mic.running)
+        }
+        history.failConversation = true
+        expectNothingContinued()
+        history.failConversation = false
+        history.failExchanges = true
+        expectNothingContinued()
+        assertEquals(listOf(SavedExchange(Who.me, "مرحبا", "Hello")), history.inner.exchanges(id), "the saved one is unchanged")
     }
 
     @Test

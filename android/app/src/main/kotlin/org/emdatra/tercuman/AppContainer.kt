@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import java.util.concurrent.Executor
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +28,7 @@ import org.emdatra.tercuman.data.DataStoreSettingsStore
 import org.emdatra.tercuman.data.HistoryDb
 import org.emdatra.tercuman.data.HistoryRepository
 import org.emdatra.tercuman.data.HistoryStore
+import org.emdatra.tercuman.data.settingsDataStore
 import org.emdatra.tercuman.net.OkHttpTransport
 import org.emdatra.tercuman.net.engineHttpClient
 import org.emdatra.tercuman.net.engineUrl
@@ -79,9 +79,8 @@ class AppContainer(context: Context) {
 
     val strings: Strings = Strings.load()
 
-    val settings = DataStoreSettingsStore(
-        PreferenceDataStoreFactory.create(produceFile = { app.preferencesDataStoreFile("settings") }),
-    )
+    /** A settings file that cannot be parsed, read or written never stops the app (see [settingsDataStore]). */
+    val settings = DataStoreSettingsStore(settingsDataStore { app.preferencesDataStoreFile("settings") })
 
     val history: HistoryStore = HistoryRepository(HistoryDb.open(app))
 
