@@ -94,13 +94,13 @@ test("R37: the time the utterance opened is tested, not the time it is checked",
   expect(g.isEcho("tr", "aylık yirmi beş bin lira", clock.t)).toBe(false);
 });
 
-test("R37: closed windows are kept 5 s past their end, then forgotten", () => {
+test("R37: closed windows are kept 45 s past their end, then forgotten", () => {
   const g = guard();
   said(g, "u2", T, 3000);
   g.playback("u2", "started");
   const opened = clock.t;
   g.playback("u2", "ended");
-  clock.t += 600 + 4999;
+  clock.t += 600 + 44_999;
   expect(g.isEcho("tr", "aylık yirmi beş bin lira", opened)).toBe(true);
   clock.t += 1;
   expect(g.isEcho("tr", "aylık yirmi beş bin lira", opened)).toBe(false);
@@ -315,4 +315,81 @@ test("playing is true inside any window, whatever the language", () => {
   const a = guard();
   said(a, "u2", "نعم، ما زال للإيجار", 1000, "ar");
   expect(a.playing(clock.t + 500)).toBe(true);
+});
+
+const playing = (text: string, lang: Lang = "tr", ms = 3000): EchoGuard => {
+  const g = guard();
+  said(g, "u2", text, ms, lang);
+  g.playback("u2", "started");
+  return g;
+};
+
+test("a turn that ends long after the window closed is still trimmed", () => {
+  const g = playing(TIME);
+  const opened = clock.t;
+  g.playback("u2", "ended");
+  clock.t += 20_000 + 600;
+  const t = `${TIME} Faturayı bu hafta ödemeniz gerekiyor.`;
+  const r = g.trim("tr", t, opened);
+  expect(t.slice(r.start, r.end)).toBe("Faturayı bu hafta ödemeniz gerekiyor.");
+});
+
+test("a number is never the echo of a word", () => {
+  const a = playing("Kaç?", "tr", 500);
+  const t = "250. Aylık.";
+  expect(a.trim("tr", t, clock.t)).toEqual({ start: 0, end: t.length });
+  const b = playing("Tamam.", "tr", 500);
+  expect(heardNow(b, "250.")).toBe(false);
+});
+
+test("a short real sentence beside the echo is kept", () => {
+  const g = playing(TIME);
+  expect(slice(g, `${TIME} Hayır. O saatte evde değilim.`)).toBe("Hayır. O saatte evde değilim.");
+});
+
+test("an echo then a one-word reply keeps the reply", () => {
+  const g = playing(TIME);
+  expect(slice(g, `${TIME} Hayır.`)).toBe("Hayır.");
+});
+
+test("a real sentence before the echo keeps the whole text", () => {
+  const g = playing(TIME);
+  const t = `Bir dakika. ${TIME} Faturayı bu hafta ödemeniz gerekiyor.`;
+  expect(g.trim("tr", t, clock.t)).toEqual({ start: 0, end: t.length });
+});
+
+test("echo at the end of a turn that began before the app spoke is cut off", () => {
+  const X = "حسناً، سأكون عندك غداً الساعة العاشرة إن شاء الله.";
+  const g = guard();
+  const t0 = clock.t;
+  clock.t += 2000;
+  said(g, "u2", X, 8000, "ar");
+  g.playback("u2", "started");
+  clock.t += 6000;
+  const t = `سؤال ثاني، قديش التأمين؟ ${X}`;
+  const r = g.trim("ar", t, t0);
+  expect(t.slice(r.start, r.end)).toBe("سؤال ثاني، قديش التأمين؟");
+  const own = "سؤال ثاني، قديش التأمين؟";
+  expect(g.trim("ar", own, t0)).toEqual({ start: 0, end: own.length });
+});
+
+test("a one-sentence turn that began before the app spoke is never tested", () => {
+  const X = "حسناً، سأكون عندك غداً الساعة العاشرة إن شاء الله.";
+  const g = guard();
+  const t0 = clock.t;
+  clock.t += 2000;
+  said(g, "u2", X, 8000, "ar");
+  g.playback("u2", "started");
+  clock.t += 6000;
+  expect(g.isEcho("ar", X, t0)).toBe(false);
+});
+
+test("with trimming off a text is kept whole unless all of it is echo", () => {
+  const g = new EchoGuard({ threshold: 0.72, tailMs: 600, now: () => clock.t, trim: false });
+  said(g, "u2", TIME, 3000);
+  g.playback("u2", "started");
+  const t = `${TIME} Faturayı bu hafta ödemeniz gerekiyor.`;
+  expect(g.trim("tr", t, clock.t)).toEqual({ start: 0, end: t.length });
+  expect(g.trim("tr", TIME, clock.t)).toEqual({ start: 0, end: 0 });
+  expect(heardNow(g, "Tamam, yarın saat 10.00'da sendeyim inşallah.")).toBe(true);
 });

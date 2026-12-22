@@ -175,8 +175,15 @@ previous speaker, or `me` if there is none. Push-to-talk: the pressed side decid
 to the recogniser; release finalises immediately.
 
 **Utterance boundaries.** An utterance ends at the recogniser's endpoint, or when the language switches for two
-consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force after 12 000 ms of final tokens without an endpoint (cut after the last
-`. ? ! ؟ …` in the last 6 000 ms, otherwise after the last final token). When an utterance ends this way in automatic mode, its final tokens are read as sentences (a sentence ends at a final token ending in `. ? ! ؟ …`). Each sentence has the language carrying most of its characters, or none; a sentence that is only the word «alo» (also written «ألو») has none. Consecutive sentences form groups: a sentence with no language joins the group before it (the one after it, when it is first), and a sentence in the other language starts a new group. Each group is its own utterance, in order: the first keeps the id and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives one utterance per turn. Text with no letters is `dropped{noise}`.
+consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force
+after 12 000 ms of final tokens without an endpoint (cut after the last `. ? ! ؟ …` in the last 6 000 ms, otherwise
+after the last final token). When an utterance ends this way in automatic mode, its final tokens are read as sentences
+(a sentence ends at a final token ending in `. ? ! ؟ …`). Each sentence has the language of most of its words, or
+none; the word «alo» (also written «ألو») has no language, in a sentence and for the two-word switch alike.
+Consecutive sentences form groups: a sentence with no language joins the group before it (the one after it, when it is
+first), and a sentence in the other language starts a new group. Each group is its own utterance, in order: the first
+keeps the id and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives
+one utterance per turn. Text with no letters is `dropped{noise}`.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most
 one per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the
@@ -216,9 +223,18 @@ The voice of a sentence is the session's voice kind in the language being spoken
 within 600 ms after (from `playback started` until 600 ms after `playback ended`; without playback reports: from
 `audio.start` until the audio's own duration, and at least `audio.end`, plus 600 ms), it is in X's translation
 language, and its words match X's translation with similarity ≥ 0.72. An utterance begins when its first heard token
-arrives; its final comes later, so a window is remembered for 5 s after it closes. Three heard words or more match a
+arrives; its final comes later, so a window is remembered for 45 s after it closes. Three heard words or more match a
 contiguous run of X's translation; one or two heard words must match the whole translation of X or its last sentence.
-Digits are compared loosely: a run of words made only of digits counts as one word that matches any one word of the other text (a time spoken «onda» comes back written «10.00'da»). A heard text that is not echo as a whole, but began in X's window and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules, then the longest such run at its end; what is left is the utterance, and an utterance with nothing left is `dropped{echo}`. An utterance cut off another one (a language switch, or a group of sentences) is tested by the time the first one began.
+Digits are compared loosely: a run of words made only of digits counts as one word that matches any one word of the
+other text (a time spoken «onda» comes back written «10.00'da»). A heard text that is not echo as a whole, but began
+in X's window and has more than one sentence, loses the longest run of sentences at its start that is echo by the same
+rules, then the longest such run at its end; what is left is the utterance, and an utterance with nothing left is
+`dropped{echo}`. An utterance cut off another one (a language switch, or a group of sentences) is tested by the time
+the first one began. A run made only of digits is never echo. A run of sentences counts as echo only when its first
+and its last sentence each match X's translation on their own, so a short real sentence beside an echo run stays. The
+run at the end of a text, and an utterance cut off another one, are tested against the windows that overlap the time
+from the utterance's beginning to its final, since a turn can begin before the app speaks. A kept text with no letters
+is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of sentences off.
 The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the
@@ -230,12 +246,15 @@ before anything else in the queue.
 **Limits.** One session per install id at a time, enforced by replacing the older connection: it is closed with 4409.
 A session ends after 1800 s, or after 120 s without audio while not paused, with close 4408 and no `error`. Each
 install id has 120 minutes a day; paused time does not count. When they run out, at connect or mid-session, the engine
-sends `error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes first)
-does not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more, then
-closes. The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its id, sizes, times and codes: for a final its language, speaker and word count, whether it began while the app was speaking and whether it was cut off another utterance; for a dropped one the reason and how long it was open. When a session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS, and the peak level. The server also bounds abuse without
-changing the protocol: inbound audio above 1.5× real time is dropped, at most 3 replays wait at once (a further `speak`
-gets a non-fatal `bad_message`), and connections past the server-wide or per-address caps are refused before the
-upgrade with HTTP 503 or 429.
+sends `error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes
+first) does not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more,
+then closes. The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its
+id, sizes, times and codes: for a final its language, speaker and word count, whether it began while the app was
+speaking and whether it was cut off another utterance; for a dropped one the reason and how long it was open. When a
+session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS, and the peak level.
+The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is dropped, at most 3
+replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the server-wide or
+per-address caps are refused before the upgrade with HTTP 503 or 429.
 
 ## 5. Client behaviour (shared by Android and iOS)
 

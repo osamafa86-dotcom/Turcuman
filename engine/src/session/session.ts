@@ -110,7 +110,7 @@ export class Session {
     this.ended = new Promise(r => { this.resolveEnded = r; });
     const now = (): number => this.deps.now();
     this.createdAt = now();
-    this.echo = new EchoGuard({ threshold: this.cfg.echoThreshold, tailMs: this.cfg.echoTailMs, now });
+    this.echo = new EchoGuard({ threshold: this.cfg.echoThreshold, tailMs: this.cfg.echoTailMs, now, trim: this.cfg.echoTrim === "on" });
     this.context = new ConversationContext(this.cfg.contextExchanges);
     this.seg = this.newSegmenter();
     this.rec = new Recogniser({
@@ -411,7 +411,7 @@ export class Session {
       const known = this.utts.get(id);
       if (known !== undefined) known.state = "dropped";
       if (this.open?.id === id) this.open = null;
-      this.emitDropped(id, "noise", known?.openedAt);
+      this.emitDropped(id, "noise", known);
       this.phase();
       return;
     }
@@ -419,9 +419,10 @@ export class Session {
     if (utt === undefined) {
       // Opening is an event of its own: state{hearing} precedes the first partial (rule 5), also
       // when the first tokens are already final.
+      const openedAt = this.openTime(ev);
       utt = {
         id, who: ev.who, lang: ev.lang, to: this.other(ev.lang), epoch: this.context.epoch, state: "open",
-        openedAt: this.openTime(ev), text: "", flags: [], audible: false,
+        openedAt, play: this.echo.playing(openedAt), text: "", flags: [], audible: false,
       };
       this.utts.add(utt);
       this.open = utt;
@@ -436,11 +437,11 @@ export class Session {
     }
     if (this.open === utt) this.open = null;
     // rule 6: before anything else; R37: by its open time. Echo sentences at the start and end are cut off.
-    const kept = this.echo.trim(ev.lang, ev.text, utt.openedAt);
+    const kept = this.echo.trim(ev.lang, ev.text, utt.openedAt, { piece: ev.splitFrom !== undefined });
     const text = ev.text.slice(kept.start, kept.end);
     if (!hasLetters(text)) {
       utt.state = "dropped";
-      this.emitDropped(id, "echo", utt.openedAt);
+      this.emitDropped(id, "echo", utt);
       this.phase();
       return;
     }
@@ -459,7 +460,7 @@ export class Session {
     this.log("final", {
       id, chars: text.length, flagged: utt.flags.length > 0, lang: ev.lang, who: ev.who,
       words: text.split(/\s+/u).filter(w => w !== "").length,
-      play: this.echo.playing(utt.openedAt), split: ev.splitFrom !== undefined,
+      play: utt.play, split: ev.splitFrom !== undefined,
     });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
@@ -481,15 +482,15 @@ export class Session {
     if (utt === null) return;
     this.open = null;
     utt.state = "dropped";
-    this.emitDropped(utt.id, "noise", utt.openedAt);
+    this.emitDropped(utt.id, "noise", utt);
   }
 
-  /** `openedAt` is undefined for an utterance that never opened: it was not playing over, and open for 0 ms. */
-  private emitDropped(id: string, reason: "echo" | "noise", openedAt?: number): void {
+  /** `utt` is undefined for an utterance that never opened: it was not playing over (`play: false`) and open for 0 ms. */
+  private emitDropped(id: string, reason: "echo" | "noise", utt?: Utt): void {
     this.emit({ type: "dropped", id, reason });
     this.log("dropped", {
       id, code: reason,
-      play: this.echo.playing(openedAt ?? this.deps.now()), ms: openedAt === undefined ? 0 : this.deps.now() - openedAt,
+      play: utt?.play ?? false, ms: utt === undefined ? 0 : this.deps.now() - utt.openedAt,
     });
   }
 

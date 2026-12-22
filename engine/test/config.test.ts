@@ -33,7 +33,7 @@ test("every default from the global constraints", () => {
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
-    translationFallbacks: "default", ttsModel: "eleven_flash_v2_5", ttsTextNormalization: "on",
+    translationFallbacks: "default", ttsModel: "eleven_flash_v2_5", ttsTextNormalization: "on", echoTrim: "on",
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: APP_TOKEN, voiceCalmId: "e", voiceClearId: "f",
     voices: { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} },
@@ -427,4 +427,10 @@ test("TTS_TEXT_NORMALIZATION is on or off, default on", () => {
   expect(loadConfig(SECRETS).ttsTextNormalization).toBe("on");
   expect(loadConfig({ ...SECRETS, TTS_TEXT_NORMALIZATION: "off" }).ttsTextNormalization).toBe("off");
   expect(() => loadConfig({ ...SECRETS, TTS_TEXT_NORMALIZATION: "auto" })).toThrow(/^TTS_TEXT_NORMALIZATION must be one of: on, off$/);
+});
+
+test("ECHO_TRIM is on or off, default on", () => {
+  expect(loadConfig(SECRETS).echoTrim).toBe("on");
+  expect(loadConfig({ ...SECRETS, ECHO_TRIM: "off" }).echoTrim).toBe("off");
+  expect(() => loadConfig({ ...SECRETS, ECHO_TRIM: "auto" })).toThrow(/^ECHO_TRIM must be one of: on, off$/);
 });

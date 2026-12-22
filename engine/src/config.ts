@@ -52,6 +52,8 @@ export interface Config {
   ttsModel: string;
   /** ElevenLabs `apply_text_normalization`: "on" makes the vendor read numbers, times and amounts as words. */
   ttsTextNormalization: "on" | "off";
+  /** Cut echo sentences off the start and end of a heard text; off keeps it whole unless all of it is echo. */
+  echoTrim: "on" | "off";
   /** Soniox only. */
   sonioxUrl: string;
   elevenLabsBaseUrl: string;
@@ -227,6 +229,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     translationFallbacks: oneOf("TRANSLATION_FALLBACKS", FALLBACKS, "default"),
     ttsModel: str("TTS_MODEL", "eleven_flash_v2_5"),
     ttsTextNormalization: oneOf("TTS_TEXT_NORMALIZATION", ["on", "off"] as const, "on"),
+    echoTrim: oneOf("ECHO_TRIM", ["on", "off"] as const, "on"),
     sonioxUrl: str("SONIOX_URL", "wss://stt-rt.soniox.com/transcribe-websocket"),
     elevenLabsBaseUrl: str("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
 

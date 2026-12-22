@@ -20,7 +20,7 @@ interface Entry {
 }
 
 /** A closed window is remembered this long, so an utterance that opened inside it is still caught when its final comes late (R37). */
-const CLOSED_KEEP_MS = 5_000;
+const CLOSED_KEEP_MS = 45_000;
 /** Heard text shorter than this is echo only when it matches a whole text or its last sentence (R38). */
 const MIN_HEARD_WORDS = 3;
 const FUZZY_MIN_LETTERS = 5;
@@ -36,7 +36,7 @@ export class EchoGuard {
   private entries = new Map<string, Entry>();
 
   constructor(
-    private o: { threshold: number; tailMs: number; now: () => number },
+    private o: { threshold: number; tailMs: number; now: () => number; /** Cut echo sentences off a text (default true). */ trim?: boolean },
   ) {}
 
   /** audio.start of a translation or a replay: `text` is about to be spoken. A new text for the same id replaces the old one and its reports. */
@@ -73,60 +73,79 @@ export class EchoGuard {
     }
   }
 
-  /** `openedAt`: when the heard utterance opened (its first heard token). */
+  /** `openedAt`: when the heard utterance opened (its first heard token). True exactly when `trim` keeps nothing. */
   isEcho(lang: Lang, text: string, openedAt: number): boolean {
-    this.prune();
-    return this.echoIn(this.windows(lang, openedAt), words(text, lang));
+    const r = this.trim(lang, text, openedAt);
+    return text.length > 0 && r.start === r.end;
   }
 
   /**
    * The part of `text` that is not the app's own speech, as `[start, end)` in UTF-16 units;
-   * `start === end` when all of it is echo. When the whole text is not echo but began in a window and
-   * has several sentences, the longest run of echo sentences is removed at its start, then at its end.
+   * `start === end` when all of it is echo; the whole range when nothing is cut.
+   * The whole text and its start run are tested against the windows that hold `openedAt`; the end
+   * run, and every test of a piece cut off another utterance (`piece`, `openedAt` being its parent's),
+   * against the windows that overlap the time from `openedAt` to now, the time of the final: the turn
+   * may have begun before the app spoke. With several sentences, the longest echo run at the start is
+   * removed, then the longest at the end of what is left.
    */
-  trim(lang: Lang, text: string, openedAt: number): { start: number; end: number } {
+  trim(lang: Lang, text: string, openedAt: number, opts: { piece?: boolean } = {}): { start: number; end: number } {
     this.prune();
-    const live = this.windows(lang, openedAt);
-    if (live.length === 0) return { start: 0, end: text.length };
-    if (this.echoIn(live, words(text, lang))) return { start: 0, end: 0 };
+    const whole = { start: 0, end: text.length };
+    const hold = this.windows(lang, openedAt, openedAt);
+    if (this.o.trim === false) {
+      return this.echoIn(hold, words(text, lang), null) ? { start: 0, end: 0 } : whole;
+    }
+    const over = this.windows(lang, openedAt, Math.max(openedAt, this.o.now()));
+    if (over.length === 0 && hold.length === 0) return whole;
+    const startWins = opts.piece === true ? over : hold;
     const spans = sentenceSpans(text);
     const n = spans.length;
-    if (n < 2) return { start: 0, end: text.length };
-    const run = (i: number, j: number): boolean =>
-      this.echoIn(live, words(text.slice((spans[i] as { start: number }).start, (spans[j - 1] as { end: number }).end), lang));
+    const run = (wins: Entry[], i: number, j: number): boolean => {
+      const sentence = (k: number): string[] => words(text.slice(spans[k]!.start, spans[k]!.end), lang);
+      const heard = words(text.slice(spans[i]!.start, spans[j - 1]!.end), lang);
+      return this.echoIn(wins, heard, n >= 2 ? [sentence(i), sentence(j - 1)] : null);
+    };
+    if (n === 0) return this.echoIn(startWins, words(text, lang), null) ? { start: 0, end: 0 } : whole;
+    if (run(startWins, 0, n)) return { start: 0, end: 0 };
+    if (n < 2) return whole;
     let from = 0;
-    for (let j = n - 1; j >= 1; j--) if (run(0, j)) { from = j; break; }
+    for (let j = n - 1; j >= 1; j--) if (run(startWins, 0, j)) { from = j; break; }
     let to = n;
-    for (let k = from; k < n; k++) if (run(k, n)) { to = k; break; }
+    for (let k = from; k < n; k++) if (run(over, k, n)) { to = k; break; }
     if (to <= from) return { start: 0, end: 0 };
-    return { start: (spans[from] as { start: number }).start, end: (spans[to - 1] as { end: number }).end };
+    return { start: spans[from]!.start, end: spans[to - 1]!.end };
   }
 
   /** True when `at` is inside the window of any remembered spoken text, in any language. */
   playing(at: number): boolean {
     this.prune();
-    return this.windows(undefined, at).length > 0;
+    return this.windows(undefined, at, at).length > 0;
   }
 
-  /** The entries of `lang` (of any language when undefined) whose window holds `openedAt`. */
-  private windows(lang: Lang | undefined, openedAt: number): Entry[] {
+  /** The entries of `lang` (of any language when undefined) whose window overlaps `[from, to]`. */
+  private windows(lang: Lang | undefined, from: number, to: number): Entry[] {
     const out: Entry[] = [];
     for (const e of this.entries.values()) {
       if (lang !== undefined && e.lang !== lang) continue;
       const w = this.window(e);
-      if (openedAt >= w.start && openedAt < w.end) out.push(e);
+      if (to >= w.start && from < w.end) out.push(e);
     }
     return out;
   }
 
-  private echoIn(live: Entry[], heard: string[]): boolean {
-    if (heard.length === 0) return false;
+  /**
+   * Echo of one of `live`. `edges` (the first and the last sentence of a run in a text of several
+   * sentences) must each match the spoken text on their own, so a short real sentence beside an
+   * echo run is not cut with it. A run made only of digits is never echo.
+   */
+  private echoIn(live: Entry[], heard: string[], edges: string[][] | null): boolean {
+    if (heard.length === 0 || heard.every(w => DIGITS.test(w))) return false;
     for (const e of live) {
-      if (heard.length < MIN_HEARD_WORDS) {
-        if (wholeSimilarity(heard, e.words) >= this.o.threshold || wholeSimilarity(heard, e.last) >= this.o.threshold) return true;
-      } else if (similarity(heard, e.words) >= this.o.threshold) {
-        return true;
-      }
+      const usual = heard.length < MIN_HEARD_WORDS
+        ? wholeSimilarity(heard, e.words) >= this.o.threshold || wholeSimilarity(heard, e.last) >= this.o.threshold
+        : similarity(heard, e.words) >= this.o.threshold;
+      if (!usual) continue;
+      if (edges === null || edges.every(w => w.length > 0 && similarity(w, e.words) >= this.o.threshold)) return true;
     }
     return false;
   }

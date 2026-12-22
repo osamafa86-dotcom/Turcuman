@@ -123,9 +123,10 @@ export class Segmenter {
     return t.language === this.o.mine ? this.o.mine : t.language === this.o.guest ? this.o.guest : null;
   }
 
-  /** Language of a word: character majority of its tagged tokens; null on tie or none. */
+  /** Language of a word: character majority of its tagged tokens; null on tie or none, and for «alo» (a word of five letters or fewer). */
   private wordLang(toks: Tok[]): Lang | null {
-    if (this.isAlo(textOf(toks))) return null;
+    const text = textOf(toks);
+    if (text.replace(/[^\p{L}]/gu, "").length <= 5 && this.isAlo(text)) return null;
     let m = 0, g = 0;
     for (const t of toks) {
       const n = t.text.replace(/\s/gu, "").length;
@@ -176,9 +177,9 @@ export class Segmenter {
     return m > g ? this.o.mine : this.o.guest;
   }
 
-  private attribute(open: Open, toks: Tok[]): { who: Who; lang: Lang } {
+  private attribute(open: Open, toks: Tok[], own: Lang | null = null): { who: Who; lang: Lang } {
     if (open.forced) return { who: open.forced, lang: open.forced === "me" ? this.o.mine : this.o.guest };
-    const lang = this.decide(toks) ?? (this.prevWho === "guest" ? this.o.guest : this.o.mine);
+    const lang = own ?? this.decide(toks) ?? (this.prevWho === "guest" ? this.o.guest : this.o.mine);
     return { who: lang === this.o.mine ? "me" : "guest", lang };
   }
 
@@ -211,13 +212,25 @@ export class Segmenter {
     return alo(normalizeForCompare(text, this.o.mine)) || alo(normalizeForCompare(text, this.o.guest));
   }
 
-  /** Language of a sentence; null when it is only «alo», on a tie, or when nothing is tagged. */
+  /** Language of a sentence: that of most of its words (a word with no language counts for neither); null on a tie or when no word has one. */
   private sentenceLang(toks: Tok[]): Lang | null {
-    return this.isAlo(textOf(toks)) ? null : this.decide(toks);
+    let m = 0, g = 0;
+    let word: Tok[] = [];
+    const count = (): void => {
+      if (word.length === 0) return;
+      const l = this.wordLang(word);
+      if (l === this.o.mine) m++; else if (l === this.o.guest) g++;
+    };
+    for (const t of toks) {
+      if (/^\s/u.test(t.text)) { count(); word = []; }
+      word.push(t);
+    }
+    count();
+    return m === g ? null : m > g ? this.o.mine : this.o.guest;
   }
 
   /** Consecutive sentences of one language form a group; a sentence with no language joins the group before it (after it, when first). */
-  private groups(finals: Tok[]): Tok[][] {
+  private groups(finals: Tok[]): { lang: Lang | null; toks: Tok[] }[] {
     const groups: { lang: Lang | null; toks: Tok[] }[] = [];
     let lead: Tok[] = [];
     for (const sentence of this.sentences(finals)) {
@@ -232,23 +245,23 @@ export class Segmenter {
         lead = [];
       }
     }
-    return groups.length === 0 ? [finals] : groups.map(g => g.toks);
+    return groups.length === 0 ? [{ lang: null, toks: finals }] : groups;
   }
 
   private close(open: Open, finals: Tok[], tail: Tok[]): SegEvent[] {
     const whole = [...finals, ...tail].map(t => t.text).join("").trim();
     if (!hasLetters(whole)) return [{ kind: "dropped", id: open.id, reason: "noise" }];
-    const groups = tail.length === 0 && !open.forced ? this.groups(finals) : [finals];
+    const groups = tail.length === 0 && !open.forced ? this.groups(finals) : [{ lang: null, toks: finals }];
     const parent = open.from ?? open.id;
-    return groups.map((group, i) => {
-      const toks = i === groups.length - 1 ? [...group, ...tail] : group;
+    return groups.map((g, i) => {
+      const toks = i === groups.length - 1 ? [...g.toks, ...tail] : g.toks;
       const raw = toks.map(t => t.text).join("");
-      const { who, lang } = this.attribute(open, toks);
+      const { who, lang } = this.attribute(open, toks, g.lang);
       this.prevWho = who;
       const lead = raw.length - raw.trimStart().length;
       const id = i === 0 ? open.id : `u${++this.counter}`;
       const from = i === 0 ? open.from : parent;
-      return { kind: "final", id, who, lang, text: raw.trim(), flags: this.flags(group, lead), ...(from ? { splitFrom: from } : {}) };
+      return { kind: "final", id, who, lang, text: raw.trim(), flags: this.flags(g.toks, lead), ...(from ? { splitFrom: from } : {}) };
     });
   }
 

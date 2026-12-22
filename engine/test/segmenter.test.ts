@@ -220,6 +220,20 @@ describe("Segmenter", () => {
         { kind: "final", id: "u2", who: "me", lang: "ar", text: "تمام.", flags: [], splitFrom: "u1" }]);
     });
 
+    test("one long foreign word does not take a sentence from its speaker", () => {
+      const tag = (text: string): SttToken[] => text.split(" ").map((w, i) => tok(i === 0 ? w : ` ${w}`, /\p{Script=Arabic}/u.test(w) ? "ar" : "tr"));
+      const one = (text: string) => seg().push([...tag(text), end()]).filter(e => e.kind === "final");
+      expect(one("رقمي على WhatsApp. ابعتلي رسالة لما توصل.")).toEqual([
+        { kind: "final", id: "u1", who: "me", lang: "ar", text: "رقمي على WhatsApp. ابعتلي رسالة لما توصل.", flags: [] }]);
+      expect(one("بدي أجدد الإقامة. عندي randevu. بكرا الصبح بروح.")).toEqual([
+        { kind: "final", id: "u1", who: "me", lang: "ar", text: "بدي أجدد الإقامة. عندي randevu. بكرا الصبح بروح.", flags: [] }]);
+    });
+
+    test("a group's speaker is its own language", () => {
+      expect(finals(seg(), "نعم. Alo. Alo.")).toEqual([
+        { kind: "final", id: "u1", who: "me", lang: "ar", text: "نعم. Alo. Alo.", flags: [] }]);
+    });
+
     test("push-to-talk never splits", () => {
       const s = seg(); s.forceWho("me");
       expect(finals(s, "تمام. Tamam. Evet.")).toEqual([{ kind: "final", id: "u1", who: "me", lang: "ar", text: "تمام. Tamam. Evet.", flags: [] }]);

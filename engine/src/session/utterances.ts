@@ -13,6 +13,8 @@ export interface Utt {
   state: "open" | "final" | "dropped";
   /** When it opened: its first heard token arrived and `state{hearing}` went out. The echo check tests this time (R37). */
   openedAt: number;
+  /** Whether the app's own speech was playing when it opened (decided once, then logged). */
+  play: boolean;
   text: string;
   flags: Flag[];
   options?: FlagOptions;

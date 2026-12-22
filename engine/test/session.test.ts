@@ -1007,6 +1007,52 @@ describe("Session", () => {
     expect(x.out.filter(o => o.type === "dropped")).toEqual([{ type: "dropped", id: "u3", reason: "echo" }]);
   });
 
+  test("a piece cut off a turn that began before the app spoke is still echo-tested", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    const X = "حسناً سأكون عندك غداً الساعة العاشرة";
+    x.translator.script["Merhaba arkadaşım nasılsın"] = [X];
+    await x.say("Merhaba arkadaşım nasılsın", "tr"); await x.settle();
+    await vi.advanceTimersByTimeAsync(10_000); // u1's window is closed
+    x.partial("Faturayı bu hafta", "tr"); // the turn begins
+    await vi.advanceTimersByTimeAsync(2000);
+    await x.session.handle({ type: "playback", id: "u1", state: "started" }); // X plays now
+    await vi.advanceTimersByTimeAsync(2000);
+    x.current()!.emit([
+      ...finalTokens("Faturayı bu hafta ödemeniz gerekiyor.", "tr"),
+      ...finalTokens(`${X}.`, "ar").map((t, i) => (i === 0 ? { ...t, text: ` ${t.text}` } : t)),
+      END,
+    ]);
+    await x.settle();
+    const finals = x.out.filter(o => o.type === "final" && o.id !== "u1");
+    expect(finals).toHaveLength(1);
+    expect(finals[0]).toMatchObject({ who: "guest", lang: "tr", text: "Faturayı bu hafta ödemeniz gerekiyor." });
+    expect(x.out.filter(o => o.type === "dropped")).toEqual([{ type: "dropped", id: "u3", reason: "echo" }]);
+  });
+
+  test("a commit of several turns reaches the client as one partial, then one final per turn, each translated after its own final", async () => {
+    const x = harness();
+    await x.hello(); x.session.audio(frame()); await x.settle();
+    x.partial("Merhaba tamam evet", "tr");
+    x.current()!.emit([
+      ...finalTokens("Merhaba ben ev sahibiyim.", "tr"),
+      ...finalTokens(" تمام.", "ar").map((t, i) => (i === 0 ? { ...t, text: ` ${t.text.trim()}` } : t)),
+      ...finalTokens(" Evet.", "tr").map((t, i) => (i === 0 ? { ...t, text: ` ${t.text.trim()}` } : t)),
+      END,
+    ]);
+    await x.settle();
+    const seq = x.out.filter(o => ["partial", "final", "translated"].includes(o.type as string)).map(o => `${o.type}:${o.id}`);
+    expect(seq).toEqual(["partial:u1", "final:u1", "final:u2", "final:u3", "translated:u1", "translated:u2", "translated:u3"]);
+    expect(x.out.find(o => o.type === "partial")).toMatchObject({ id: "u1", text: "Merhaba tamam evet" });
+    const finals = x.out.filter(o => o.type === "final");
+    expect(finals.map(f => [f.id, f.who, f.text])).toEqual([
+      ["u1", "guest", "Merhaba ben ev sahibiyim."], ["u2", "me", "تمام."], ["u3", "guest", "Evet."]]);
+    for (const f of finals.slice(1)) expect(x.out[x.out.indexOf(f) - 1]).toMatchObject({ type: "state" }); // each new turn is announced
+    for (const id of ["u1", "u2", "u3"]) {
+      expect(x.out.findIndex(o => o.type === "translated" && o.id === id)).toBeGreaterThan(x.out.findIndex(o => o.type === "final" && o.id === id));
+    }
+  });
+
   test("pause closes the echo windows of everything reported playing, utterances and replays alike", async () => {
     const x = harness();
     x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];
