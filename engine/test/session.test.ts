@@ -2229,6 +2229,27 @@ describe("speaking in the gaps", () => {
     ]);
   });
 
+  test("a phantom that becomes final while four translations wait: the audio waits for the running one and the next, not for all", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    for (const text of SIX) await x.say(text, "ar");
+    x.partial("Evet.", "tr");
+    const seen = await timeline(x, 20_000, t => { if (t === 1000) commit(x, "Evet."); }); // u1 is parked, u2 is being translated
+    expect(seen).toEqual([
+      ["translated u1", 900], ["translated u2", 1800], ["translated u3", 2700],
+      ["audio.start u1", 3000], ["translated u4", 3900], ["audio.start u2", 4200], ["translated u5", 5100],
+      ["audio.start u3", 5400], ["translated u6", 6300], ["audio.start u4", 6600], ["translated u7", 7500],
+      ["audio.start u5", 7800], ["audio.start u6", 8100], ["audio.start u7", 8400],
+    ]);
+  });
+
+  test("a final while one translation runs and nothing waits: the audio follows that final's own translation", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
+    x.partial(B, "tr");
+    const seen = await timeline(x, 20_000, t => { if (t === 1200) commit(x); }); // u1 is parked, u2 is being translated
+    expect(seen.map(([e]) => e)).toEqual(["translated u1", "translated u2", "translated u3", "audio.start u1", "audio.start u2", "audio.start u3"]);
+  });
+
   test("three audios parked and three sentences to translate when the floor frees: one and one, in turn", async () => {
     const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
     for (const text of SIX) await x.say(text, "ar");

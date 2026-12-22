@@ -499,11 +499,11 @@ export class Session {
     });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
-    // Audio that waited goes behind this translation: a final is only a short silence, and by the time the translation
-    // is done it shows whether the speaker went on.
+    // Audio that waited goes behind one whole translation: a final is only a short silence, and by the time that
+    // translation is done it shows whether the speaker went on.
     const job = this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt);
     this.jobs.insert(job, this.placeOfFinal());
-    this.releaseParked(job);
+    this.releaseParked(true);
     this.phase();
   }
 
@@ -681,11 +681,11 @@ export class Session {
 
   /**
    * Queues the oldest parked audio if it may be spoken; one at a time, so each is judged by the floor of its moment.
-   * `final`: the job of the utterance that has just become final; the audio goes right behind it. Otherwise it goes
-   * right behind the first sentence still to be translated, so that audio and text wait for at most one of the other.
+   * It goes right behind the first sentence still to be translated, so that audio and text wait for at most one of the
+   * other. `atFinal`: the sentence being translated does not count then, for the audio waits for a whole translation.
    * Released audio that finals have passed moves up to that place once it has waited its longest.
    */
-  private releaseParked(final?: UttJob): void {
+  private releaseParked(atFinal = false): void {
     if (this.done) return;
     const queued = this.jobs.queued;
     const due = !toTranslate(this.jobs.running) && toTranslate(queued[0]) ? 1 : 0;
@@ -697,7 +697,7 @@ export class Session {
     if (next === undefined) return;
     const { job } = next.item;
     job.released = next;
-    this.jobs.insert(job, final === undefined ? due : queued.indexOf(final) + 1); // a running final is not among them: 0
+    this.jobs.insert(job, atFinal ? queued.findIndex(toTranslate) + 1 : due); // none waits: the final's own job is running
   }
 
   private async speakParked(job: UttJob, parked: Parked<UttSpeech>): Promise<void> {
