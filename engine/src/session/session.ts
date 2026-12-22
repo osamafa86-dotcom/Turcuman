@@ -46,6 +46,8 @@ const TICK_MS = 1_000;
 const LOST_REPORT_MS = 2_000;
 /** R42: once a time cap is reached, the session waits this long at most for phase idle or paused. */
 const CAP_GRACE_MS = 30_000;
+/** An open utterance whose text has not changed for this long no longer keeps the app from speaking. */
+const STALE_MS = 1_500;
 const AUDIO_HZ = 16_000; // what the phone sends: s16le mono
 const ACTIVE_PEAK = 328; // −40 dBFS of 32768
 const BYTES_PER_MS = 48; // 24 kHz s16le mono
@@ -77,6 +79,10 @@ export class Session {
   private seg: Segmenter;
   private readonly utts = new Utterances();
   private open: Utt | null = null;
+  /** The open utterance's text as last heard, and when that last changed. */
+  private heard = { text: "", changedAt: 0 };
+  /** Wakes the jobs that wait in `floorFree`, to look again. */
+  private readonly floorWaiters = new Set<() => void>();
 
   private done = false;
   private greeted = false;
@@ -416,7 +422,7 @@ export class Session {
       // Session's choice: an utterance whose first event is this drop never opened (it has no speaker).
       const known = this.utts.get(id);
       if (known !== undefined) known.state = "dropped";
-      if (this.open?.id === id) this.open = null;
+      if (this.open?.id === id) this.closeOpen();
       this.emitDropped(id, "noise", known);
       this.phase();
       return;
@@ -432,6 +438,7 @@ export class Session {
       };
       this.utts.add(utt);
       this.open = utt;
+      this.heard = { text: "", changedAt: this.deps.now() };
       // Speech that began over the app's voice may be its echo, and the echo test needs the whole run: the segmenter
       // holds it until the endpoint. A partial is the segmenter's open utterance; one that opens with its final is whole.
       if (utt.play && ev.kind === "partial") this.seg.holdEarly();
@@ -440,11 +447,12 @@ export class Session {
     utt.who = ev.who;
     utt.lang = ev.lang;
     if (ev.kind === "partial") {
+      if (ev.text !== this.heard.text) this.heard = { text: ev.text, changedAt: this.deps.now() };
       this.emit({ type: "partial", id, who: ev.who, lang: ev.lang, text: ev.text });
       this.phase();
       return;
     }
-    if (this.open === utt) this.open = null;
+    if (this.open === utt) this.closeOpen();
     // rule 6: before anything else; R37: by its open time. Echo sentences at the start and end are cut off.
     const kept = this.echo.trim(ev.lang, ev.text, utt.openedAt, { piece: ev.splitFrom !== undefined });
     const text = ev.text.slice(kept.start, kept.end);
@@ -489,9 +497,14 @@ export class Session {
     this.seg.flush();
     const utt = this.open;
     if (utt === null) return;
-    this.open = null;
+    this.closeOpen();
     utt.state = "dropped";
     this.emitDropped(utt.id, "noise", utt);
+  }
+
+  private closeOpen(): void {
+    this.open = null;
+    this.wakeFloorWaiters();
   }
 
   /**
@@ -576,6 +589,7 @@ export class Session {
 
     job.stage = "speech";
     job.audioText = text;
+    if (this.speakOn && this.cfg.speakInGaps === "on") await this.floorFree(job);
     if (this.speakOn) await this.speak(job, [...sentences, ...chunker.flush()]);
     if (job.cancelled) return;
     job.stage = "done";
@@ -583,6 +597,54 @@ export class Session {
     const timing: Timing = { type: "timing", id: utt.id, endpointMs: rel(job.finalAt), finalMs: rel(job.finalAt), firstTextMs: rel(firstTextAt) };
     if (job.firstAudioAt !== undefined) timing.firstAudioMs = rel(job.firstAudioAt);
     this.emit(timing);
+  }
+
+  /**
+   * Waits while someone is talking: an utterance is open and its text changed less than STALE_MS ago. It ends when
+   * that is over, after `speakHoldMaxMs`, or when the job's speech is aborted (cancelled, speak off, session over;
+   * `speak` then says nothing). The longest wait is a timer of its own, so it holds whatever the clock does.
+   */
+  private async floorFree(job: UttJob): Promise<void> {
+    const t0 = this.deps.now();
+    const signal = job.speechCtl.signal;
+    const wake = (): void => this.wakeFloorWaiters();
+    let expired = false;
+    let max: ReturnType<typeof setTimeout> | undefined;
+    let why: "free" | "stale" | "max" | undefined;
+    try {
+      while (!signal.aborted) {
+        const left = STALE_MS - (this.deps.now() - this.heard.changedAt);
+        why = this.open === null ? "free" : left <= 0 ? "stale" : expired ? "max" : undefined;
+        if (why !== undefined) break;
+        if (max === undefined) {
+          max = setTimeout(() => { expired = true; wake(); }, this.cfg.speakHoldMaxMs);
+          signal.addEventListener("abort", wake);
+        }
+        await this.floorChange(left);
+      }
+    } finally {
+      clearTimeout(max);
+      signal.removeEventListener("abort", wake);
+    }
+    const ms = this.deps.now() - t0;
+    if (why !== undefined && ms > 0) this.log("speech_held", { id: job.utt.id, ms, why });
+  }
+
+  /** Resolves at the next wake, or after `ms`. */
+  private async floorChange(ms: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let woken = (): void => {};
+    await new Promise<void>(resolve => {
+      woken = resolve;
+      this.floorWaiters.add(woken);
+      timer = setTimeout(woken, ms);
+    });
+    clearTimeout(timer);
+    this.floorWaiters.delete(woken);
+  }
+
+  private wakeFloorWaiters(): void {
+    for (const woken of this.floorWaiters) woken();
   }
 
   /**

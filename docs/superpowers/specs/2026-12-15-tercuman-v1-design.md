@@ -238,7 +238,11 @@ stays on screen with its source text. On Gemini a second, fast model (`TRANSLATI
 
 **Speech.** When `speak` is on, the translation is cut at sentence ends (`. ? ! ؟ …` and newline); pieces shorter than
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
-N+1. The speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
+N+1. The audio of a translation does not start while someone is talking: when an utterance is open and its text
+changed less than 1.5 s ago, the audio waits until no utterance is open, or the open one has not changed for 1.5 s, or
+6 s have passed (`SPEAK_HOLD_MAX_MS`); the translation's text is sent without waiting. A replay asked for with `speak`
+does not wait. `SPEAK_IN_GAPS=off` turns the wait off. The speaker's own words are never voiced. A speech failure →
+`tts_failed`; the text stays.
 The speech request asks the vendor to read numbers, times and amounts as words (`apply_text_normalization`, set by `TTS_TEXT_NORMALIZATION`, `on` by default or `off`); without it, digits were misread (09:30 → 3:00, 250 → 150), as the diagnosis report shows.
 The voice of a sentence is the session's voice kind in the language being spoken. The engine holds one voice per kind and language and tries them in this order, each id once and unset ones skipped: the kind's own; the other kind of the same sex; the two kinds of the other sex (the one with the same word, calm or clear, first); the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear kind); the other last resort. When the vendor answers 404 or 403 for a voice, the engine takes the next one for that request; any other status is a speech failure at once. If every voice is refused, the speech fails with the last status. One log line `tts_voice_fallback` (kind, language, the first refusal's status, the number of voices tried) is written for a request that needed a replacement.
 
@@ -284,8 +288,10 @@ it was cut off another utterance and whether it went out before the endpoint; fo
 was open and `words` (the number of words of the text dropped as echo; 0 for noise). At an endpoint at which words had
 gone out early it logs `early_reconciled`: how many words had gone out, how many of the endpoint's words were taken off
 for them, whether its text was kept whole, and whether early sending had stopped by then. For an empty commit that
-follows a partial and gets no second try (see the ElevenLabs note) it logs `stt_empty_commit` with the reason. When a
-session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS, and the peak level.
+follows a partial and gets no second try (see the ElevenLabs note) it logs `stt_empty_commit` with the reason. For
+audio that waited for a gap in the talk it logs `speech_held`: the utterance's id, how long the audio waited and what
+ended the wait (`free`, `stale` or `max`). When a session ends it logs how many seconds of audio it received, how many
+of them were above −40 dBFS, and the peak level.
 The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is dropped, at most 3
 replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the server-wide or
 per-address caps are refused before the upgrade with HTTP 503 or 429.

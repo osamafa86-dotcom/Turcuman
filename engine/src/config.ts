@@ -64,6 +64,10 @@ export interface Config {
   echoTrim: "on" | "off";
   /** One or two heard words are also echo when they are the first or the last words of a spoken text. */
   echoFragments: "on" | "off";
+  /** The audio of a translation waits while someone is talking; off starts it as soon as the translation is ready. */
+  speakInGaps: "on" | "off";
+  /** The longest such wait (ms). */
+  speakHoldMaxMs: number;
   /** Soniox only. */
   sonioxUrl: string;
   elevenLabsBaseUrl: string;
@@ -245,6 +249,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     ttsTextNormalization: oneOf("TTS_TEXT_NORMALIZATION", ["on", "off"] as const, "on"),
     echoTrim: oneOf("ECHO_TRIM", ["on", "off"] as const, "on"),
     echoFragments: oneOf("ECHO_FRAGMENTS", ["on", "off"] as const, "on"),
+    speakInGaps: oneOf("SPEAK_IN_GAPS", ["on", "off"] as const, "on"),
+    speakHoldMaxMs: int("SPEAK_HOLD_MAX_MS", 6000, 1000, 30000),
     sonioxUrl: str("SONIOX_URL", "wss://stt-rt.soniox.com/transcribe-websocket"),
     elevenLabsBaseUrl: str("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
 

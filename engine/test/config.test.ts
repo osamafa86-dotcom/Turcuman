@@ -35,6 +35,7 @@ test("every default from the global constraints", () => {
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
     translationFallbacks: "default", ttsModel: "eleven_flash_v2_5", ttsTextNormalization: "on", echoTrim: "on", echoFragments: "on",
+    speakInGaps: "on", speakHoldMaxMs: 6000,
     sonioxUrl: "wss://stt-rt.soniox.com/transcribe-websocket", elevenLabsBaseUrl: "https://api.elevenlabs.io",
     sonioxApiKey: "a", geminiApiKey: "b", anthropicApiKey: "", elevenLabsApiKey: "c", appToken: APP_TOKEN, voiceCalmId: "e", voiceClearId: "f",
     voices: { "woman-calm": {}, "woman-clear": {}, "man-calm": {}, "man-clear": {} },
@@ -440,6 +441,17 @@ test("ECHO_FRAGMENTS is on or off, default on", () => {
   expect(loadConfig(SECRETS).echoFragments).toBe("on");
   expect(loadConfig({ ...SECRETS, ECHO_FRAGMENTS: "off" }).echoFragments).toBe("off");
   expect(() => loadConfig({ ...SECRETS, ECHO_FRAGMENTS: "auto" })).toThrow(/^ECHO_FRAGMENTS must be one of: on, off$/);
+});
+
+test("SPEAK_IN_GAPS is on or off, default on; SPEAK_HOLD_MAX_MS is a whole number from 1000 to 30000, default 6000", () => {
+  expect(loadConfig(SECRETS)).toMatchObject({ speakInGaps: "on", speakHoldMaxMs: 6000 });
+  expect(loadConfig({ ...SECRETS, SPEAK_IN_GAPS: "off" }).speakInGaps).toBe("off");
+  expect(() => loadConfig({ ...SECRETS, SPEAK_IN_GAPS: "auto" })).toThrow(/^SPEAK_IN_GAPS must be one of: on, off$/);
+  for (const ok of [1000, 30000]) expect(loadConfig({ ...SECRETS, SPEAK_HOLD_MAX_MS: String(ok) }).speakHoldMaxMs).toBe(ok);
+  for (const bad of ["999", "30001"]) {
+    expect(() => loadConfig({ ...SECRETS, SPEAK_HOLD_MAX_MS: bad }), bad).toThrow("SPEAK_HOLD_MAX_MS must be from 1000 to 30000");
+  }
+  expect(() => loadConfig({ ...SECRETS, SPEAK_HOLD_MAX_MS: "1000.5" })).toThrow("SPEAK_HOLD_MAX_MS must be an integer");
 });
 
 test("STT_SECOND_TRY is on or off, default on", () => {
