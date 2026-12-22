@@ -29,6 +29,8 @@ export interface Config {
   elevenLabsSttModel: string;
   /** R89, ElevenLabs only: the pause that ends an utterance (the vendor's VAD silence threshold). */
   sttSilenceMs: number;
+  /** ElevenLabs only: speech answered with an empty commit is sent once more on a new link; off drops it. */
+  sttSecondTry: "on" | "off";
   /** Soniox only. */
   sonioxModel: string;
   /** R76: which vendor serves translation and word alternatives. */
@@ -217,6 +219,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     sttVendor,
     elevenLabsSttModel: str("ELEVENLABS_STT_MODEL", "scribe_v3_live"),
     sttSilenceMs: int("STT_SILENCE_MS", 800, 500, 3000),
+    sttSecondTry: oneOf("STT_SECOND_TRY", ["on", "off"] as const, "on"),
     sonioxModel: str("SONIOX_MODEL", "stt-rt-v5"),
     translationVendor: vendor,
     translationModel: str("TRANSLATION_MODEL", VENDOR_MODELS[vendor]),

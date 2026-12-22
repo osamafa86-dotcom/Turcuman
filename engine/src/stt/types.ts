@@ -9,6 +9,8 @@ export interface SttStream {
    * `onError` is called — on a microtask, never from inside the `onError` call itself, and never after `close()`.
    */
   onError(cb: (e: Error) => void): void;
+  /** Things worth a log line that are not errors: an event name and counts or codes, never text. */
+  onNote?(cb: (event: string, fields: Record<string, string | number | boolean>) => void): void;
 }
 /**
  * Bytes that may wait unsent on a vendor connection when more audio is about to go up; above it the

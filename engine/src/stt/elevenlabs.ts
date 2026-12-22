@@ -1,6 +1,7 @@
 import WebSocket from "ws";
 import type { Config } from "../config.js";
 import type { Lang } from "../protocol.js";
+import { speechSpan } from "./speech-span.js";
 import { MAX_STT_SEND_BUFFER, SttError, type SttFactory, type SttStream, type SttToken } from "./types.js";
 
 /** PCM s16le, 16 kHz, mono: 32 000 bytes a second. */
@@ -122,8 +123,10 @@ interface LinkEvents {
   fail(link: Link, err: SttError): void;
 }
 
-/** The last 64 000 bytes (2 s) sent on a link, kept for the replay. */
-const RING_BYTES = 64_000;
+/** The last 256 000 bytes (8 s) sent on a link, kept for the second try. */
+const RING_BYTES = 256_000;
+/** The replay after a rotation takes at most the last 64 000 bytes (2 s) of them. */
+const MAX_REPLAY_BYTES = 64_000;
 
 /**
  * One WebSocket to the vendor. It opens, parses what the vendor sends, sends audio, and keeps the
@@ -221,11 +224,11 @@ class Link {
 
   /**
    * The bytes in the ring at or after the last word's end: what the next link must hear again.
-   * The whole ring when that end is older than the ring; nothing without an end or past the clock.
+   * The last 2 s when that end is older than that; nothing without an end or past the clock.
    */
   replayAfter(lastWordEnd: number | undefined): Buffer {
     if (lastWordEnd === undefined) return Buffer.alloc(0);
-    const from = Math.floor(lastWordEnd * (BYTES_PER_SECOND / 2)) * 2;
+    const from = Math.max(Math.floor(lastWordEnd * (BYTES_PER_SECOND / 2)) * 2, this.clock - MAX_REPLAY_BYTES);
     if (from >= this.clock) return Buffer.alloc(0);
     const parts: Buffer[] = [];
     for (const { at, pcm } of this.ring) {
@@ -234,6 +237,9 @@ class Link {
     }
     return Buffer.concat(parts);
   }
+
+  /** The ring's bytes in order: the last 8 s this link was sent. */
+  heard(): Buffer { return Buffer.concat(this.ring.map(r => r.pcm)); }
 
   /** The adapter ends the link: close 1000; nothing more is sent, and nothing more from it is used. */
   finish(): void {
@@ -268,12 +274,13 @@ class Link {
 
 export function elevenLabsSttFactory(
   cfg: Config,
-  opts: { connectTimeoutMs?: number; closeTimeoutMs?: number; finalizeTimeoutMs?: number } = {},
+  opts: { connectTimeoutMs?: number; closeTimeoutMs?: number; finalizeTimeoutMs?: number; secondTryTimeoutMs?: number } = {},
 ): SttFactory {
   const timing = {
     connectTimeoutMs: opts.connectTimeoutMs ?? 5000,
     closeTimeoutMs: opts.closeTimeoutMs ?? 2000,
     finalizeTimeoutMs: opts.finalizeTimeoutMs ?? 2000,
+    secondTryTimeoutMs: opts.secondTryTimeoutMs ?? 4000,
   };
   return ({ languages }) => new Promise<SttStream>((resolve, reject) => {
     new ElevenLabsStream(cfg, [languages[0], languages[1]], timing, resolve, reject);
@@ -286,14 +293,29 @@ const MAX_PENDING_BYTES = 160_000;
 const MAX_MESSAGE_BYTES = 32_000;
 /** finalize(): 0.4 s of zero PCM with "commit":true. Less than 0.3 s of audio is throttled, and the vendor then closes. */
 const FINALIZE_PADDING = Buffer.alloc(12_800);
+/** The silence sent after a second try's speech, 1 s: the vendor commits by itself after it. */
+const SECOND_TRY_PADDING = Buffer.alloc(32_000);
 /** keepAlive(): 0.1 s of zero PCM. The vendor closes a link that receives nothing for ~15 s. */
 const KEEPALIVE_PADDING = Buffer.alloc(3_200);
 
+/** Speech sent once more on a new link because its own link answered it with an empty commit. */
+interface SecondTry {
+  /** What the new link hears, before the padding. */
+  span: Buffer;
+  startedAt: number;
+  timer: NodeJS.Timeout;
+}
+
 /** A link as the stream sees it: whether it still owes a commit, and the token lists it is holding back. */
 interface Slot {
+  /** Replaced by a new link when the slot gets its second try. */
   link: Link;
-  /** Retiring after a finalize: its next commit is its last. */
+  /** Retiring after a finalize, or on its second try: its next commit is its last. */
   owesCommit: boolean;
+  /** The link showed a non-empty partial since its last commit. */
+  spoke: boolean;
+  /** Set once, when the second try starts: a slot gets only one. */
+  secondTry?: SecondTry;
   finalizeTimer?: NodeJS.Timeout;
   /** Lists that wait for an older retiring link's commit (R84 step 6). */
   held: SttToken[][];
@@ -302,12 +324,14 @@ interface Slot {
 /**
  * The session's one stream, over a new vendor link per utterance. At any moment there is either
  * one CURRENT link (open, taking audio) or one link being OPENED, plus any RETIRING links that each
- * owe one last commit. `slots` lists every link whose token lists still matter, oldest first: a
- * list is delivered at once unless an older slot still owes its commit, and is held until then.
+ * owe one last commit (a link on its second try is one of them). `slots` lists every link whose
+ * token lists still matter, oldest first: a list is delivered at once unless an older slot still
+ * owes its commit, and is held until then.
  */
 class ElevenLabsStream implements SttStream, LinkEvents {
   private tokensCb?: (tokens: SttToken[]) => void;
   private errorCb?: (e: Error) => void;
+  private noteCb?: (event: string, fields: Record<string, string | number | boolean>) => void;
   /** True once the factory resolved: a failure before it rejects the factory instead. */
   private started = false;
   /** After the one failure, or close(): every call is a no-op and no callback fires. */
@@ -330,7 +354,7 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   constructor(
     private readonly cfg: Config,
     private readonly languages: [Lang, Lang],
-    private readonly timing: { connectTimeoutMs: number; closeTimeoutMs: number; finalizeTimeoutMs: number },
+    private readonly timing: { connectTimeoutMs: number; closeTimeoutMs: number; finalizeTimeoutMs: number; secondTryTimeoutMs: number },
     private readonly resolve: (s: SttStream) => void,
     private readonly reject: (e: Error) => void,
   ) {
@@ -379,6 +403,11 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   // -- the links' side ------------------------------------------------------------------------
 
   open(link: Link): void {
+    const again = this.slotOf(link)?.secondTry;
+    if (again !== undefined) {
+      this.sendAll(link, Buffer.concat([again.span, SECOND_TRY_PADDING]));
+      return;
+    }
     if (this.ended || this.opening?.link !== link) return;
     const slot = this.opening;
     this.opening = undefined;
@@ -386,7 +415,7 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     const queued = Buffer.concat(this.pending);
     this.pending = [];
     this.pendingBytes = 0;
-    for (let at = 0; at < queued.length; at += MAX_MESSAGE_BYTES) link.send(queued.subarray(at, at + MAX_MESSAGE_BYTES));
+    this.sendAll(link, queued);
     this.dirty = queued.length > 0;
     if (!this.started) {
       this.started = true;
@@ -400,15 +429,22 @@ class ElevenLabsStream implements SttStream, LinkEvents {
 
   partial(link: Link, tokens: SttToken[]): void {
     const slot = this.slotOf(link);
-    if (slot !== undefined) this.deliver(slot, tokens);
+    if (slot === undefined) return;
+    if (tokens.length > 0) slot.spoke = true;
+    this.deliver(slot, tokens);
   }
 
   commit(link: Link, c: Commit): void {
     const slot = this.slotOf(link);
     if (slot === undefined) return;
+    const { spoke } = slot;
+    slot.spoke = false;
+    if (c.empty && spoke && this.tryAgain(slot)) return;
     if (slot.owesCommit) {
       // A retiring link's first commit after its finalize, empty or not, is its last.
+      // So is the first commit of a second try.
       clearTimeout(slot.finalizeTimer);
+      this.endSecondTry(slot, c.empty ? "empty" : "text");
       slot.owesCommit = false;
       this.deliver(slot, c.tokens);
       link.finish();
@@ -437,19 +473,74 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     this.openLink();
   }
 
-  fail(_link: Link, err: SttError): void {
-    this.failStream(err);
+  fail(link: Link, err: SttError): void {
+    const slot = this.slotOf(link);
+    if (slot?.secondTry !== undefined) this.giveUp(slot, "failed");
+    else this.failStream(err);
   }
 
   // -- inside ---------------------------------------------------------------------------------
 
-  private openLink(): void {
+  private newLink(): Link {
     const link = new Link(this.cfg, this.languages, this.timing.connectTimeoutMs, this);
     this.sockets.add(link);
     void link.gone.then(() => this.sockets.delete(link));
-    const slot: Slot = { link, owesCommit: false, held: [] };
+    return link;
+  }
+
+  /** Opens the microphone's next link. */
+  private openLink(): void {
+    const slot: Slot = { link: this.newLink(), owesCommit: false, spoke: false, held: [] };
     this.slots.push(slot);
     this.opening = slot;
+  }
+
+  private sendAll(link: Link, pcm: Buffer): void {
+    for (let at = 0; at < pcm.length; at += MAX_MESSAGE_BYTES) link.send(pcm.subarray(at, at + MAX_MESSAGE_BYTES));
+  }
+
+  /**
+   * The vendor can show the right words and then commit nothing; the same speech on a new link almost
+   * always gives them. So the slot, in its place, gets a new link that hears the speech once more and
+   * owes its commit. False when there is nothing to try: the empty commit then stands.
+   */
+  private tryAgain(slot: Slot): boolean {
+    if (this.cfg.sttSecondTry === "off" || slot.secondTry !== undefined) return false;
+    const span = speechSpan(slot.link.heard());
+    if (span === null) return false;
+    clearTimeout(slot.finalizeTimer);
+    slot.link.finish();
+    slot.link = this.newLink();
+    slot.owesCommit = true;
+    slot.secondTry = {
+      span,
+      startedAt: performance.now(),
+      timer: setTimeout(() => this.giveUp(slot, "timeout"), this.timing.secondTryTimeoutMs),
+    };
+    if (slot === this.current) {
+      // The microphone goes on with a link of its own, as after a finalize.
+      this.current = undefined;
+      this.dirty = false;
+      this.openLink();
+    }
+    return true;
+  }
+
+  /** Stops the second try's timer and notes how it went; nothing for a slot that had none. */
+  private endSecondTry(slot: Slot, result: "text" | "empty" | "timeout" | "failed"): void {
+    const again = slot.secondTry;
+    if (again === undefined) return;
+    clearTimeout(again.timer);
+    this.noteCb?.("stt_second_try", { ms: Math.round(performance.now() - again.startedAt), bytes: again.span.length, result });
+  }
+
+  /** A second try without an answer never fails the stream: the empty commit it replaced is delivered. */
+  private giveUp(slot: Slot, result: "timeout" | "failed"): void {
+    this.endSecondTry(slot, result);
+    slot.owesCommit = false;
+    slot.link.terminate();
+    this.deliver(slot, [ENDPOINT]);
+    this.drain();
   }
 
   private slotOf(link: Link): Slot | undefined {
@@ -492,7 +583,10 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   /** Stops everything but the sockets: timers, queues and held lists. */
   private end(): void {
     this.ended = true;
-    for (const slot of this.slots) clearTimeout(slot.finalizeTimer);
+    for (const slot of this.slots) {
+      clearTimeout(slot.finalizeTimer);
+      clearTimeout(slot.secondTry?.timer);
+    }
     this.slots = [];
     this.current = undefined;
     this.opening = undefined;
@@ -517,6 +611,7 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   }
 
   onTokens(cb: (tokens: SttToken[]) => void): void { this.tokensCb = cb; }
+  onNote(cb: (event: string, fields: Record<string, string | number | boolean>) => void): void { this.noteCb = cb; }
   onError(cb: (e: Error) => void): void {
     this.errorCb = cb;
     const err = this.unheard;

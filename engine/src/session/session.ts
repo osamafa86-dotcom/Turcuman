@@ -117,6 +117,7 @@ export class Session {
       factory: deps.stt, now, keepaliveMs: this.cfg.sttKeepaliveMs, maxBufferBytes: MAX_BUFFER_BYTES,
       onTokens: tokens => this.guard(() => this.onTokens(tokens)),
       onDrop: err => this.guard(() => this.onDrop(err)),
+      onNote: (event, fields) => this.log(event, fields),
       fault: err => this.internal(err),
       track: p => this.track(p),
       keepBufferOnFailure: () => this.mode === "auto",

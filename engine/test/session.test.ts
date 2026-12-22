@@ -3,7 +3,7 @@ import { loadConfig } from "../src/config.js";
 import { encodeServerMsg, type ClientMsg, type Lang } from "../src/protocol.js";
 import { Session } from "../src/session/session.js";
 import { scriptedFactory, type ScriptedStt } from "../src/stt/fake.js";
-import { SttError, type SttFactory } from "../src/stt/types.js";
+import { SttError, type SttFactory, type SttStream } from "../src/stt/types.js";
 import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
 import { TranslationError, type AlternativesProvider, type AlternativesRequest, type TranslateRequest } from "../src/translate/types.js";
 import { ScriptedTts } from "../src/tts/fake.js";
@@ -38,6 +38,8 @@ class Harness {
   readonly stt: { factory: SttFactory; streams: ScriptedStt[] };
   /** First byte of every audio frame sent to any recogniser stream, in order. */
   readonly framesSent: number[] = [];
+  /** The note callback the session registered on each recogniser stream, in order. */
+  readonly notes: Parameters<NonNullable<SttStream["onNote"]>>[0][] = [];
   readonly translator: { script: Record<string, (string | Error)[] | Error>; requests: TranslateRequest[] };
   readonly altScript: Record<string, string[]> = {};
   readonly tts = new ScriptedTts();
@@ -52,7 +54,8 @@ class Harness {
   constructor(o: HarnessOpts = {}) {
     const stt = scriptedFactory({ failConnect: o.failConnect ?? 0 });
     const factory: SttFactory = async cfg => {
-      const s = await stt.factory(cfg);
+      const s: SttStream = await stt.factory(cfg);
+      s.onNote = cb => { this.notes.push(cb); };
       const send = s.sendAudio.bind(s);
       s.sendAudio = (pcm: Buffer): void => { this.framesSent.push(pcm[0] ?? -1); send(pcm); };
       return s;
@@ -1236,6 +1239,16 @@ describe("Session", () => {
     await h.session.close();
     h.clock.t += 9_000; // after the end, nothing more counts
     expect(h.session.pausedMs()).toBe(65_000);
+  });
+
+  test("a recogniser stream's note is logged as it is; one from a stream already closed is not", async () => {
+    await h.hello(); h.session.audio(frame()); await h.settle();
+    h.notes[0]!("stt_second_try", { ms: 480, bytes: 96000, result: "text" });
+    const lines = (): Harness["logs"] => h.logs.filter(l => l.event === "stt_second_try");
+    expect(lines()).toEqual([{ event: "stt_second_try", fields: { session: "s-test", ms: 480, bytes: 96000, result: "text" } }]);
+    await h.session.handle({ type: "pause" }); await h.settle();
+    h.notes[0]!("stt_second_try", { ms: 1, bytes: 2, result: "empty" });
+    expect(lines()).toHaveLength(1);
   });
 
   test("hello logs the pair's guest language, the mode and the voice", async () => {

@@ -622,7 +622,15 @@ Speech-to-text defaults to ElevenLabs; Soniox stays selectable with `STT_VENDOR=
   boundary; with no speech it sends an empty commit every ~35 s. `"commit":true` is answered in ~0.15–0.25 s, but with
   less than 0.3 s of uncommitted audio the vendor answers `commit_throttled` and closes the session; one message of
   0.4 s of zero PCM with `"commit":true` was always safe, answered by a commit (an empty one when there was nothing to
-  commit). Our own commit in the middle of speech damaged words in every run, so the engine never sends one. A
+  commit). Our own commit in the middle of speech damaged words in every run, so the engine never sends one.
+  Measured 2026-12-22: the vendor can show a correct partial and then send an empty commit (8–13 of 30 short replies
+  through the engine, most often on a link that heard more than about 5 s of silence first); the same audio on a new
+  link returned the words in 148 of 148 tries, in about 0.5 s. So an empty commit that follows a non-empty partial is
+  answered once by a second try: the speech in the link's last 8 s of audio, from 1.5 s before it began (found by
+  level: frames of 20 ms, voiced at −40 dBFS and a tenth of the loudest, a gap of 700 ms ends the stretch), goes to a
+  new link with 1 s of silence after it; that link's first commit, empty or not, is the utterance's, and tokens of
+  newer links wait for it. A second try that fails or takes more than 4 s gives the empty commit it replaced.
+  `STT_SECOND_TRY=off` turns it off. One log line `stt_second_try` (duration, bytes, result) is written for each. A
   connection that receives nothing is closed after ~15 s (close 1000); 100 ms of zero PCM every 10 s keeps it open, and
   150 s of silence or room noise invents no speech. A refused key still upgrades (101), then sends `auth_error` and
   closes 1000; an unknown model sends `invalid_request` and closes 1008; every error is

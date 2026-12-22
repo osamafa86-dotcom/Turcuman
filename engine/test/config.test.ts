@@ -29,7 +29,7 @@ test("every default from the global constraints", () => {
     flagConfidence: 0.3, maxUtteranceMs: 12000, forceCutLookbackMs: 6000, echoThreshold: 0.72, echoTailMs: 600,
     ttsMinChunk: 12, contextExchanges: 6, sessionMaxS: 1800, idleS: 120, helloTimeoutMs: 5000, dailyMinutes: 120,
     sttKeepaliveMs: 10000, maxTextFrame: 8192, maxAudioFrame: 6400,
-    sttVendor: "elevenlabs", elevenLabsSttModel: "scribe_v3_live", sttSilenceMs: 800,
+    sttVendor: "elevenlabs", elevenLabsSttModel: "scribe_v3_live", sttSilenceMs: 800, sttSecondTry: "on",
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
@@ -433,4 +433,10 @@ test("ECHO_TRIM is on or off, default on", () => {
   expect(loadConfig(SECRETS).echoTrim).toBe("on");
   expect(loadConfig({ ...SECRETS, ECHO_TRIM: "off" }).echoTrim).toBe("off");
   expect(() => loadConfig({ ...SECRETS, ECHO_TRIM: "auto" })).toThrow(/^ECHO_TRIM must be one of: on, off$/);
+});
+
+test("STT_SECOND_TRY is on or off, default on", () => {
+  expect(loadConfig(SECRETS).sttSecondTry).toBe("on");
+  expect(loadConfig({ ...SECRETS, STT_SECOND_TRY: "off" }).sttSecondTry).toBe("off");
+  expect(() => loadConfig({ ...SECRETS, STT_SECOND_TRY: "auto" })).toThrow(/^STT_SECOND_TRY must be one of: on, off$/);
 });

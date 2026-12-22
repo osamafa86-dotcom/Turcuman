@@ -11,6 +11,8 @@ export interface RecogniserHooks {
   onTokens: (tokens: SttToken[]) => void;
   /** The current stream failed, or opening one failed. Must not throw. */
   onDrop: (err: unknown) => void;
+  /** The current stream has something for the log: counts and codes, never text. Must not throw. */
+  onNote?: (event: string, fields: Record<string, string | number | boolean>) => void;
   /** An unexpected exception in the recogniser's own asynchronous code. Must not throw. */
   fault: (err: unknown) => void;
   /** Registers background work (an open, a close) so the session can wait for it to settle. */
@@ -100,6 +102,7 @@ export class Recogniser {
       this.stream = s;
       s.onTokens(tokens => { if (gen === this.gen) this.h.onTokens(tokens); });
       s.onError(e => { if (gen === this.gen) this.failed(e); });
+      s.onNote?.((event, fields) => { if (gen === this.gen) this.h.onNote?.(event, fields); });
       const frames = this.buffer;
       this.buffer = [];
       this.buffered = 0;

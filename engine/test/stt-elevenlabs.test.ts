@@ -692,6 +692,252 @@ describe("finalize and keepAlive", () => {
   });
 });
 
+/** PCM s16le, 16 kHz: a 300 Hz sine loud enough to be speech, `ms` long. */
+function speech(ms: number): Buffer {
+  const out = Buffer.alloc(ms * 32);
+  for (let i = 0; i < out.length / 2; i++) out.writeInt16LE(Math.round(8000 * Math.sin((2 * Math.PI * 300 * i) / 16_000)), i * 2);
+  return out;
+}
+
+describe("a second try after an empty commit", () => {
+  type Note = { event: string; fields: Record<string, string | number | boolean> };
+  /** 3 s of silence, 0.5 s of speech, 1 s of silence: the span is the last 3 s. */
+  const HEARD = Buffer.concat([zeros(96_000), speech(500), zeros(32_000)]);
+  const SPAN = HEARD.subarray(HEARD.length - 96_000);
+  const PAD = 32_000;
+  const said = (text: string) => [{ text, isFinal: true, language: "tr" }, END];
+  const maybe = (text: string) => [{ text, isFinal: false, language: "tr" }];
+
+  async function rig(over: Partial<Config> = {}, opts: Parameters<typeof elevenLabsSttFactory>[1] = OPTS) {
+    const s = await elevenLabsSttFactory({ ...cfg, ...over }, opts)({ languages: ["ar", "tr"] });
+    await until(() => conns.length === 1);
+    const notes: Note[] = [];
+    s.onNote?.((event, fields) => notes.push({ event, fields }));
+    return { s, notes, ...collect(s) };
+  }
+  const say = (s: SttStream, all = HEARD) => { for (let at = 0; at < all.length; at += 6400) s.sendAudio(all.subarray(at, at + 6400)); };
+  /** Says HEARD on the first link, which shows a partial and then commits nothing. Gives the two links opened then. */
+  async function lose(s: SttStream): Promise<{ retry: Conn; mic: Conn }> {
+    say(s);
+    await until(() => audioOf(conns[0]!).length === HEARD.length);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    await until(() => conns.length === 3 && conns.some((c, i) => i > 0 && audioOf(c).length === SPAN.length + PAD));
+    const retry = conns.slice(1).find(c => c.frames.length > 0)!;
+    return { retry, mic: conns.slice(1).find(c => c !== retry)! };
+  }
+
+  test("an empty commit after a partial is tried once more on a new link, and the words come out", async () => {
+    const { s, tokens, errors, notes } = await rig();
+    const { retry, mic } = await lose(s);
+    expect(audioOf(retry).equals(Buffer.concat([SPAN, zeros(PAD)]))).toBe(true);
+    expect(chunks(retry).every(m => m["commit"] === false && Buffer.from(String(m["audio_base_64"]), "base64").length <= 32_000)).toBe(true);
+    await until(() => conns[0]!.closed === 1000);
+    // The empty commit was not delivered; the retry link's partials are, as usual.
+    expect(tokens).toEqual([maybe("Tamam.")]);
+    expect(notes).toEqual([]);
+    partial(retry, "Tam");
+    commit(retry, [{ text: "Tamam.", end: 1.9 }]);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([maybe("Tamam."), maybe("Tam"), said("Tamam.")]);
+    await until(() => retry.closed === 1000);
+    await sleep(30);
+    expect(notes).toEqual([{ event: "stt_second_try", fields: { ms: expect.any(Number), bytes: SPAN.length, result: "text" } }]);
+    expect(Number.isInteger(notes[0]!.fields["ms"])).toBe(true);
+    // The microphone's link heard none of it and is still the current one.
+    expect(mic.frames).toEqual([]);
+    expect(conns).toHaveLength(3);
+    expect(errors).toEqual([]);
+    expect((s as unknown as { slots: unknown[] }).slots).toHaveLength(1);
+    await s.close();
+  });
+
+  test("audio that arrives during the second try comes out after the recovered words", async () => {
+    const { s, tokens, errors } = await rig();
+    const { retry, mic } = await lose(s);
+    s.sendAudio(pcm(6400, 3));
+    await until(() => audioOf(mic).length === 6400);
+    expect(audioOf(mic).equals(pcm(6400, 3))).toBe(true);
+    commit(mic, [{ text: "Evet." }]);
+    await until(() => conns.length === 4);
+    await sleep(30);
+    expect(tokens).toEqual([maybe("Tamam.")]);
+    commit(retry, [{ text: "Tamam." }]);
+    await until(() => tokens.length === 3);
+    await sleep(30);
+    expect(tokens).toEqual([maybe("Tamam."), said("Tamam."), said("Evet.")]);
+    expect(audioOf(retry)).toHaveLength(SPAN.length + PAD);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test.each([
+    ["an empty answer", (c: Conn) => emptyCommit(c), "empty"],
+    ["a close", (c: Conn) => c.ws.close(1011), "failed"],
+    ["a vendor error", (c: Conn) => send(c, { message_type: "transcriber_error", error: "x" }), "failed"],
+    ["a timeout", (_c: Conn) => {}, "timeout"],
+  ])("%s of the second try gives the endpoint alone and keeps the stream alive", async (_name, act, result) => {
+    const { s, tokens, errors, notes } = await rig({}, { ...OPTS, secondTryTimeoutMs: 250 });
+    const { retry, mic } = await lose(s);
+    partial(mic, "Evet"); // held until the second try is over
+    await sleep(20);
+    act(retry);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([maybe("Tamam."), [END], maybe("Evet")]);
+    await until(() => retry.closed !== undefined);
+    s.sendAudio(pcm(640, 5));
+    await until(() => audioOf(mic).length === 640);
+    commit(mic, [{ text: "Evet" }]);
+    await until(() => tokens.length === 4);
+    await sleep(300); // past the second try's timer
+    expect(tokens).toHaveLength(4);
+    expect(tokens[3]).toEqual(said("Evet"));
+    expect(notes.map(n => n.fields["result"])).toEqual([result]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("a second try whose connection is refused gives the endpoint alone", async () => {
+    plans = ["start", "start", { status: 503 }];
+    const { s, tokens, errors, notes } = await rig();
+    say(s);
+    s.finalize();
+    await until(() => conns.length === 2);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    await until(() => tokens.length === 2);
+    expect(tokens).toEqual([maybe("Tamam."), [END]]);
+    expect(notes.map(n => n.fields["result"])).toEqual(["failed"]);
+    expect(errors).toEqual([]);
+    s.sendAudio(pcm(640));
+    await until(() => audioOf(conns[1]!).length === 640);
+    await s.close();
+  });
+
+  test("no second try without a partial, without speech in the ring, or twice for one utterance", async () => {
+    const { s, tokens, notes } = await rig();
+    const c = conns[0]!;
+    // Speech, but no partial since the last commit (an empty partial is none).
+    say(s);
+    await until(() => audioOf(c).length === HEARD.length);
+    partial(c, "");
+    emptyCommit(c);
+    await until(() => tokens.length === 2);
+    // A partial, but the ring (the last 8 s) holds no speech any more.
+    for (let i = 0; i < 40; i++) s.sendAudio(zeros(6400));
+    await until(() => audioOf(c).length === HEARD.length + 256_000);
+    partial(c, "x");
+    emptyCommit(c);
+    await until(() => tokens.length === 4);
+    // That commit used the partial up: speech with no new one is not tried again.
+    say(s);
+    emptyCommit(c);
+    await until(() => tokens.length === 5);
+    await sleep(30);
+    expect(tokens).toEqual([[], [END], maybe("x"), [END], [END]]);
+    expect(conns).toHaveLength(1);
+    expect(notes).toEqual([]);
+    await s.close();
+
+    // The second try itself shows a partial and commits nothing: that is the end of it.
+    conns = [];
+    const again = await rig();
+    const { retry } = await lose(again.s);
+    partial(retry, "Tamam.");
+    emptyCommit(retry);
+    await until(() => again.tokens.length === 3);
+    await sleep(50);
+    expect(again.tokens).toEqual([maybe("Tamam."), maybe("Tamam."), [END]]);
+    expect(conns).toHaveLength(3);
+    expect(again.notes.map(n => n.fields["result"])).toEqual(["empty"]);
+    await again.s.close();
+  });
+
+  test("a retiring link's empty commit after a partial gets its second try too", async () => {
+    const { s, tokens, errors, notes } = await rig();
+    say(s);
+    s.finalize();
+    await until(() => conns.length === 2);
+    const mic = conns[1]!;
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    // One more connection only: finalize() already opened the microphone's.
+    const span = SPAN.length + 12_800; // the release's padding is part of what the link heard
+    await until(() => conns.length === 3 && audioOf(conns[2]!).length === span + PAD);
+    expect(audioOf(conns[2]!).equals(Buffer.concat([SPAN, zeros(12_800 + PAD)]))).toBe(true);
+    s.sendAudio(pcm(640));
+    await until(() => audioOf(mic).length === 640);
+    partial(mic, "Evet");
+    await sleep(OPTS.finalizeTimeoutMs + 50); // the release's own timer no longer runs
+    expect(errors).toEqual([]);
+    expect(tokens).toEqual([maybe("Tamam.")]);
+    commit(conns[2]!, [{ text: "Tamam." }]);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([maybe("Tamam."), said("Tamam."), maybe("Evet")]);
+    expect(notes.map(n => n.fields)).toEqual([{ ms: expect.any(Number), bytes: span, result: "text" }]);
+    expect(conns).toHaveLength(3);
+    await s.close();
+  });
+
+  test("with an older link still owing its commit, a second try's words wait for it", async () => {
+    const { s, tokens, errors } = await rig({}, { ...OPTS, finalizeTimeoutMs: 2000 });
+    s.sendAudio(pcm(3200));
+    s.finalize();
+    await until(() => conns.length === 2);
+    say(s);
+    await until(() => audioOf(conns[1]!).length === HEARD.length);
+    partial(conns[1]!, "Tamam.");
+    emptyCommit(conns[1]!);
+    await until(() => conns.slice(2).some(c => audioOf(c).length === SPAN.length + PAD));
+    commit(conns.slice(2).find(c => c.frames.length > 0)!, [{ text: "Tamam." }]);
+    await sleep(30);
+    expect(tokens).toEqual([]);
+    commit(conns[0]!, [{ text: "Evet." }]);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([said("Evet."), maybe("Tamam."), said("Tamam.")]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("close() and a stream failure during a second try end it: every socket closed, no callback after", async () => {
+    const a = await rig({}, { ...OPTS, secondTryTimeoutMs: 100 });
+    await lose(a.s);
+    await a.s.close();
+    await until(() => conns.every(c => c.closed !== undefined));
+    await sleep(150);
+    expect(a.tokens).toEqual([maybe("Tamam.")]);
+    expect(a.notes).toEqual([]);
+    expect(a.errors).toEqual([]);
+
+    conns = [];
+    const b = await rig({}, { ...OPTS, secondTryTimeoutMs: 100 });
+    const { mic } = await lose(b.s);
+    mic.ws.close(1011); // the microphone's own link fails the stream, as ever
+    await until(() => b.errors.length === 1);
+    await until(() => conns.every(c => c.closed !== undefined));
+    await sleep(150);
+    expect(b.tokens).toEqual([maybe("Tamam.")]);
+    expect(b.notes).toEqual([]);
+    expect(b.errors).toHaveLength(1);
+    await b.s.close();
+  });
+
+  test("with the setting off an empty commit is delivered as before", async () => {
+    const { s, tokens, notes } = await rig({ sttSecondTry: "off" });
+    say(s);
+    await until(() => audioOf(conns[0]!).length === HEARD.length);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    await until(() => tokens.length === 2);
+    await sleep(50);
+    expect(tokens).toEqual([maybe("Tamam."), [END]]);
+    expect(conns).toHaveLength(1);
+    expect(conns[0]!.closed).toBeUndefined();
+    expect(notes).toEqual([]);
+    await s.close();
+  });
+});
+
 describe("failures", () => {
   test("a vendor error in mid-stream fails once with its code; every socket is terminated; later calls do nothing", async () => {
     const s = await open(); const { errors, tokens } = collect(s);
