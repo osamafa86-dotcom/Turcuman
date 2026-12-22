@@ -2298,30 +2298,70 @@ describe("speaking in the gaps", () => {
     ]);
   });
 
-  test("audio released behind several translations moves up to the next one when it has waited its longest", async () => {
+  test("audio that one final after another puts back is spoken once it has waited its longest, not after them all", async () => {
     const x = await ready({ tts: new SlowTts(300), translateMs: 1500 });
     await x.say(A, "ar");
     x.partial(B, "tr");
     await talkOn(x, 5700); // u1 is parked at 1500: its longest wait ends at 7500
     commit(x);
-    for (const text of SIX.slice(1)) await x.say(text, "ar"); // each passes u1, which would wait until 14700
+    for (const text of SIX.slice(1)) await x.say(text, "ar"); // each puts u1 back; after all of them it would wait until 14700
     const seen = await timeline(x, 20_000);
     expect(seen.slice(0, 4).map(([e]) => e)).toEqual(["translated u2", "translated u3", "audio.start u1", "translated u4"]);
     expect(audioIds(seen)).toEqual(["u1", "u2", "u3", "u4", "u5", "u6", "u7"]);
     expect(shape(seen)).not.toMatch(/TA{2,}T/u);
   });
 
-  test("a new final does not overtake a sentence that waits behind released audio", async () => {
+  test("a new final goes behind the sentences that wait, and puts released audio behind the first of them", async () => {
     const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
     for (const text of SIX.slice(0, 4)) await x.say(text, "ar");
     x.partial(B, "tr");
     await pass(1500); // stale: u1 is released, behind u2, which is being translated, and ahead of u3 and u4
+    // the final moves it behind u3
     commit(x);
     const seen = await timeline(x, 20_000);
     expect(seen.map(([e]) => e)).toEqual([
-      "translated u2", "audio.start u1", "translated u3", "audio.start u2", "translated u4", "audio.start u3",
-      "translated u5", "audio.start u4", "audio.start u5",
+      "translated u2", "translated u3", "audio.start u1", "translated u4", "audio.start u2", "translated u5",
+      "audio.start u3", "audio.start u4", "audio.start u5",
     ]);
+  });
+
+  test("a talker who goes on after a commit of three sentences is not spoken over in his pauses", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 1800 });
+    for (const text of SIX.slice(0, 3)) await x.say(text, "ar");
+    const talks = [{ from: 300, to: 2000 }, { from: 3000, to: 5200 }, { from: 6200, to: 8400 }];
+    const seen = await timeline(x, 30_000, t => {
+      for (const [i, { from, to }] of talks.entries()) {
+        const text = `Cümle${" ve".repeat(i)}`;
+        if (t >= from && t < to && (t - from) % 300 === 0) x.partial(text + " daha".repeat((t - from) / 300), "tr");
+        if (t === to) commit(x, text);
+      }
+    });
+    expect(seen).toEqual([
+      ["translated u1", 1800], ["translated u2", 3600], ["translated u3", 5400], ["translated u4", 7200],
+      ["translated u5", 9000], ["audio.start u1", 9300], ["translated u6", 11100], // longest wait over at 7800: the final at 8400 does not pass u1
+      ["audio.start u2", 11400], ["audio.start u3", 11700], ["audio.start u4", 12000], ["audio.start u5", 12300], ["audio.start u6", 12600],
+    ]);
+    expect(held(x)[0]).toMatchObject({ id: "u1", ms: 7200 });
+  });
+
+  test("after speak is turned off and on, a released audio that was discarded does not hold up the next one", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    await x.say(A, "ar");
+    x.partial(B, "tr");
+    await pass(1200); // u1 is parked
+    commit(x); // u1 is released behind u2
+    await x.session.handle({ type: "config", speak: false });
+    await x.session.handle({ type: "config", speak: true });
+    let n = 2;
+    const seen = await timeline(x, 20_000, t => { // finals faster than the translator, nobody talking between them
+      if (t < 5000 && t % 500 === 0) { x.partial(`Cümle ${"ve ".repeat(++n)}`, "tr"); commit(x, `Cümle ${"ve ".repeat(n)}`); }
+    });
+    expect(audioIds(seen)).toEqual(Array.from({ length: 11 }, (_, i) => `u${i + 2}`)); // all but u1
+    // the discarded one ends at its turn, right after u2's translation; finals do not push it back
+    expect(at(x, "timing", "u1")).toBeGreaterThan(at(x, "translated", "u2"));
+    expect(at(x, "timing", "u1")).toBeLessThan(at(x, "translated", "u3"));
+    // u2's audio then waits by its own rules only
+    expect(seen.findIndex(([e]) => e === "audio.start u2")).toBeLessThan(seen.findIndex(([e]) => e === "translated u9"));
   });
 
   test("speak turned off in the moment a job parks its audio: the next utterance is still translated", async () => {

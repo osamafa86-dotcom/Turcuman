@@ -242,12 +242,13 @@ The audio of a translation does not start while someone is talking: when an utte
 less than 1.5 s ago, or earlier audio is still waiting, the audio waits; it becomes due, in order, when no utterance
 is open, or the open one has not changed for 1.5 s, or it has waited 6 s (`SPEAK_HOLD_MAX_MS`). Audio that is due
 waits for at most one sentence that is still to be translated, and a sentence that is still to be translated waits for
-at most one audio; when an utterance becomes final, audio that was waiting is spoken after one more sentence has been
-translated (that utterance's own, when nothing else is waiting), unless it has already waited 6 s, and before those 6
-s only if no one is talking by then. The text of that translation is sent without waiting, and the text of the ones
-after it waits for neither the floor nor the audio that is waiting, only, as always, for audio that is being sent. A
-replay asked for with `speak` does not wait. `SPEAK_IN_GAPS=off` turns the wait off. The speaker's own words are never
-voiced. A speech failure → `tts_failed`; the text stays.
+at most one audio. That is so when an utterance is dropped, the open one stops changing or the 6 s are over; each time
+an utterance becomes final, audio that is waiting and has not waited 6 s is put after the next sentence still to be
+translated (that utterance's own, when nothing else is waiting). Before the 6 s are over, waiting audio is spoken at
+its turn only if no one is talking by then. The text of a translation whose audio waits is sent without waiting, and
+the text of the ones after it waits for neither the floor nor the audio that is waiting, only, as always, for audio
+that is being sent. A replay asked for with `speak` does not wait. `SPEAK_IN_GAPS=off` turns the wait off. The
+speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
 The speech request asks the vendor to read numbers, times and amounts as words (`apply_text_normalization`, set by `TTS_TEXT_NORMALIZATION`, `on` by default or `off`); without it, digits were misread (09:30 → 3:00, 250 → 150), as the diagnosis report shows.
 The voice of a sentence is the session's voice kind in the language being spoken. The engine holds one voice per kind and language and tries them in this order, each id once and unset ones skipped: the kind's own; the other kind of the same sex; the two kinds of the other sex (the one with the same word, calm or clear, first); the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear kind); the other last resort. When the vendor answers 404 or 403 for a voice, the engine takes the next one for that request; any other status is a speech failure at once. If every voice is refused, the speech fails with the last status. One log line `tts_voice_fallback` (kind, language, the first refusal's status, the number of voices tried) is written for a request that needed a replacement.
 

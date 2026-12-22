@@ -502,7 +502,7 @@ export class Session {
     // Audio that waited goes behind one whole translation: a final is only a short silence, and by the time that
     // translation is done it shows whether the speaker went on.
     const job = this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt);
-    this.jobs.insert(job, this.placeOfFinal());
+    this.jobs.push(job);
     this.releaseParked(true);
     this.phase();
   }
@@ -664,40 +664,27 @@ export class Session {
   /** Whether parked audio is on its way: its job is queued again, or speaking. */
   private releasing(): boolean { return this.jobs.jobs.some(j => j.kind === "utt" && j.released !== undefined); }
 
-  /** Released audio that still waits for its turn: its place among the waiting jobs, or -1. */
-  private releasedAt(): number { return this.jobs.queued.findIndex(j => j.kind === "utt" && j.released !== undefined); }
-
-  /**
-   * Where a new final's job goes: last, but ahead of released audio, unless that has waited its longest (or a slow
-   * translator would keep it out for as long as people talk) or an earlier sentence still waits behind it.
-   */
-  private placeOfFinal(): number {
-    const queued = this.jobs.queued;
-    const at = this.releasedAt();
-    const audio = queued[at];
-    if (audio?.kind !== "utt" || audio.released?.expired !== false || queued.slice(at).some(toTranslate)) return queued.length;
-    return at;
-  }
-
   /**
    * Queues the oldest parked audio if it may be spoken; one at a time, so each is judged by the floor of its moment.
    * It goes right behind the first sentence still to be translated, so that audio and text wait for at most one of the
-   * other. `atFinal`: the sentence being translated does not count then, for the audio waits for a whole translation.
-   * Released audio that finals have passed moves up to that place once it has waited its longest.
+   * other. `atFinal`: the sentence being translated does not count, for a final makes waiting audio wait for a whole
+   * translation; audio released before is put back there too, unless it has waited its longest or was discarded.
    */
   private releaseParked(atFinal = false): void {
     if (this.done) return;
     const queued = this.jobs.queued;
-    const due = !toTranslate(this.jobs.running) && toTranslate(queued[0]) ? 1 : 0;
-    const at = this.releasedAt();
-    const out = queued[at];
-    if (out?.kind === "utt" && out.released?.expired === true && at > due) this.jobs.insert(out, due);
+    const out = queued.find((j): j is UttJob => j.kind === "utt" && j.released !== undefined);
+    const others = queued.filter(j => j !== out);
+    const behindNext = others.findIndex(toTranslate) + 1; // none waits: the final's own job is running
+    const due = !toTranslate(this.jobs.running) && toTranslate(others[0]) ? 1 : 0;
+    const waits = out?.released !== undefined && !out.released.expired && out.released.gone !== true;
+    if (atFinal && waits) this.jobs.insert(out, behindNext);
     if (this.releasing()) return;
     const next = this.floor.next();
     if (next === undefined) return;
     const { job } = next.item;
     job.released = next;
-    this.jobs.insert(job, atFinal ? queued.findIndex(toTranslate) + 1 : due); // none waits: the final's own job is running
+    this.jobs.insert(job, atFinal ? behindNext : due);
   }
 
   private async speakParked(job: UttJob, parked: Parked<UttSpeech>): Promise<void> {
