@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { sentHead, wordsOf } from "../src/segment/early.js";
 import { Segmenter, type SegEvent } from "../src/segment/segmenter.js";
 import type { SttToken } from "../src/stt/types.js";
 
@@ -280,6 +281,173 @@ describe("Segmenter", () => {
       expect(ev[0]).toMatchObject({ kind: "final", id: "u1", who: "me", lang: "ar", text: "مرحبا كيف حالك" });
       expect(ev[1]).toMatchObject({ kind: "partial", id: "u2", splitFrom: "u1" });
       expect(s.push([end()])[0]).toMatchObject({ kind: "final", id: "u2", splitFrom: "u1" });
+    });
+  });
+
+  describe("a finished sentence goes out before the commit", () => {
+    const early = () => {
+      clock.t = 0;
+      return new Segmenter({ mine: "ar", guest: "tr", flagConfidence: 0.6, maxUtteranceMs: 12000, lookbackMs: 6000, now: () => clock.t,
+        early: { afterWords: 2, stableMs: 900 } });
+    };
+    const words = (text: string, isFinal: boolean): SttToken[] =>
+      text.split(" ").filter(w => w !== "").map((w, i) => tok(i === 0 ? w : ` ${w}`, /\p{Script=Arabic}/u.test(w) ? "ar" : /\p{L}/u.test(w) ? "tr" : undefined, isFinal));
+    const at = (s: Segmenter, t: number, text: string): SegEvent[] => { clock.t = t; return s.push(words(text, false)); };
+    const commit = (s: Segmenter, t: number, text: string): SegEvent[] => { clock.t = t; return s.push([...words(text, true), end()]); };
+    const FIRST = "Merhaba, ben ev sahibiyim.";
+    /** One sentence out as u1, u2 open with «Yarın sabah daireye bakmaya». */
+    const sentOne = () => {
+      const s = early();
+      at(s, 0, FIRST);
+      at(s, 400, `${FIRST} Yarın sabah`);
+      const events = at(s, 1000, `${FIRST} Yarın sabah daireye bakmaya`);
+      expect(events.map(e => [e.kind, e.id])).toEqual([["final", "u1"], ["partial", "u2"]]);
+      return s;
+    };
+
+    test("a sentence goes out once two words follow it and it has not changed for 900 ms", () => {
+      const s = early();
+      expect(at(s, 0, FIRST)).toEqual([{ kind: "partial", id: "u1", who: "guest", lang: "tr", text: FIRST }]);
+      expect(at(s, 400, `${FIRST} Yarın sabah`)).toEqual([{ kind: "partial", id: "u1", who: "guest", lang: "tr", text: `${FIRST} Yarın sabah` }]);
+      expect(at(s, 800, `${FIRST} Yarın sabah daireye`)).toEqual([{ kind: "partial", id: "u1", who: "guest", lang: "tr", text: `${FIRST} Yarın sabah daireye` }]);
+      expect(at(s, 1000, `${FIRST} Yarın sabah daireye bakmaya`)).toEqual([
+        { kind: "final", id: "u1", who: "guest", lang: "tr", text: FIRST, flags: [], early: true },
+        { kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah daireye bakmaya" },
+      ]);
+    });
+
+    test("one word after the sentence is not enough, nor is punctuation standing alone", () => {
+      const s = early();
+      at(s, 0, `${FIRST} Yarın`);
+      expect(at(s, 2000, `${FIRST} Yarın - …`).map(e => e.kind)).toEqual(["partial"]);
+      expect(at(s, 2400, `${FIRST} Yarın sabah`).map(e => e.kind)).toEqual(["final", "partial"]);
+    });
+
+    test("a full stop at the end of the partial is not a sentence end yet", () => {
+      const s = early();
+      const out: SegEvent[] = [];
+      for (let t = 0; t <= 3000; t += 400) out.push(...at(s, t, "Tamam."));
+      expect(out.map(e => e.kind)).toEqual(["partial"]);
+    });
+
+    test("a sentence that changes starts its 900 ms again", () => {
+      const s = early();
+      at(s, 0, "Kirayı ödeyin. Geç kal");
+      for (const t of [600, 1000, 1400]) {
+        expect(at(s, t, "Kirayı ödemeniz lazım. Geç kalırsanız").filter(e => e.kind !== "partial")).toEqual([]);
+      }
+      expect(at(s, 1500, "Kirayı ödemeniz lazım. Geç kalırsanız")).toMatchObject([
+        { kind: "final", id: "u1", text: "Kirayı ödemeniz lazım.", early: true }, { kind: "partial", id: "u2", text: "Geç kalırsanız" }]);
+    });
+
+    test("a sentence keeps the time it was first seen when the one before it goes out", () => {
+      const s = early();
+      at(s, 0, `${FIRST} Yarın sabah`);
+      at(s, 600, `${FIRST} Yarın gelirim. Saat`);
+      expect(at(s, 1000, `${FIRST} Yarın gelirim. Saat onda`)).toMatchObject([{ kind: "final", id: "u1", text: FIRST }, { kind: "partial", id: "u2" }]);
+      expect(at(s, 1500, `${FIRST} Yarın gelirim. Saat onda`)).toMatchObject([
+        { kind: "final", id: "u2", text: "Yarın gelirim.", early: true }, { kind: "partial", id: "u3", text: "Saat onda" }]);
+      expect(commit(s, 2000, `${FIRST} Yarın gelirim. Saat onda.`)).toMatchObject([{ kind: "final", id: "u3", text: "Saat onda." }]);
+    });
+
+    test("the commit loses the words that went out", () => {
+      expect(commit(sentOne(), 2000, `${FIRST} Yarın sabah daireye bakmaya gelebilir miyim?`)).toEqual([
+        { kind: "final", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah daireye bakmaya gelebilir miyim?", flags: [] }]);
+    });
+
+    test.each([
+      ["changed", "Merhaba, ben ev sahibi."],
+      ["dropped", "Merhaba, ev sahibiyim."],
+      ["added", "Merhaba, ben bu ev sahibiyim."],
+      ["put in the other script", "مرحبًا، ben ev sahibiyim."],
+    ])("a commit that %s a word in the part that went out still loses exactly that part", (_, head) => {
+      expect(commit(sentOne(), 2000, `${head} Yarın gelirim.`)).toMatchObject([{ kind: "final", id: "u2", text: "Yarın gelirim." }]);
+    });
+
+    test("punctuation standing alone leaves the commit with the word before it", () => {
+      expect(commit(sentOne(), 2000, "Merhaba, ben ev sahibiyim . Yarın gelirim.")).toMatchObject([{ kind: "final", id: "u2", text: "Yarın gelirim." }]);
+    });
+
+    test("sentences of two speakers go out as two utterances", () => {
+      const s = early();
+      const text = "مرحبا، أنا جاي بخصوص الشقة. Merhaba, ben ev sahibiyim. تمام يعني";
+      at(s, 0, text);
+      expect(at(s, 900, text)).toEqual([
+        { kind: "final", id: "u1", who: "me", lang: "ar", text: "مرحبا، أنا جاي بخصوص الشقة.", flags: [], early: true },
+        { kind: "final", id: "u2", who: "guest", lang: "tr", text: FIRST, flags: [], early: true, splitFrom: "u1" },
+        { kind: "partial", id: "u3", who: "me", lang: "ar", text: "تمام يعني" },
+      ]);
+    });
+
+    test("a partial that shrinks after a sentence went out drops nothing", () => {
+      const s = sentOne();
+      expect(at(s, 1400, FIRST)).toEqual([]);
+      expect(at(s, 1600, "Merhaba, ben")).toEqual([]);
+      expect(at(s, 1700, "")).toEqual([]);
+      expect(at(s, 1800, `${FIRST} Yarın sabah daireye`)).toEqual([{ kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah daireye" }]);
+      expect(commit(s, 2500, `${FIRST} Yarın sabah daireye gelirim.`)).toMatchObject([{ kind: "final", id: "u2", text: "Yarın sabah daireye gelirim." }]);
+    });
+
+    test("a commit with nothing left drops the open rest", () => {
+      expect(commit(sentOne(), 2000, FIRST)).toEqual([{ kind: "dropped", id: "u2", reason: "noise" }]);
+    });
+
+    test("the next utterance after an endpoint starts clean", () => {
+      const s = sentOne();
+      commit(s, 2000, `${FIRST} Yarın gelirim.`);
+      // neither the words that went out nor the times they were first seen live on
+      expect(at(s, 2400, `${FIRST} Yarın sabah`)).toEqual([{ kind: "partial", id: "u3", who: "guest", lang: "tr", text: `${FIRST} Yarın sabah` }]);
+      expect(at(s, 3200, `${FIRST} Yarın sabah`)).toEqual([]);
+      expect(at(s, 3300, `${FIRST} Yarın sabah`).map(e => [e.kind, e.id])).toEqual([["final", "u3"], ["partial", "u4"]]);
+    });
+
+    test("a flush gives the open rest and starts clean", () => {
+      const s = sentOne();
+      expect(s.flush()).toMatchObject([{ kind: "final", id: "u2", text: "Yarın sabah daireye bakmaya" }]);
+      expect(at(s, 2000, FIRST)).toMatchObject([{ kind: "partial", id: "u3", text: FIRST }]);
+    });
+
+    test("push-to-talk and a segmenter without `early` send nothing early", () => {
+      const forced = early();
+      forced.forceWho("guest");
+      for (const s of [forced, seg()]) {
+        const out: SegEvent[] = [];
+        for (let t = 0; t <= 4000; t += 400) out.push(...at(s, t, `${FIRST} Yarın sabah`));
+        expect(out.map(e => e.kind)).toEqual(["partial"]);
+        expect(commit(s, 4400, `${FIRST} Yarın gelirim.`)).toEqual([
+          { kind: "final", id: "u1", who: "guest", lang: "tr", text: `${FIRST} Yarın gelirim.`, flags: [] }]);
+      }
+    });
+
+    test("an utterance begun under push-to-talk sends nothing early after the release", () => {
+      const s = early();
+      s.forceWho("guest");
+      at(s, 0, `${FIRST} Yarın sabah`);
+      s.forceWho(null);
+      expect(at(s, 2000, `${FIRST} Yarın sabah`)).toEqual([]);
+    });
+  });
+
+  describe("sentHead: how much of a message has gone out already", () => {
+    const head = (text: string, sent: string[]) => {
+      const toks = text.split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}` }));
+      return toks.slice(0, sentHead(toks, sent, "tr")).map(t => t.text).join("");
+    };
+    test("a word's key joins its pieces; punctuation standing alone belongs to the word before it", () => {
+      expect(wordsOf([{ text: "Ev" }, { text: "'DE," }, { text: " …" }, { text: " شكرًا." }], "tr").map(w => [w.key, w.end])).toEqual([["evde", 3], ["شكرا", 4]]);
+    });
+    test("nothing in common: nothing is taken", () => {
+      expect(head("Saat kaçta geleyim", ["merhaba", "ben"])).toBe("");
+    });
+    test("a revised word counts half, so it is taken rather than left", () => {
+      expect(head("انا جاية بكرا", ["انا", "جاي"])).toBe("انا جاية");
+    });
+    test("among equal distances the prefix that ends in the last word sent wins", () => {
+      // «Tamam» alone and «Tamam evet» both cost 1
+      expect(head("Tamam evet geldim", ["evet"])).toBe("Tamam evet");
+    });
+    test("among equal distances with no such prefix the shortest wins", () => {
+      expect(head("Yarın gelirim", ["evet"])).toBe("");
     });
   });
 });

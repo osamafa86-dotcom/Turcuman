@@ -60,7 +60,7 @@ function wordToken(text: string, isFinal: boolean, languages: [Lang, Lang]): Stt
 }
 
 /** Whitespace-split words, the first bare and the rest with one leading space. */
-function textTokens(text: unknown, isFinal: boolean, languages: [Lang, Lang]): SttToken[] {
+export function textTokens(text: unknown, isFinal: boolean, languages: [Lang, Lang]): SttToken[] {
   const trimmed = typeof text === "string" ? text.trim() : "";
   if (trimmed === "") return [];
   return trimmed.split(/\s+/u).map((word, i) => wordToken((i === 0 ? "" : " ") + word, isFinal, languages));
@@ -74,7 +74,7 @@ interface Commit {
   lastWordEnd?: number;
 }
 
-function parseCommit(msg: Record<string, unknown>, languages: [Lang, Lang]): Commit {
+export function parseCommit(msg: Record<string, unknown>, languages: [Lang, Lang]): Commit {
   const finals: SttToken[] = [];
   let lastWordEnd: number | undefined;
   let space = "";

@@ -1,10 +1,13 @@
 import type { Flag, Lang, Who } from "../protocol.js";
 import type { SttToken } from "../stt/types.js";
 import { hasLetters, hasSpeech, normalizeForCompare } from "../text/normalize.js";
+import { sentHead, wordsOf } from "./early.js";
 
 export type SegEvent =
   | { kind: "partial"; id: string; who: Who; lang: Lang; text: string; splitFrom?: string }
-  | { kind: "final"; id: string; who: Who; lang: Lang; text: string; flags: Flag[]; splitFrom?: string }
+  | { kind: "final"; id: string; who: Who; lang: Lang; text: string; flags: Flag[]; splitFrom?: string;
+      /** This final went out before the vendor's commit. */
+      early?: true }
   | { kind: "dropped"; id: string; reason: "noise" };
 
 interface Tok { text: string; language?: string; confidence?: number; arrival: number }
@@ -20,8 +23,16 @@ export class Segmenter {
   private forced: Who | null = null;
   private counter = 0;
   private prevWho: Who | null = null;
+  /** Keys of the words that went out early since the last endpoint. */
+  private sent: string[] = [];
+  /** For each sentence end of the last tail: the keys of all words up to it (`sent` included), and since when they are the same. */
+  private since = new Map<string, number>();
 
-  constructor(private readonly o: { mine: Lang; guest: Lang; flagConfidence: number; maxUtteranceMs: number; lookbackMs: number; now: () => number }) {}
+  constructor(private readonly o: {
+    mine: Lang; guest: Lang; flagConfidence: number; maxUtteranceMs: number; lookbackMs: number; now: () => number;
+    /** A sentence of the hypothesis goes out once `afterWords` words follow it and it is the same for `stableMs`; absent: never before the commit. */
+    early?: { afterWords: number; stableMs: number };
+  }) {}
 
   forceWho(who: Who | null): void { this.forced = who; }
 
@@ -31,7 +42,7 @@ export class Segmenter {
     this.tail = [];
     let endpoint = false;
 
-    for (const t of tokens) {
+    for (const t of this.withoutSent(tokens)) {
       if (t.endpoint) {
         endpoint = true;
         if (!this.open && this.tail.length > 0) this.openNew([]);
@@ -41,6 +52,7 @@ export class Segmenter {
         }
         this.open = null;
         this.tail = [];
+        this.forgetSent();
         continue;
       }
       const tok: Tok = { text: t.text, language: t.language, confidence: t.confidence, arrival: now };
@@ -64,8 +76,10 @@ export class Segmenter {
 
     const heard = textOf(this.tail) !== "";
     if (!this.open && heard) this.openNew([]);
-    if (this.open && this.open.finals.length === 0 && !heard) {
+    events.push(...this.sendEarly(now));
+    if (this.open && this.open.finals.length === 0 && !heard && this.sent.length === 0) {
       // R39: no final tokens and the non-final text is gone: the recogniser withdrew its hypothesis.
+      // Not after an early sentence: such a hypothesis shrinks and grows again, so the endpoint decides.
       events.push({ kind: "dropped", id: this.open.id, reason: "noise" });
       this.open = null;
     } else if (this.open) {
@@ -76,11 +90,59 @@ export class Segmenter {
   }
 
   flush(): SegEvent[] {
+    this.forgetSent();
     if (!this.open) return [];
     const open = this.open;
     const events = this.close(open, open.finals, open.finals.length === 0 ? this.tail : []);
     this.open = null;
     this.tail = [];
+    return events;
+  }
+
+  private forgetSent(): void {
+    this.sent = [];
+    this.since.clear();
+  }
+
+  /** The message without the words at its head that went out early. */
+  private withoutSent(tokens: SttToken[]): SttToken[] {
+    if (this.sent.length === 0) return tokens;
+    const endpoint = tokens.findIndex(t => t.endpoint);
+    return tokens.slice(sentHead(endpoint < 0 ? tokens : tokens.slice(0, endpoint), this.sent, this.o.guest));
+  }
+
+  /**
+   * Sends the finished sentences of the hypothesis out as finals, up to the last one that is followed by
+   * enough words and has been the same for long enough; the rest becomes the tail of a new utterance.
+   */
+  private sendEarly(now: number): SegEvent[] {
+    const early = this.o.early;
+    if (!early) return [];
+    const open = this.open;
+    const before = this.since;
+    this.since = new Map();
+    if (!open || open.forced || this.forced || open.finals.length > 0) return [];
+
+    const total = wordsOf(this.tail, this.o.guest).length;
+    let ready: { end: number; keys: string[] } | null = null;
+    let end = 0;
+    for (const sentence of this.sentences(this.tail)) {
+      end += sentence.length;
+      if (!SENTENCE_END.test(sentence[sentence.length - 1]!.text.trimEnd())) continue;
+      const keys = wordsOf(this.tail.slice(0, end), this.o.guest).map(w => w.key);
+      if (keys.length === 0) continue; // punctuation alone says nothing
+      const id = [...this.sent, ...keys].join(" ");
+      const since = before.get(id) ?? now;
+      this.since.set(id, since);
+      if (total - keys.length >= early.afterWords && now - since >= early.stableMs) ready = { end, keys };
+    }
+    if (!ready) return [];
+
+    const events = this.close(open, this.tail.slice(0, ready.end), [])
+      .map((e): SegEvent => e.kind === "final" ? { ...e, flags: [], early: true } : e);
+    this.sent.push(...ready.keys);
+    this.tail = this.tail.slice(ready.end);
+    this.openNew([]);
     return events;
   }
 
