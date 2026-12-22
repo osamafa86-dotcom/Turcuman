@@ -342,6 +342,32 @@ test("a number is never the echo of a word", () => {
   expect(heardNow(b, "250.")).toBe(false);
 });
 
+const translated = (text: string, source: string, trim = true): EchoGuard => {
+  const g = new EchoGuard({ threshold: 0.72, tailMs: 600, now: () => clock.t, trim });
+  g.speaking("u1", "tr", text, source);
+  g.spoke("u1", 3000);
+  return g;
+};
+
+test("a number the app is saying is echo, another number is not", () => {
+  for (const trim of [true, false]) {
+    const a = translated("250.", "250.", trim);
+    expect(heardNow(a, "250.", "ar")).toBe(true);
+    expect(heardNow(a, "250.", "tr")).toBe(true);
+    expect(heardNow(a, "300.")).toBe(false);
+    expect(heardNow(a, "٢٥٠")).toBe(true);
+    expect(heardNow(translated("İki yüz elli lira.", "250 ليرة", trim), "250.")).toBe(true);
+    expect(heardNow(translated("Tamam.", "تمام.", trim), "250.")).toBe(false);
+  }
+});
+
+test("a spoken number does not make a one-word reply an echo", () => {
+  const g = translated("250.", "250.");
+  expect(heardNow(g, "Tamam.")).toBe(false);
+  const t = "250. Aylık.";
+  expect(g.trim("tr", t, clock.t)).toEqual({ start: 0, end: t.length });
+});
+
 test("a short real sentence beside the echo is kept", () => {
   const g = playing(TIME);
   expect(slice(g, `${TIME} Hayır. O saatte evde değilim.`)).toBe("Hayır. O saatte evde değilim.");

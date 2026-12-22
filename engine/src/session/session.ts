@@ -619,7 +619,7 @@ export class Session {
       } else this.replays.audioStarted(job.audioId);
       this.emit({ type: "audio.start", id: job.audioId, sampleRate: 24000 });
       // R37: the echo window opens with the audio, so an echo heard before audio.end is caught too.
-      this.echo.speaking(job.audioId, job.audioLang, job.audioText);
+      this.echo.speaking(job.audioId, job.audioLang, job.audioText, job.kind === "utt" ? job.utt.text : undefined);
     }
     job.audioBytes += pcm.length;
     if (this.done) return;

@@ -9,6 +9,8 @@ interface Entry {
   words: string[];
   /** Its last sentence, normalised. */
   last: string[];
+  /** All the digits of the text, and of the utterance it translates, joined; empty when there are none. */
+  numbers: string[];
   /** audio.start. */
   audioStart: number;
   /** audio.end and the audio's duration; undefined while audio is still being sent. */
@@ -40,7 +42,7 @@ export class EchoGuard {
   ) {}
 
   /** audio.start of a translation or a replay: `text` is about to be spoken. A new text for the same id replaces the old one and its reports. */
-  speaking(id: string, lang: Lang, text: string): void {
+  speaking(id: string, lang: Lang, text: string, source?: string): void {
     this.prune();
     const pieces = new SentenceChunker(0);
     const last = [...pieces.push(text), ...pieces.flush()].at(-1) ?? text;
@@ -48,6 +50,7 @@ export class EchoGuard {
       lang,
       words: words(text, lang),
       last: words(last, lang),
+      numbers: [digitsOf(text), digitsOf(source ?? "")],
       audioStart: this.o.now(),
     });
   }
@@ -87,10 +90,18 @@ export class EchoGuard {
    * against the windows that overlap the time from `openedAt` to now, the time of the final: the turn
    * may have begun before the app spoke. With several sentences, the longest echo run at the start is
    * removed, then the longest at the end of what is left.
+   * A whole text made only of digits has no language: it is tested against the windows of every language and is
+   * echo only when its digits are those of a spoken text or of its source.
    */
   trim(lang: Lang, text: string, openedAt: number, opts: { piece?: boolean } = {}): { start: number; end: number } {
     this.prune();
     const whole = { start: 0, end: text.length };
+    const heardWords = words(text, lang);
+    if (heardWords.length > 0 && heardWords.every(w => DIGITS.test(w))) {
+      const number = digitsOf(text);
+      const to = opts.piece === true && this.o.trim !== false ? Math.max(openedAt, this.o.now()) : openedAt;
+      return this.windows(undefined, openedAt, to).some(e => e.numbers.includes(number)) ? { start: 0, end: 0 } : whole;
+    }
     const hold = this.windows(lang, openedAt, openedAt);
     if (this.o.trim === false) {
       return this.echoIn(hold, words(text, lang), null) ? { start: 0, end: 0 } : whole;
@@ -136,7 +147,8 @@ export class EchoGuard {
   /**
    * Echo of one of `live`. `edges` (the first and the last sentence of a run in a text of several
    * sentences) must each match the spoken text on their own, so a short real sentence beside an
-   * echo run is not cut with it. A run made only of digits is never echo.
+   * echo run is not cut with it. A run made only of digits is never echo here: `trim` tests a whole text of digits
+   * itself, and such a sentence at the edge of a longer text is never cut.
    */
   private echoIn(live: Entry[], heard: string[], edges: string[][] | null): boolean {
     if (heard.length === 0 || heard.every(w => DIGITS.test(w))) return false;
@@ -169,6 +181,12 @@ export class EchoGuard {
 }
 
 const DIGITS = /^\p{N}+$/u;
+
+/** All the digits of `text` joined; Arabic-Indic digits count as 0–9. */
+function digitsOf(text: string): string {
+  const ascii = text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) & 0xf));
+  return (ascii.match(/\p{N}/gu) ?? []).join("");
+}
 
 /** The words of `text` for comparison; a run of words made only of digits («10.00») is one word. */
 function words(text: string, lang: Lang): string[] {
@@ -212,8 +230,10 @@ function wholeSimilarity(heard: string[], spoken: string[]): number {
   return 1 - d / Math.max(heard.length, spoken.length);
 }
 
+/** `a` is heard, `b` was spoken. */
 function wordsEqual(a: string, b: string, ca: string[], cb: string[]): boolean {
-  if (a === b || DIGITS.test(a) || DIGITS.test(b)) return true; // digits match any one word of the other side
+  if (a === b || DIGITS.test(a)) return true; // heard digits match any one spoken word: number words come back as digits
+  if (DIGITS.test(b)) return false; // spoken digits match only digits heard
   if (ca.length < FUZZY_MIN_LETTERS || cb.length < FUZZY_MIN_LETTERS) return false;
   if (Math.abs(ca.length - cb.length) > 1) return false;
   return withinOneEdit(ca, cb);

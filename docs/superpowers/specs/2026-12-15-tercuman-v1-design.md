@@ -174,7 +174,7 @@ words. When its words tie or none has a language, and for every partial, the lan
 characters among its tokens; tokens with no language or a third language count towards the language of the token
 before them. A partial can therefore show another speaker than its final (an Arabic sentence with one long Latin
 word). When nothing decides, the utterance goes to the previous speaker, or `me` if there is none. An utterance of
-digits only goes to the speaker who did not speak last (`me` when nobody has spoken): a number alone is an answer.
+digits only has no language of its own, so it goes to the previous speaker, like any utterance nothing decides.
 Push-to-talk: the pressed side decides; audio outside a press is not sent to the recogniser; release finalises
 immediately.
 
@@ -229,16 +229,18 @@ within 600 ms after (from `playback started` until 600 ms after `playback ended`
 language, and its words match X's translation with similarity ≥ 0.72. An utterance begins when its first heard token
 arrives; its final comes later, so a window is remembered for 45 s after it closes. Three heard words or more match a
 contiguous run of X's translation; one or two heard words must match the whole translation of X or its last sentence.
-Digits are compared loosely: a run of words made only of digits counts as one word that matches any one word of the
-other text (a time spoken «onda» comes back written «10.00'da»). A heard text that is not echo as a whole, but began
-in X's window and has more than one sentence, loses the longest run of sentences at its start that is echo by the same
-rules, then the longest such run at its end; what is left is the utterance, and an utterance with nothing left is
-`dropped{echo}`. An utterance cut off another one (a language switch, or a group of sentences) is tested by the time
-the first one began. A run made only of digits is never echo. A run of sentences counts as echo only when its first
-and its last sentence each match X's translation on their own, so a short real sentence beside an echo run stays. The
-run at the end of a text, and an utterance cut off another one, are tested against the windows that overlap the time
-from the utterance's beginning to its final, since a turn can begin before the app speaks. A kept text with no letters
-is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of sentences off.
+Digits are compared loosely: a heard run of words made only of digits counts as one word that matches any one word of
+X's translation (a time spoken «onda» comes back written «10.00'da»), but digits in X's translation match only digits
+heard. A heard text made only of digits is echo, in the window of any language, only when its digits are those of X's
+translation or of the utterance that X translates. A heard text that is not echo as a whole, but began in X's window
+and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules, then
+the longest such run at its end; what is left is the utterance, and an utterance with nothing left is `dropped{echo}`.
+An utterance cut off another one (a language switch, or a group of sentences) is tested by the time the first one
+began. A sentence of digits at the edge of a longer text is never cut. A run of sentences counts as echo only when its
+first and its last sentence each match X's translation on their own, so a short real sentence beside an echo run
+stays. The run at the end of a text, and an utterance cut off another one, are tested against the windows that overlap
+the time from the utterance's beginning to its final, since a turn can begin before the app speaks. A kept text with
+no letter and no digit is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of sentences off.
 The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the

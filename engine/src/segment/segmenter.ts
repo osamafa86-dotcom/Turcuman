@@ -180,10 +180,9 @@ export class Segmenter {
   private attribute(open: Open, toks: Tok[], own: Lang | null = null): { who: Who; lang: Lang } {
     if (open.forced) return { who: open.forced, lang: open.forced === "me" ? this.o.mine : this.o.guest };
     const text = textOf(toks);
-    // Digits only have no language, whatever the tags say. A number alone is an answer: the other side speaks.
-    const lang = hasSpeech(text) && !hasLetters(text)
-      ? (this.prevWho === "me" ? this.o.guest : this.o.mine)
-      : own ?? this.decide(toks) ?? (this.prevWho === "guest" ? this.o.guest : this.o.mine);
+    // Digits only have no language, whatever the tags say: nothing decides, as for any such utterance.
+    const spoken = hasSpeech(text) && !hasLetters(text) ? null : own ?? this.decide(toks);
+    const lang = spoken ?? (this.prevWho === "guest" ? this.o.guest : this.o.mine);
     return { who: lang === this.o.mine ? "me" : "guest", lang };
   }
 

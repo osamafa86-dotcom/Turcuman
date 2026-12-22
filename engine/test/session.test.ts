@@ -533,6 +533,22 @@ describe("Session", () => {
     expect(x.out.some(o => o.type === "audio.start")).toBe(true);
   });
 
+  test("the app's own number coming back is dropped, not translated again", async () => {
+    const tts = new GatedTts();
+    const x = harness({ tts });
+    x.translator.script["250."] = ["250."];
+    await x.say("250.", "tr");
+    await until(() => x.out.some(o => o.binary), "u1 audio");
+    await x.say("250.", "tr");
+    expect(x.out).toContainEqual({ type: "dropped", id: "u2", reason: "echo" });
+    expect(x.translator.requests).toHaveLength(1);
+    await x.say("300.", "tr");
+    tts.open();
+    await x.settle();
+    expect(x.out).toContainEqual(expect.objectContaining({ type: "final", id: "u3", text: "300." }));
+    expect(x.translator.requests.map(r => r.source)).toEqual(["250.", "300."]);
+  });
+
   test("R39: a withdrawn hypothesis is dropped as noise and the phase goes back to idle; one with finals stays", async () => {
     await h.hello(); h.session.audio(frame()); await h.settle();
     h.partial("hmm", "tr");
