@@ -425,6 +425,30 @@ describe("Segmenter", () => {
       expect(out).toEqual([]);
     });
 
+    test("a partial that lost its head keeps its new sentences", () => {
+      const s = sentOne();
+      const rest = "Daire çok güzel. Kira ne kadar? Tamam peki";
+      const out = at(s, 1400, rest);
+      expect(out).toEqual([{ kind: "partial", id: "u2", who: "guest", lang: "tr", text: rest }]);
+      out.push(...at(s, 1800, rest), ...at(s, 2400, rest));
+      expect(out.slice(1)).toMatchObject([
+        { kind: "final", id: "u2", text: "Daire çok güzel. Kira ne kadar?", early: true }, { kind: "partial", id: "u3", text: "Tamam peki" }]);
+      const last = commit(s, 3000, `${FIRST} ${rest}.`);
+      expect(last).toMatchObject([{ kind: "final", id: "u3", text: "Tamam peki." }]);
+      expect([...out, ...last].filter(e => e.kind === "final" && e.text.includes("Daire çok güzel."))).toHaveLength(1);
+    });
+
+    test("a commit that keeps only half of what went out is kept whole", () => {
+      expect(commit(sentOne(), 2000, "Merhaba, ben yarın gelirim.")).toMatchObject([{ kind: "final", id: "u2", text: "Merhaba, ben yarın gelirim." }]);
+    });
+
+    test("a commit that revised the only word that went out still loses it", () => {
+      const s = early();
+      at(s, 0, "Sahibiyim. Yarın sabah");
+      expect(at(s, 900, "Sahibiyim. Yarın sabah")).toMatchObject([{ kind: "final", id: "u1", text: "Sahibiyim." }, { kind: "partial", id: "u2" }]);
+      expect(commit(s, 2000, "Sahibi. Yarın sabah gelirim.")).toMatchObject([{ kind: "final", id: "u2", text: "Yarın sabah gelirim." }]);
+    });
+
     test("a commit with nothing left drops the open rest", () => {
       expect(commit(sentOne(), 2000, FIRST)).toEqual([{ kind: "dropped", id: "u2", reason: "noise" }]);
     });
@@ -497,6 +521,19 @@ describe("Segmenter", () => {
       expect(head("Merhaba, ben", ["merhaba", "ben", "ev", "sahibiyim"], 2)).toBe("Merhaba, ben"); // exactly as far as allowed
       expect(head("Merhaba", ["merhaba", "ben", "ev", "sahibiyim"], 2)).toBe("");
       expect(head("Merhaba", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba");
+    });
+    test("one word in common among others is enough to cut at the best prefix", () => {
+      expect(head("Daire ben güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Daire ben güzel.");
+    });
+    test("no word in common: nothing is taken, though a sentence end is as near as nothing at all", () => {
+      expect(head("Daire çok güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("");
+    });
+    test("a revised word is a word in common", () => {
+      expect(head("Sahibi. Yarın", ["sahibiyim"])).toBe("Sahibi.");
+    });
+    test("among equally cheap alignments the one with more words in common counts", () => {
+      // two substitutes, or an insert and a delete around «ev»: both cost 2
+      expect(head("Ben ev.", ["ev", "yarın"])).toBe("Ben ev.");
     });
   });
 });

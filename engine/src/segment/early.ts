@@ -32,25 +32,39 @@ function substitute(a: string, b: string): number {
   return a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3) ? 0.5 : 1;
 }
 
+/** The cheapest way to read one word list for another: what it costs, and how many words it finds again (as they were or revised). */
+interface Alignment { cost: number; matched: number }
+
+/** The cheapest; among equals the one with the most words in common. */
+const cheapest = (...ways: Alignment[]): Alignment =>
+  ways.reduce((a, b) => b.cost < a.cost || (b.cost === a.cost && b.matched > a.matched) ? b : a);
+
 /**
  * How many tokens at the head of `toks` are the words `sent`: the prefix of words with the smallest
  * edit distance to them. Among equals, one that ends in the last word sent; else one that ends a
- * sentence, for whole sentences went out; else the shortest. None when even the best is further
- * away than `maxDistance`.
+ * sentence, for whole sentences went out; else the shortest. None when even the best has no word in
+ * common with them (it is new text) or is further away than `maxDistance`.
  */
 export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, maxDistance = Infinity): number {
-  const words = wordsOf(toks, lang);
   const lastSent = sent[sent.length - 1];
-  // cost[j]: distance between the words so far and the first j of `sent`
-  let cost = Array.from({ length: sent.length + 1 }, (_, j) => j);
-  let best = { distance: cost[sent.length]!, rank: 0, end: 0 };
-  words.forEach((word, i) => {
-    const next = [i + 1];
-    sent.forEach((key, j) => next.push(Math.min(cost[j]! + substitute(word.key, key), cost[j + 1]! + 1, next[j]! + 1)));
-    cost = next;
-    const distance = cost[sent.length]!;
+  // row[j]: the words so far against the first j of `sent`
+  let row: Alignment[] = Array.from({ length: sent.length + 1 }, (_, j) => ({ cost: j, matched: 0 }));
+  let best = { ...row[sent.length]!, rank: 0, end: 0 };
+  wordsOf(toks, lang).forEach((word, i) => {
+    const next: Alignment[] = [{ cost: i + 1, matched: 0 }];
+    sent.forEach((key, j) => {
+      const swap = substitute(word.key, key);
+      const [before, above, left] = [row[j]!, row[j + 1]!, next[j]!];
+      next.push(cheapest(
+        { cost: before.cost + swap, matched: before.matched + (swap < 1 ? 1 : 0) },
+        { cost: above.cost + 1, matched: above.matched },
+        { cost: left.cost + 1, matched: left.matched },
+      ));
+    });
+    row = next;
+    const whole = row[sent.length]!;
     const rank = word.key === lastSent ? 2 : word.endsSentence ? 1 : 0;
-    if (distance < best.distance || (distance === best.distance && rank > best.rank)) best = { distance, rank, end: word.end };
+    if (whole.cost < best.cost || (whole.cost === best.cost && rank > best.rank)) best = { ...whole, rank, end: word.end };
   });
-  return best.distance > maxDistance ? 0 : best.end;
+  return best.matched === 0 || best.cost > maxDistance ? 0 : best.end;
 }
