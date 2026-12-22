@@ -201,7 +201,10 @@ are taken off the head of its text when fewer than half of them differ, except a
 no word went out, which is kept. When the head is not found, the beginning of the text that matches the END of what
 went out (three words or more, at most a quarter of them differing, ending in the last word that went out) is taken off
 in the same way: that is how the text of a second try, which heard only the last seconds, is joined to what went out.
-Otherwise the text is kept whole (a repeat is preferred to a loss). An utterance with nothing left is `dropped{noise}`.
+Otherwise the text is kept whole (a repeat is preferred to a loss). Known limit: when the head is not found, a new
+sentence at the beginning of the text that repeats the last sentence that went out, or differs from it by at most a
+quarter of its words, is taken for that sentence and is not said a second time. An utterance with nothing left is
+`dropped{noise}`.
 `EARLY_SENTENCES=off` turns this off; `EARLY_AFTER_WORDS` and `EARLY_STABLE_MS` set the two numbers.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most one
