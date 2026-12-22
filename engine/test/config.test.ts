@@ -30,6 +30,7 @@ test("every default from the global constraints", () => {
     ttsMinChunk: 12, contextExchanges: 6, sessionMaxS: 1800, idleS: 120, helloTimeoutMs: 5000, dailyMinutes: 120,
     sttKeepaliveMs: 10000, maxTextFrame: 8192, maxAudioFrame: 6400,
     sttVendor: "elevenlabs", elevenLabsSttModel: "scribe_v3_live", sttSilenceMs: 800, sttSecondTry: "on",
+    earlySentences: "on", earlyAfterWords: 2, earlyStableMs: 900,
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
@@ -439,4 +440,19 @@ test("STT_SECOND_TRY is on or off, default on", () => {
   expect(loadConfig(SECRETS).sttSecondTry).toBe("on");
   expect(loadConfig({ ...SECRETS, STT_SECOND_TRY: "off" }).sttSecondTry).toBe("off");
   expect(() => loadConfig({ ...SECRETS, STT_SECOND_TRY: "auto" })).toThrow(/^STT_SECOND_TRY must be one of: on, off$/);
+});
+
+test("EARLY_SENTENCES is on or off; EARLY_AFTER_WORDS is 1-5 and EARLY_STABLE_MS 300-3000, whole numbers", () => {
+  expect(loadConfig(SECRETS)).toMatchObject({ earlySentences: "on", earlyAfterWords: 2, earlyStableMs: 900 });
+  expect(loadConfig({ ...SECRETS, EARLY_SENTENCES: "off" }).earlySentences).toBe("off");
+  for (const bad of ["On", "0", "false"]) {
+    expect(() => loadConfig({ ...SECRETS, EARLY_SENTENCES: bad }), bad).toThrow(/^EARLY_SENTENCES must be one of: on, off$/);
+  }
+  for (const [name, key, min, max] of [["EARLY_AFTER_WORDS", "earlyAfterWords", 1, 5], ["EARLY_STABLE_MS", "earlyStableMs", 300, 3000]] as const) {
+    for (const ok of [min, max]) expect(loadConfig({ ...SECRETS, [name]: String(ok) })[key], `${name}=${ok}`).toBe(ok);
+    for (const bad of [min - 1, max + 1]) {
+      expect(() => loadConfig({ ...SECRETS, [name]: String(bad) }), `${name}=${bad}`).toThrow(`${name} must be from ${min} to ${max}`);
+    }
+    expect(() => loadConfig({ ...SECRETS, [name]: `${min}.5` })).toThrow(`${name} must be an integer`);
+  }
 });

@@ -182,17 +182,28 @@ immediately.
 consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force
 after 12 000 ms of final tokens without an endpoint (cut after the last `. ? ! ؟ …` in the last 6 000 ms, otherwise
 after the last final token). When an utterance ends this way in automatic mode, its final tokens are read as sentences
-(a sentence ends at a final token ending in `. ? ! ؟ …`). Each sentence has the language of most of its words, or
-none; the word «alo» (also written «ألو») has no language, in a sentence and for the two-word switch alike.
-Consecutive sentences form groups: a sentence with no language joins the group before it (the one after it, when it is
-first), and a sentence in the other language starts a new group. Each group is its own utterance, in order: the first
-keeps the id and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives
-one utterance per turn. Text with no letter and no digit is `dropped{noise}`.
+(a sentence ends at a final token ending in `. ? ! ؟ …`). Each sentence has the language of most of its words, or none;
+the word «alo» (also written «ألو») has no language, in a sentence and for the two-word switch alike. Consecutive
+sentences form groups: a sentence with no language joins the group before it (the one after it, when it is first), and
+a sentence in the other language starts a new group. Each group is its own utterance, in order: the first keeps the id
+and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives one utterance
+per turn. Text with no letter and no digit is `dropped{noise}`. In automatic mode with the ElevenLabs recogniser a
+sentence does not wait for the endpoint: once a sentence of the recogniser's running text (ending in `. ? ! ؟ …`) has
+at least two words after it and its words have not changed for 900 ms, it and the sentences before it become final
+utterances at once, grouped by language as above, and the text after them goes on as a new utterance. This goes on only
+while the running text agrees with what went out: a later text agrees when it begins with the first word that went out
+and either holds all that went out at its head or lies inside it, with at most a quarter of the compared words
+differing; the first text that does not agree ends early sending until the endpoint. When the endpoint comes, the words
+that went out are taken off the head of its text when fewer than half of them differ, except a whole sentence of that
+head in which no word went out, which is kept; otherwise its text is kept whole (a repeat is preferred to a loss). An
+utterance with nothing left is `dropped{noise}`. `EARLY_SENTENCES=off` turns this off; `EARLY_AFTER_WORDS` and
+`EARLY_STABLE_MS` set the two numbers.
 
-**Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most
-one per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the
-matching translated words the same way; the engine strips the markers and reports offsets. Markers never reach a
-client. If the model returns unbalanced or no markers, the translation has no flags and the source flag stays.
+**Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most one
+per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the matching
+translated words the same way; the engine strips the markers and reports offsets. Markers never reach a client. If the
+model returns unbalanced or no markers, the translation has no flags and the source flag stays. A sentence that went
+out before the endpoint has no confidence values, so it is never flagged.
 
 **Phase.** After each event the engine sends the messages the event produces, then works out the phase and sends
 `state` if `phase` or `who` changed. Opening an utterance is an event of its own, so its `state{hearing}` comes before
@@ -249,18 +260,18 @@ recogniser, `state{paused}`. Resume → `state{idle}`; the recogniser reopens on
 **Fix.** Replaces the flagged range, sends `revised`, aborts any speech of that utterance, re-translates and re-speaks it
 before anything else in the queue.
 
-**Limits.** One session per install id at a time, enforced by replacing the older connection: it is closed with 4409.
-A session ends after 1800 s, or after 120 s without audio while not paused, with close 4408 and no `error`. Each
-install id has 120 minutes a day; paused time does not count. When they run out, at connect or mid-session, the engine
-sends `error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes
-first) does not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more,
-then closes. The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its
-id, sizes, times and codes: for a final its language, speaker and word count, whether it began while the app was
-speaking and whether it was cut off another utterance; for a dropped one the reason and how long it was open. When a
-session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS, and the peak level.
-The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is dropped, at most 3
-replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the server-wide or
-per-address caps are refused before the upgrade with HTTP 503 or 429.
+**Limits.** One session per install id at a time, enforced by replacing the older connection: it is closed with 4409. A
+session ends after 1800 s, or after 120 s without audio while not paused, with close 4408 and no `error`. Each install
+id has 120 minutes a day; paused time does not count. When they run out, at connect or mid-session, the engine sends
+`error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes first) does
+not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more, then closes.
+The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its id, sizes,
+times and codes: for a final its language, speaker and word count, whether it began while the app was speaking, whether
+it was cut off another utterance and whether it went out before the endpoint; for a dropped one the reason and how long
+it was open. When a session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS,
+and the peak level. The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is
+dropped, at most 3 replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the
+server-wide or per-address caps are refused before the upgrade with HTTP 503 or 429.
 
 ## 5. Client behaviour (shared by Android and iOS)
 
@@ -652,6 +663,10 @@ Speech-to-text defaults to ElevenLabs; Soniox stays selectable with `STT_VENDOR=
   and English in Latin script; the per-commit `language_code` is null or wrong, so the engine takes each word's
   language from its script. Known limits: (a) in automatic mode the commit alone takes ~0.8 s of silence, so the first
   translated text comes ~0.3–0.5 s later than the 1000 ms target; push-to-talk meets it; (b) speech with no 0.8 s pause
-  is translated at the pause, or at ~35 s when the vendor commits by itself; (c) a reply that starts less than 0.8 s
-  after the other speaker stays on the same connection and the same commit; (d) a commit that arrives between a release
-  and the answer to its finalize ends that link, so speech that restarted in that fraction of a second is lost.
+  gives its sentences as they complete (about 1.5 s after each, measured 2026-12-22); only its last sentence waits for
+  the pause, or for ~35 s when the vendor commits by itself; (c) a reply that starts less than 0.8 s after the other
+  speaker stays on the same connection and the same commit; its sentences still come out one by one, each to its
+  speaker, while the running text keeps agreeing with what went out; in quick one-word turns it often stops agreeing (a
+  greeting whose script flips), and the rest of the exchange then waits for the commit (6 of 32 recorded timelines,
+  7–10 s); (d) a commit that arrives between a release and the answer to its finalize ends that link, so speech that
+  restarted in that fraction of a second is lost.

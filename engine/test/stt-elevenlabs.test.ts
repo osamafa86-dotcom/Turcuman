@@ -1273,15 +1273,19 @@ describe("a Session through the adapter (M12)", () => {
   const HELLO: Extract<ClientMsg, { type: "hello" }> = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
 
   /** A Session on elevenLabsSttFactory against the local vendor server, with the fake translator and speech. */
-  function sessionRig() {
+  function sessionRig(now: () => number = Date.now) {
     const out: ServerMsg[] = [];
     const logs: string[] = [];
     const tts = new ScriptedTts();
     const session = new Session({
       stt: elevenLabsSttFactory(cfg, OPTS),
-      translator: new ScriptedTranslator({ "merhaba dünya": ["مرحبا ", "بالعالم."] }),
+      translator: new ScriptedTranslator({
+        "merhaba dünya": ["مرحبا ", "بالعالم."],
+        "Merhaba, ben ev sahibiyim.": ["مرحبا، أنا صاحب البيت."],
+        "Yarın sabah gelirim.": ["سآتي غدا صباحا."],
+      }),
       alternatives: new ScriptedAlternatives({}),
-      tts, config: cfg, now: Date.now, sessionId: "s-eleven",
+      tts, config: cfg, now, sessionId: "s-eleven",
       send: msg => out.push(msg), sendAudio: () => {}, log: event => logs.push(event),
     });
     const of = (type: ServerMsg["type"]) => out.filter(m => m.type === type);
@@ -1326,6 +1330,27 @@ describe("a Session through the adapter (M12)", () => {
     expect(of("final")).toEqual([{ type: "final", id: "u1", who: "guest", lang: "tr", text: "merhaba dünya", flags: [] }]);
     expect(of("translated")).toEqual([{ type: "translated", id: "u1", lang: "ar", text: "مرحبا بالعالم.", flags: [] }]);
     await until(() => conns[0]!.closed === 1000); // the retiring link is closed after its commit
+    await session.close();
+    expect(logs).not.toContain("stt_drop");
+  });
+
+  test("automatic: a sentence goes out from the partials, and the commit completes it without repeating it", async () => {
+    const clock = { t: 1_000_000 };
+    const { session, logs, of } = sessionRig(() => clock.t);
+    await session.handle(HELLO);
+    session.audio(pcm(1280));
+    await until(() => conns.length === 1 && audioOf(conns[0]!).length === 1280);
+    partial(conns[0]!, "Merhaba, ben ev sahibiyim.");
+    await until(() => of("partial").length === 1);
+    clock.t += 1000;
+    partial(conns[0]!, "Merhaba, ben ev sahibiyim. Yarın sabah");
+    await until(() => of("translated").length === 1); // no commit has been sent
+    expect(of("final")).toMatchObject([{ id: "u1", who: "guest", text: "Merhaba, ben ev sahibiyim." }]);
+    const words = "Merhaba, ben ev sahibiyim. Yarın sabah gelirim.".split(" ");
+    commit(conns[0]!, words.map((text, i) => ({ text, start: i * 0.005, end: (i + 1) * 0.005 })));
+    await until(() => of("translated").length === 2);
+    expect(of("final").map(m => m.type === "final" && [m.id, m.text])).toEqual([
+      ["u1", "Merhaba, ben ev sahibiyim."], ["u2", "Yarın sabah gelirim."]]);
     await session.close();
     expect(logs).not.toContain("stt_drop");
   });

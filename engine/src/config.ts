@@ -31,6 +31,12 @@ export interface Config {
   sttSilenceMs: number;
   /** ElevenLabs only: speech answered with an empty commit is sent once more on a new link; off drops it. */
   sttSecondTry: "on" | "off";
+  /** ElevenLabs only: a finished sentence of the running text goes out before the vendor's commit. */
+  earlySentences: "on" | "off";
+  /** ElevenLabs only: how many words must follow such a sentence. */
+  earlyAfterWords: number;
+  /** ElevenLabs only: how long such a sentence must have been unchanged (ms). */
+  earlyStableMs: number;
   /** Soniox only. */
   sonioxModel: string;
   /** R76: which vendor serves translation and word alternatives. */
@@ -220,6 +226,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     elevenLabsSttModel: str("ELEVENLABS_STT_MODEL", "scribe_v3_live"),
     sttSilenceMs: int("STT_SILENCE_MS", 800, 500, 3000),
     sttSecondTry: oneOf("STT_SECOND_TRY", ["on", "off"] as const, "on"),
+    earlySentences: oneOf("EARLY_SENTENCES", ["on", "off"] as const, "on"),
+    earlyAfterWords: int("EARLY_AFTER_WORDS", 2, 1, 5),
+    earlyStableMs: int("EARLY_STABLE_MS", 900, 300, 3000),
     sonioxModel: str("SONIOX_MODEL", "stt-rt-v5"),
     translationVendor: vendor,
     translationModel: str("TRANSLATION_MODEL", VENDOR_MODELS[vendor]),

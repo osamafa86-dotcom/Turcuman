@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { loadConfig } from "../src/config.js";
+import { loadConfig, type Config } from "../src/config.js";
 import { encodeServerMsg, type ClientMsg, type Lang } from "../src/protocol.js";
 import { Session } from "../src/session/session.js";
 import { scriptedFactory, type ScriptedStt } from "../src/stt/fake.js";
@@ -29,6 +29,8 @@ interface HarnessOpts {
   alternatives?: AlternativesProvider;
   failConnect?: number;
   dailyRemainingS?: number;
+  /** Settings that differ from `config`. */
+  config?: Partial<Config>;
 }
 
 const live: Harness[] = [];
@@ -79,7 +81,7 @@ class Harness {
       translator,
       alternatives: o.alternatives ?? new ScriptedAlternatives(this.altScript),
       tts: o.tts ?? this.tts,
-      config,
+      config: { ...config, ...o.config },
       now: o.now ?? (() => this.clock.t),
       sessionId: "s-test",
       ...(o.dailyRemainingS !== undefined ? { dailyRemainingS: o.dailyRemainingS } : {}),
@@ -1440,5 +1442,73 @@ describe("Session", () => {
     await h.session.handle({ type: "fix", id: "u1", flag: 0, replacement: "⟦العصر⟧" });
     expect(h.out.find(o => o.type === "revised")).toEqual({ type: "revised", id: "u1", text: "ممكن أشوفه بعد العصر؟", flags: [] });
     await h.settle();
+  });
+});
+
+describe("early sentences: a finished sentence goes out before the recogniser's commit", () => {
+  const FIRST = "Merhaba, ben ev sahibiyim.";
+  const REST = "Yarın sabah daireye bakmaya gelirim.";
+
+  /** The hypothesis of a speaker who goes on after `FIRST`: it has stood for 1 s when two more words follow it. */
+  async function speak(h: Harness): Promise<void> {
+    h.session.audio(frame());
+    await h.settle();
+    for (const [ms, text] of [[0, FIRST], [400, `${FIRST} Yarın sabah`], [600, `${FIRST} Yarın sabah daireye bakmaya`]] as const) {
+      h.clock.t += ms;
+      h.current()!.emit(finalTokens(text, "tr").map(t => ({ ...t, isFinal: false })));
+    }
+    await h.settle();
+  }
+
+  async function commit(h: Harness): Promise<void> {
+    h.current()!.emit([...finalTokens(`${FIRST} ${REST}`, "tr"), END]);
+    await h.settle();
+  }
+
+  const finals = (h: Harness) => h.out.filter(o => o.type === "final");
+  const finalLogs = (h: Harness) => h.logs.filter(l => l.event === "final").map(l => l.fields);
+  const scripted = (o: HarnessOpts = {}): Harness => {
+    const h = harness(o);
+    h.translator.script[FIRST] = ["مرحبا، أنا صاحب البيت."];
+    h.translator.script[REST] = ["سآتي غدا صباحا لرؤية الشقة."];
+    return h;
+  };
+
+  test("a sentence is translated before the recogniser's commit when the speaker goes on", async () => {
+    const h = scripted();
+    await h.hello();
+    await speak(h);
+    expect(finals(h)).toEqual([{ type: "final", id: "u1", who: "guest", lang: "tr", text: FIRST, flags: [] }]);
+    expect(h.ofId("u1")).toContain("translated");
+
+    await commit(h);
+    expect(finals(h).slice(1)).toEqual([{ type: "final", id: "u2", who: "guest", lang: "tr", text: REST, flags: [] }]);
+    expect(h.translator.requests.map(r => r.source)).toEqual([FIRST, REST]);
+    expect(finalLogs(h)).toMatchObject([{ id: "u1", early: true }, { id: "u2", early: false }]);
+    expect(h.invalid).toEqual([]);
+  });
+
+  test.each([
+    ["EARLY_SENTENCES=off", { earlySentences: "off" }],
+    ["another recogniser, with EARLY_SENTENCES=on", { sttVendor: "soniox", earlySentences: "on" }],
+  ] as const)("with %s the same partials give one final at the commit", async (_name, over) => {
+    const h = harness({ config: over });
+    await h.hello();
+    await speak(h);
+    expect(finals(h)).toEqual([]);
+    await commit(h);
+    expect(finals(h)).toMatchObject([{ id: "u1", text: `${FIRST} ${REST}` }]);
+    expect(finalLogs(h)).toMatchObject([{ id: "u1", early: false }]);
+  });
+
+  test("in push-to-talk nothing is final before the release", async () => {
+    const h = scripted();
+    await h.hello({ mode: "ptt" });
+    await h.session.handle({ type: "ptt", who: "guest", down: true });
+    await speak(h);
+    expect(finals(h)).toEqual([]);
+    await h.session.handle({ type: "ptt", who: "guest", down: false });
+    await commit(h);
+    expect(finals(h)).toMatchObject([{ id: "u1", who: "guest", text: `${FIRST} ${REST}` }]);
   });
 });

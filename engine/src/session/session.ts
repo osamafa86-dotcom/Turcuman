@@ -461,7 +461,7 @@ export class Session {
     this.log("final", {
       id, chars: text.length, flagged: utt.flags.length > 0, lang: ev.lang, who: ev.who,
       words: text.split(/\s+/u).filter(w => w !== "").length,
-      play: utt.play, split: ev.splitFrom !== undefined,
+      play: utt.play, split: ev.splitFrom !== undefined, early: ev.early === true,
     });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
@@ -496,9 +496,12 @@ export class Session {
   }
 
   private newSegmenter(): Segmenter {
+    // ElevenLabs only: a recogniser whose final tokens arrive over several pushes would lose a repeated word as already sent.
+    const early = this.cfg.earlySentences === "on" && this.cfg.sttVendor === "elevenlabs";
     const s = new Segmenter({
       mine: MINE, guest: this.guest, flagConfidence: this.cfg.flagConfidence,
       maxUtteranceMs: this.cfg.maxUtteranceMs, lookbackMs: this.cfg.forceCutLookbackMs, now: () => this.deps.now(),
+      ...(early ? { early: { afterWords: this.cfg.earlyAfterWords, stableMs: this.cfg.earlyStableMs } } : {}),
     });
     s.forceWho(this.forced);
     this.utts.newSegmenter();
