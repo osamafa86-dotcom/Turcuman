@@ -1,14 +1,14 @@
 import type { Flag, Lang, Who } from "../protocol.js";
 import type { SttToken } from "../stt/types.js";
-import { hasLetters } from "../text/normalize.js";
+import { hasLetters, normalizeForCompare } from "../text/normalize.js";
 
 export type SegEvent =
-  | { kind: "partial"; id: string; who: Who; lang: Lang; text: string }
-  | { kind: "final"; id: string; who: Who; lang: Lang; text: string; flags: Flag[] }
+  | { kind: "partial"; id: string; who: Who; lang: Lang; text: string; splitFrom?: string }
+  | { kind: "final"; id: string; who: Who; lang: Lang; text: string; flags: Flag[]; splitFrom?: string }
   | { kind: "dropped"; id: string; reason: "noise" };
 
 interface Tok { text: string; language?: string; confidence?: number; arrival: number }
-interface Open { id: string; finals: Tok[]; forced: Who | null; lastKey: string | null }
+interface Open { id: string; finals: Tok[]; forced: Who | null; lastKey: string | null; from: string | null }
 
 const SENTENCE_END = /[.?!؟…]$/u;
 const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
@@ -37,7 +37,7 @@ export class Segmenter {
         if (!this.open && this.tail.length > 0) this.openNew([]);
         if (this.open) {
           // finals if any, else this message's own non-final tokens; never an earlier push's tail
-          events.push(this.close(this.open, this.open.finals, this.open.finals.length === 0 ? this.tail : []));
+          events.push(...this.close(this.open, this.open.finals, this.open.finals.length === 0 ? this.tail : []));
         }
         this.open = null;
         this.tail = [];
@@ -51,8 +51,8 @@ export class Segmenter {
       const at = this.switchIndex(open);
       if (at >= 0) {
         const carried = open.finals.splice(at);
-        events.push(this.close(open, open.finals, []));
-        this.openNew(carried);
+        events.push(...this.close(open, open.finals, []));
+        this.openNew(carried, open.from ?? open.id);
       }
     }
 
@@ -78,14 +78,14 @@ export class Segmenter {
   flush(): SegEvent[] {
     if (!this.open) return [];
     const open = this.open;
-    const ev = this.close(open, open.finals, open.finals.length === 0 ? this.tail : []);
+    const events = this.close(open, open.finals, open.finals.length === 0 ? this.tail : []);
     this.open = null;
     this.tail = [];
-    return [ev];
+    return events;
   }
 
-  private openNew(finals: Tok[]): void {
-    this.open = { id: `u${++this.counter}`, finals, forced: this.forced, lastKey: null };
+  private openNew(finals: Tok[], from: string | null = null): void {
+    this.open = { id: `u${++this.counter}`, finals, forced: this.forced, lastKey: null, from };
   }
 
   private shouldCut(now: number): boolean {
@@ -110,13 +110,13 @@ export class Segmenter {
     }
     const head = open.finals.slice(0, at);
     const rest = open.finals.slice(at);
-    const ev = this.close(open, head, []);
+    const events = this.close(open, head, []);
     this.open = null;
     if (rest.length > 0 || textOf(this.tail) !== "") {
-      this.openNew(rest);
+      this.openNew(rest, open.from);
       this.open!.forced = open.forced; // same speech: the remainder keeps its parent's speaker even if forceWho changed since
     }
-    return [ev];
+    return events;
   }
 
   private pairLang(t: Tok): Lang | null {
@@ -125,6 +125,7 @@ export class Segmenter {
 
   /** Language of a word: character majority of its tagged tokens; null on tie or none. */
   private wordLang(toks: Tok[]): Lang | null {
+    if (this.isAlo(textOf(toks))) return null;
     let m = 0, g = 0;
     for (const t of toks) {
       const n = t.text.replace(/\s/gu, "").length;
@@ -189,18 +190,66 @@ export class Segmenter {
     const key = `${who}|${lang}|${text}`;
     if (key === open.lastKey) return null;
     open.lastKey = key;
-    return { kind: "partial", id: open.id, who, lang, text };
+    return { kind: "partial", id: open.id, who, lang, text, ...(open.from ? { splitFrom: open.from } : {}) };
   }
 
-  private close(open: Open, finals: Tok[], tail: Tok[]): SegEvent {
-    const toks = [...finals, ...tail];
-    const raw = toks.map(t => t.text).join("");
-    const text = raw.trim();
-    const { who, lang } = this.attribute(open, toks);
-    if (!hasLetters(text)) return { kind: "dropped", id: open.id, reason: "noise" };
-    this.prevWho = who;
-    const lead = raw.length - raw.trimStart().length;
-    return { kind: "final", id: open.id, who, lang, text, flags: this.flags(finals, lead) };
+  /** Final tokens as sentences: one ends at a token ending in `. ? ! ؟ …`; tokens after the last such token form the last. */
+  private sentences(finals: Tok[]): Tok[][] {
+    const out: Tok[][] = [];
+    let cur: Tok[] = [];
+    for (const t of finals) {
+      cur.push(t);
+      if (SENTENCE_END.test(t.text.trimEnd())) { out.push(cur); cur = []; }
+    }
+    if (cur.length > 0) out.push(cur);
+    return out;
+  }
+
+  /** True when every word is «alo» or «ألو»: Arabic «ألو» comes back written «Alo», so such a text has no language. */
+  private isAlo(text: string): boolean {
+    const alo = (words: string[]): boolean => words.length > 0 && words.every(w => w === "alo" || w === "الو");
+    return alo(normalizeForCompare(text, this.o.mine)) || alo(normalizeForCompare(text, this.o.guest));
+  }
+
+  /** Language of a sentence; null when it is only «alo», on a tie, or when nothing is tagged. */
+  private sentenceLang(toks: Tok[]): Lang | null {
+    return this.isAlo(textOf(toks)) ? null : this.decide(toks);
+  }
+
+  /** Consecutive sentences of one language form a group; a sentence with no language joins the group before it (after it, when first). */
+  private groups(finals: Tok[]): Tok[][] {
+    const groups: { lang: Lang | null; toks: Tok[] }[] = [];
+    let lead: Tok[] = [];
+    for (const sentence of this.sentences(finals)) {
+      const lang = this.sentenceLang(sentence);
+      const last = groups[groups.length - 1];
+      if (lang === null) {
+        if (last) last.toks.push(...sentence); else lead.push(...sentence);
+      } else if (last && last.lang === lang) {
+        last.toks.push(...sentence);
+      } else {
+        groups.push({ lang, toks: [...lead, ...sentence] });
+        lead = [];
+      }
+    }
+    return groups.length === 0 ? [finals] : groups.map(g => g.toks);
+  }
+
+  private close(open: Open, finals: Tok[], tail: Tok[]): SegEvent[] {
+    const whole = [...finals, ...tail].map(t => t.text).join("").trim();
+    if (!hasLetters(whole)) return [{ kind: "dropped", id: open.id, reason: "noise" }];
+    const groups = tail.length === 0 && !open.forced ? this.groups(finals) : [finals];
+    const parent = open.from ?? open.id;
+    return groups.map((group, i) => {
+      const toks = i === groups.length - 1 ? [...group, ...tail] : group;
+      const raw = toks.map(t => t.text).join("");
+      const { who, lang } = this.attribute(open, toks);
+      this.prevWho = who;
+      const lead = raw.length - raw.trimStart().length;
+      const id = i === 0 ? open.id : `u${++this.counter}`;
+      const from = i === 0 ? open.from : parent;
+      return { kind: "final", id, who, lang, text: raw.trim(), flags: this.flags(group, lead), ...(from ? { splitFrom: from } : {}) };
+    });
   }
 
   private flags(finals: Tok[], lead: number): Flag[] {

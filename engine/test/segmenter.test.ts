@@ -179,4 +179,70 @@ describe("Segmenter", () => {
     expect(finals.some(f => f.text.endsWith("Ah"))).toBe(false);
     expect(finals.map(f => f.text).join(" ").split(/\s+/).filter(Boolean)).toHaveLength(15);
   });
+  describe("turns inside one commit", () => {
+    const sentence = (text: string): SttToken[] =>
+      text.split(" ").map((w, i) => tok(i === 0 ? w : ` ${w}`, /\p{Script=Arabic}/u.test(w) ? "ar" : /\p{L}/u.test(w) ? "tr" : undefined));
+    const finals = (s: Segmenter, text: string) => s.push([...sentence(text), end()]).filter(e => e.kind === "final");
+
+    test("one commit with turns of both languages becomes one utterance per turn", () => {
+      const out = finals(seg(), "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler. نعم. Evet.");
+      expect(out.map(e => [e.id, (e as { who: string }).who, (e as { lang: string }).lang, (e as { text: string }).text])).toEqual([
+        ["u1", "guest", "tr", "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"],
+        ["u2", "me", "ar", "تمام."], ["u3", "guest", "tr", "Tamam."], ["u4", "me", "ar", "شكرًا."],
+        ["u5", "guest", "tr", "Teşekkürler."], ["u6", "me", "ar", "نعم."], ["u7", "guest", "tr", "Evet."],
+      ]);
+      expect("splitFrom" in out[0]!).toBe(false);
+      for (const e of out.slice(1)) expect((e as { splitFrom?: string }).splitFrom).toBe("u1");
+    });
+
+    test("sentences of one language stay one utterance, exactly as before", () => {
+      const out = finals(seg(), "Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin.");
+      expect(out).toEqual([{ kind: "final", id: "u1", who: "guest", lang: "tr",
+        text: "Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin.", flags: [] }]);
+      expect("splitFrom" in out[0]!).toBe(false);
+    });
+
+    test("a sentence that is only «Alo» takes its neighbours' language", () => {
+      expect(finals(seg(), "السلام عليكم. Alo. ما فهمت عليك منيح.")).toEqual([
+        { kind: "final", id: "u1", who: "me", lang: "ar", text: "السلام عليكم. Alo. ما فهمت عليك منيح.", flags: [] }]);
+      expect(finals(seg(), "ألو. Merhaba, ben geldim.")).toEqual([
+        { kind: "final", id: "u1", who: "guest", lang: "tr", text: "ألو. Merhaba, ben geldim.", flags: [] }]);
+    });
+
+    test("an utterance that is only «Alo» is decided by script, as before", () => {
+      expect(finals(seg(), "Alo.")).toEqual([{ kind: "final", id: "u1", who: "guest", lang: "tr", text: "Alo.", flags: [] }]);
+    });
+
+    test("a sentence with no letters joins the one before it", () => {
+      const out = finals(seg(), "Fiyatı şu. 250. تمام.");
+      expect(out).toEqual([
+        { kind: "final", id: "u1", who: "guest", lang: "tr", text: "Fiyatı şu. 250.", flags: [] },
+        { kind: "final", id: "u2", who: "me", lang: "ar", text: "تمام.", flags: [], splitFrom: "u1" }]);
+    });
+
+    test("push-to-talk never splits", () => {
+      const s = seg(); s.forceWho("me");
+      expect(finals(s, "تمام. Tamam. Evet.")).toEqual([{ kind: "final", id: "u1", who: "me", lang: "ar", text: "تمام. Tamam. Evet.", flags: [] }]);
+    });
+
+    test("flags after a split are positions in the piece's own text", () => {
+      const s = seg();
+      const ev = s.push([tok("Merhaba.", "tr"), tok(" ممكن", "ar"), tok(" أشوفه", "ar", true, 0.3), tok(" اليوم؟", "ar"), end()]);
+      expect(ev[1]).toMatchObject({ kind: "final", id: "u2", who: "me", lang: "ar", text: "ممكن أشوفه اليوم؟", flags: [{ n: 0, start: 5, end: 10 }] });
+    });
+
+    test("the previous speaker is the last piece's", () => {
+      const s = seg();
+      finals(s, "تمام. Evet.");
+      expect(s.push([tok("Hmm.", undefined), end()])[0]).toMatchObject({ kind: "final", who: "guest", lang: "tr" });
+    });
+
+    test("the remainder of a word-switch split names the utterance it came from", () => {
+      const s = seg();
+      const ev = s.push(sentence("مرحبا كيف حالك Merhaba nasılsın"));
+      expect(ev[0]).toMatchObject({ kind: "final", id: "u1", who: "me", lang: "ar", text: "مرحبا كيف حالك" });
+      expect(ev[1]).toMatchObject({ kind: "partial", id: "u2", splitFrom: "u1" });
+      expect(s.push([end()])[0]).toMatchObject({ kind: "final", id: "u2", splitFrom: "u1" });
+    });
+  });
 });

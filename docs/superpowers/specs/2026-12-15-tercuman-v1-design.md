@@ -176,7 +176,7 @@ to the recogniser; release finalises immediately.
 
 **Utterance boundaries.** An utterance ends at the recogniser's endpoint, or when the language switches for two
 consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force after 12 000 ms of final tokens without an endpoint (cut after the last
-`. ? ! ؟ …` in the last 6 000 ms, otherwise after the last final token). Text with no letters is `dropped{noise}`.
+`. ? ! ؟ …` in the last 6 000 ms, otherwise after the last final token). When an utterance ends this way in automatic mode, its final tokens are read as sentences (a sentence ends at a final token ending in `. ? ! ؟ …`). Each sentence has the language carrying most of its characters, or none; a sentence that is only the word «alo» (also written «ألو») has none. Consecutive sentences form groups: a sentence with no language joins the group before it (the one after it, when it is first), and a sentence in the other language starts a new group. Each group is its own utterance, in order: the first keeps the id and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives one utterance per turn. Text with no letters is `dropped{noise}`.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most
 one per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the
