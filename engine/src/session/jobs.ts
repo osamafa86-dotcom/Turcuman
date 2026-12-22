@@ -73,16 +73,13 @@ export class JobQueue<J> {
     this.pump();
   }
 
-  /** Right behind the last waiting job that matches, or ahead of every waiting job when none does. */
-  pushBehind(job: J, match: (job: J) => boolean): void {
-    this.waiting.splice(this.waiting.findLastIndex(match) + 1, 0, job);
-    this.pump();
-  }
+  /** The waiting jobs in order, without the running one. */
+  get queued(): J[] { return [...this.waiting]; }
 
-  /** Right ahead of the first waiting job that matches, or last when none does. */
-  pushAhead(job: J, match: (job: J) => boolean): void {
-    const at = this.waiting.findIndex(match);
-    this.waiting.splice(at < 0 ? this.waiting.length : at, 0, job);
+  /** Puts a job at a place among the waiting ones (0: the next to run); one that waits already moves there. */
+  insert(job: J, at: number): void {
+    this.waiting = this.waiting.filter(j => j !== job);
+    this.waiting.splice(at, 0, job);
     this.pump();
   }
 

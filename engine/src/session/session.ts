@@ -499,11 +499,11 @@ export class Session {
     });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
-    // Audio that waited goes behind this translation, also when it was released before: a final is only a short silence,
-    // and by the time the translation is done it shows whether the speaker went on.
+    // Audio that waited goes behind this translation: a final is only a short silence, and by the time the translation
+    // is done it shows whether the speaker went on.
     const job = this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt);
-    this.jobs.pushAhead(job, j => j.kind === "utt" && j.released !== undefined);
-    this.releaseParked();
+    this.jobs.insert(job, this.placeOfFinal());
+    this.releaseParked(job);
     this.phase();
   }
 
@@ -664,17 +664,40 @@ export class Session {
   /** Whether parked audio is on its way: its job is queued again, or speaking. */
   private releasing(): boolean { return this.jobs.jobs.some(j => j.kind === "utt" && j.released !== undefined); }
 
+  /** Released audio that still waits for its turn: its place among the waiting jobs, or -1. */
+  private releasedAt(): number { return this.jobs.queued.findIndex(j => j.kind === "utt" && j.released !== undefined); }
+
   /**
-   * Queues the oldest parked audio if it may be spoken: next, but behind the utterances that wait to be translated,
-   * so that a backlog of audio does not hold up their text. One at a time, so each is judged by the floor of its moment.
+   * Where a new final's job goes: last, but ahead of released audio, unless that has waited its longest (or a slow
+   * translator would keep it out for as long as people talk) or an earlier sentence still waits behind it.
    */
-  private releaseParked(): void {
-    if (this.done || this.releasing()) return;
+  private placeOfFinal(): number {
+    const queued = this.jobs.queued;
+    const at = this.releasedAt();
+    const audio = queued[at];
+    if (audio?.kind !== "utt" || audio.released?.expired !== false || queued.slice(at).some(toTranslate)) return queued.length;
+    return at;
+  }
+
+  /**
+   * Queues the oldest parked audio if it may be spoken; one at a time, so each is judged by the floor of its moment.
+   * `final`: the job of the utterance that has just become final; the audio goes right behind it. Otherwise it goes
+   * right behind the first sentence still to be translated, so that audio and text wait for at most one of the other.
+   * Released audio that finals have passed moves up to that place once it has waited its longest.
+   */
+  private releaseParked(final?: UttJob): void {
+    if (this.done) return;
+    const queued = this.jobs.queued;
+    const due = !toTranslate(this.jobs.running) && toTranslate(queued[0]) ? 1 : 0;
+    const at = this.releasedAt();
+    const out = queued[at];
+    if (out?.kind === "utt" && out.released?.expired === true && at > due) this.jobs.insert(out, due);
+    if (this.releasing()) return;
     const next = this.floor.next();
     if (next === undefined) return;
     const { job } = next.item;
     job.released = next;
-    this.jobs.pushBehind(job, j => j.kind === "utt" && j.stage === "translate");
+    this.jobs.insert(job, final === undefined ? due : queued.indexOf(final) + 1); // a running final is not among them: 0
   }
 
   private async speakParked(job: UttJob, parked: Parked<UttSpeech>): Promise<void> {
@@ -897,6 +920,9 @@ export class Session {
     try { this.deps.log(event, { session: this.id, ...fields }); } catch { /* logging never breaks a session */ }
   }
 }
+
+/** An utterance's job that has no translation yet. */
+const toTranslate = (j: Job | null | undefined): boolean => j?.kind === "utt" && j.stage === "translate";
 
 /** A recogniser failure for the log: its code, and the vendor's HTTP status or close code when known (M8). Never text. */
 function sttFields(err: unknown): Record<string, string | number> {

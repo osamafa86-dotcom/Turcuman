@@ -2198,6 +2198,111 @@ describe("speaking in the gaps", () => {
     expect(lost(x)).toHaveLength(1);
   });
 
+  const SIX = ["مرحبا يا صديقي", "كيف حالك اليوم", "أين البيت الجديد", "كم الإيجار الشهري", "متى نلتقي غدا", "شكرا جزيلا لك"];
+  /** Runs for `ms`, `step` ms at a time, and gives when each `translated` and `audio.start` was sent, in order. */
+  async function timeline(x: Harness, ms: number, during: (t: number) => void = () => {}, step = 50): Promise<[string, number][]> {
+    const t0 = Date.now();
+    const seen: [string, number][] = [];
+    let from = x.out.length;
+    for (let t = 0; t < ms; t += step) {
+      during(t);
+      await pass(step);
+      for (const o of x.out.slice(from)) if (o.type === "translated" || o.type === "audio.start") seen.push([`${o.type} ${o.id}`, Date.now() - t0]);
+      from = x.out.length;
+    }
+    return seen;
+  }
+  /** "T" for a translation and "A" for an audio, in order. */
+  const shape = (seen: [string, number][]): string => seen.map(([e]) => (e.startsWith("audio") ? "A" : "T")).join("");
+  const audioIds = (seen: [string, number][]): string[] => seen.filter(([e]) => e.startsWith("audio")).map(([e]) => e.split(" ")[1]!);
+
+  test("a burst of finals, then a phantom utterance: the audio starts before the third translation, and takes turns with the rest", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    for (const text of SIX) await x.say(text, "ar");
+    x.partial("Evet.", "tr"); // never changes and never ends
+    const seen = await timeline(x, 20_000);
+    expect(seen).toEqual([
+      ["translated u1", 900], ["translated u2", 1800], // u1's audio is released at 1500, when the phantom is stale
+      ["audio.start u1", 2100], ["translated u3", 3000], ["audio.start u2", 3300], ["translated u4", 4200],
+      ["audio.start u3", 4500], ["translated u5", 5400], ["audio.start u4", 5700], ["translated u6", 6600],
+      ["audio.start u5", 6900], ["audio.start u6", 7200],
+    ]);
+  });
+
+  test("three audios parked and three sentences to translate when the floor frees: one and one, in turn", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    for (const text of SIX) await x.say(text, "ar");
+    x.partial("Evet", "tr");
+    const seen = await timeline(x, 20_000, t => {
+      if (t > 0 && t < 2700 && t % 300 === 0) x.partial(`Evet${" ve".repeat(t / 300)}`, "tr");
+      if (t === 2750) x.partial("", "tr"); // u1 to u3 are parked, u4 is being translated
+    });
+    expect(shape(seen)).toBe("TTTTATATAAAA");
+    expect(audioIds(seen)).toEqual(["u1", "u2", "u3", "u4", "u5", "u6"]);
+  });
+
+  test("a translator slower than the talk does not keep the waiting audio out until the talk ends", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 1650 });
+    let n = 0;
+    const seen = await timeline(x, 80_000, t => {
+      if (t >= 30_000) return;
+      const at = t % 1500;
+      if (at === 0) n++;
+      const text = `Cümle${" ve".repeat(n)}`;
+      if (at < 1450 && at % 300 === 0) x.partial(text + " daha".repeat(at / 300), "tr");
+      if (at === 1450) commit(x, text);
+    });
+    const parkedAt = seen[0]![1];
+    const first = seen.find(([e]) => e.startsWith("audio"))!;
+    expect(first[0]).toBe("audio.start u1");
+    expect(first[1]).toBeLessThanOrEqual(parkedAt + 6000 + 2 * 1650);
+    expect(audioIds(seen)).toEqual(Array.from({ length: 20 }, (_, i) => `u${i + 1}`));
+    expect(shape(seen)).not.toMatch(/TA{2,}T/u);
+  });
+
+  test("audio that has waited its longest is not passed by a new final", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    await x.say(A, "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 6600); // u1 is parked at 900: its longest wait ends at 6900
+    commit(x); // u2's translation runs to 7500; u1 is released behind it
+    x.partial("Bir", "tr");
+    await pass(200);
+    x.partial("Bir şey", "tr");
+    await pass(200); // 7000: u1 has waited its longest
+    commit(x, "Bir şey daha");
+    await pass(20_000);
+    expect(x.out.filter(o => o.type === "audio.start" || o.type === "translated").map(o => `${o.type} ${o.id}`)).toEqual([
+      "translated u1", "translated u2", "audio.start u1", "translated u3", "audio.start u2", "audio.start u3",
+    ]);
+  });
+
+  test("audio released behind several translations moves up to the next one when it has waited its longest", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 1500 });
+    await x.say(A, "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 5700); // u1 is parked at 1500: its longest wait ends at 7500
+    commit(x);
+    for (const text of SIX.slice(1)) await x.say(text, "ar"); // each passes u1, which would wait until 14700
+    const seen = await timeline(x, 20_000);
+    expect(seen.slice(0, 4).map(([e]) => e)).toEqual(["translated u2", "translated u3", "audio.start u1", "translated u4"]);
+    expect(audioIds(seen)).toEqual(["u1", "u2", "u3", "u4", "u5", "u6", "u7"]);
+    expect(shape(seen)).not.toMatch(/TA{2,}T/u);
+  });
+
+  test("a new final does not overtake a sentence that waits behind released audio", async () => {
+    const x = await ready({ tts: new SlowTts(300), translateMs: 900 });
+    for (const text of SIX.slice(0, 4)) await x.say(text, "ar");
+    x.partial(B, "tr");
+    await pass(1500); // stale: u1 is released, behind u2, which is being translated, and ahead of u3 and u4
+    commit(x);
+    const seen = await timeline(x, 20_000);
+    expect(seen.map(([e]) => e)).toEqual([
+      "translated u2", "audio.start u1", "translated u3", "audio.start u2", "translated u4", "audio.start u3",
+      "translated u5", "audio.start u4", "audio.start u5",
+    ]);
+  });
+
   test("speak turned off in the moment a job parks its audio: the next utterance is still translated", async () => {
     const x = await ready();
     await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
