@@ -588,6 +588,135 @@ describe("Segmenter", () => {
       s.forceWho(null);
       expect(at(s, 2000, `${FIRST} Yarın sabah`)).toEqual([]);
     });
+
+    describe("holdEarly: the open utterance began while the app was speaking", () => {
+      const NEXT = `${FIRST} Yarın sabah`;
+      /** The next utterance sends its first sentence early, as `id`. */
+      const sendsEarly = (s: Segmenter, t: number, id: string): void => {
+        at(s, t, NEXT);
+        expect(at(s, t + 900, NEXT)).toMatchObject([{ kind: "final", id, text: FIRST, early: true }, { kind: "partial", text: "Yarın sabah" }]);
+      };
+
+      test("nothing of it goes out before the endpoint; the utterance after the endpoint sends early again", () => {
+        const s = early();
+        const out = at(s, 0, FIRST);
+        s.holdEarly();
+        const long = `${FIRST} Yarın sabah daireye bakmaya gelirim. Saat onda`;
+        for (let t = 400; t <= 4000; t += 400) out.push(...at(s, t, long));
+        expect(out.map(e => [e.kind, e.id])).toEqual([["partial", "u1"], ["partial", "u1"]]);
+        expect(commit(s, 4400, `${long} olur.`)).toEqual([{ kind: "final", id: "u1", who: "guest", lang: "tr", text: `${long} olur.`, flags: [] }]);
+        sendsEarly(s, 5000, "u2");
+      });
+
+      test("after a sentence went out it changes nothing", () => {
+        const s = sentOne();
+        s.holdEarly();
+        const more = `${FIRST} Yarın sabah daireye bakmaya gelirim. Saat onda`;
+        at(s, 1400, more);
+        expect(at(s, 2300, more)).toMatchObject([
+          { kind: "final", id: "u2", text: "Yarın sabah daireye bakmaya gelirim.", early: true }, { kind: "partial", id: "u3", text: "Saat onda" }]);
+      });
+
+      test("a flush ends it, and so does the withdrawal of the held utterance", () => {
+        const flushed = early();
+        at(flushed, 0, FIRST);
+        flushed.holdEarly();
+        expect(flushed.flush()).toMatchObject([{ kind: "final", id: "u1", text: FIRST }]);
+        sendsEarly(flushed, 1000, "u2");
+
+        const withdrawn = early();
+        at(withdrawn, 0, "Mer");
+        withdrawn.holdEarly();
+        expect(at(withdrawn, 200, "")).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
+        sendsEarly(withdrawn, 1000, "u2");
+      });
+
+      test("with nothing open there is nothing to hold", () => {
+        const s = early();
+        s.holdEarly();
+        expect(commit(s, 0, "Tamam.")).toMatchObject([{ kind: "final", id: "u1", text: "Tamam." }]);
+        s.holdEarly(); // an utterance that was whole when it first appeared
+        sendsEarly(s, 1000, "u2");
+      });
+    });
+
+    test("a number with a full stop is not a sentence end for early sending", () => {
+      const s = early();
+      at(s, 0, "Daire 3. katta oturuyoruz");
+      // «Daire 3.» has two words after it and has stood for 2 s
+      expect(at(s, 2000, "Daire 3. katta oturuyoruz")).toEqual([]);
+      at(s, 2400, "Daire 3. katta. Kira 250. Yarın gelin");
+      expect(at(s, 3300, "Daire 3. katta. Kira 250. Yarın gelin")).toEqual([
+        { kind: "final", id: "u1", who: "guest", lang: "tr", text: "Daire 3. katta.", flags: [], early: true },
+        { kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Kira 250. Yarın gelin" }]);
+      // the commit's own grouping is as it was: the number's sentence is a sentence of the final
+      expect(commit(s, 4000, "Daire 3. katta. Kira 250. Yarın gelin.")).toEqual([
+        { kind: "final", id: "u2", who: "guest", lang: "tr", text: "Kira 250. Yarın gelin.", flags: [] }]);
+    });
+
+    describe("what the endpoint did with the words that went out, for the log", () => {
+      type Counts = { sent: number; removed: number; whole: boolean; frozen: boolean };
+      const counting = () => {
+        clock.t = 0;
+        const counts: Counts[] = [];
+        const s = new Segmenter({ mine: "ar", guest: "tr", flagConfidence: 0.6, maxUtteranceMs: 12000, lookbackMs: 6000, now: () => clock.t,
+          early: { afterWords: 2, stableMs: 900 }, onReconciled: c => counts.push(c) });
+        return { s, counts };
+      };
+      /** `FIRST` went out (four words); «Yarın sabah daireye bakmaya» is open. */
+      const one = () => {
+        const { s, counts } = counting();
+        at(s, 0, FIRST);
+        at(s, 400, `${FIRST} Yarın sabah`);
+        at(s, 1000, `${FIRST} Yarın sabah daireye bakmaya`);
+        expect(counts).toEqual([]);
+        return { s, counts };
+      };
+
+      test("once per endpoint at which words had gone out: how many, and how many left the commit", () => {
+        const { s, counts } = one();
+        commit(s, 2000, `${FIRST} Yarın gelirim.`);
+        expect(counts).toEqual([{ sent: 4, removed: 4, whole: false, frozen: false }]);
+        // nothing went out before the next endpoint: nothing is told
+        commit(s, 3000, "Tamam.");
+        expect(counts).toHaveLength(1);
+      });
+
+      test("a commit kept whole, and one that came after early sending had stopped", () => {
+        const kept = one();
+        commit(kept.s, 2000, "Merhaba, ben yarın gelirim.");
+        expect(kept.counts).toEqual([{ sent: 4, removed: 0, whole: true, frozen: false }]);
+
+        const frozen = one();
+        at(frozen.s, 1400, "Daire çok güzel. Kira ne");
+        commit(frozen.s, 2000, `${FIRST} Daire çok güzel.`);
+        expect(frozen.counts).toEqual([{ sent: 4, removed: 4, whole: false, frozen: true }]);
+      });
+
+      test("a sentence of the head that is kept is not counted as removed; an endpoint alone is a commit kept whole", () => {
+        const { s, counts } = one();
+        commit(s, 2000, `Alo. ${FIRST} Yarın gelirim.`);
+        expect(counts).toEqual([{ sent: 4, removed: 4, whole: false, frozen: false }]);
+
+        const alone = one();
+        alone.s.push([end()]);
+        expect(alone.counts).toEqual([{ sent: 4, removed: 0, whole: true, frozen: false }]);
+      });
+
+      test("a flush tells nothing, and neither does a segmenter that sends nothing early", () => {
+        const { s, counts } = one();
+        s.flush();
+        expect(counts).toEqual([]);
+        const off: Counts[] = [];
+        clock.t = 0;
+        const plain = new Segmenter({ mine: "ar", guest: "tr", flagConfidence: 0.6, maxUtteranceMs: 12000, lookbackMs: 6000, now: () => clock.t,
+          onReconciled: c => off.push(c) });
+        at(plain, 0, `${FIRST} Yarın sabah`);
+        at(plain, 2000, `${FIRST} Yarın sabah`);
+        commit(plain, 3000, `${FIRST} Yarın sabah gelirim.`);
+        expect(off).toEqual([]);
+      });
+    });
   });
 
   describe("sentHead: how much of a message has gone out already", () => {
@@ -675,6 +804,65 @@ describe("Segmenter", () => {
       expect(sentHead(tokens("Merhaba, ben. Daire güzel."), sent, "tr", "commit")).toMatchObject({ head: 0, kept: [] });
       // a partial keeps nothing of its head
       expect(sentHead([{ text: "Merhaba." }, { text: " Daire." }, { text: " Ben" }], ["merhaba", "ben"], "tr", "partial").kept).toEqual([]);
+    });
+
+    describe("a commit that begins in the middle of what went out (a second try heard only the last seconds)", () => {
+      const SENT = ["merhaba", "ben", "ev", "sahibiyim", "yarın", "sabah", "daireye", "bakmaya", "gelirim"];
+      const tokens = (text: string) => text.split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}` }));
+      /** What is left of a commit. */
+      const left = (text: string, sent: string[] = SENT) => {
+        const toks = tokens(text);
+        const { head, kept } = sentHead(toks, sent, "tr", "commit");
+        return [...kept.flatMap(([from, to]) => toks.slice(from, to)), ...toks.slice(head)].map(t => t.text).join("").trim();
+      };
+
+      test("it loses its beginning that is the end of what went out", () => {
+        expect(head("Daireye bakmaya gelirim. Saat onda olur.", SENT, "commit")).toBe("Daireye bakmaya gelirim.");
+        expect(head("Yarın sabah daireye bakmaya gelirim. Saat onda olur.", SENT, "commit")).toBe("Yarın sabah daireye bakmaya gelirim.");
+        // all of it went out: nothing is left
+        expect(left("Sabah daireye bakmaya gelirim.")).toBe("");
+        // a revised word is the same word, in the middle and at the end
+        expect(head("Daireye bakmayı gelirim. Saat onda", SENT, "commit")).toBe("Daireye bakmayı gelirim.");
+        expect(head("Daireye bakmaya geliriz. Saat onda", SENT, "commit")).toBe("Daireye bakmaya geliriz.");
+        // the longest end it matches: words that went out twice leave twice
+        const twice = [...SENT.slice(0, 8), "tamam", "peki", "olur", "tamam", "peki", "olur"];
+        expect(head("Tamam peki olur. Tamam peki olur. Yarın", twice, "commit")).toBe("Tamam peki olur. Tamam peki olur.");
+      });
+
+      test("an overlap of two words is not enough", () => {
+        expect(head("Bakmaya gelirim. Saat onda olur.", SENT, "commit")).toBe("");
+        expect(head("Gelirim. Saat onda olur.", SENT, "commit")).toBe("");
+      });
+
+      test("more than a quarter of the words differing is not enough", () => {
+        // one of three
+        expect(head("Daireye çıkmaya gelirim. Saat onda", SENT, "commit")).toBe("");
+        expect(head("Daireye gelirim. Saat onda", SENT, "commit")).toBe("");
+        // one of four is a quarter, be it changed, missing (wherever it was) or added; two of four is not
+        expect(head("Sabah daireye çıkmaya gelirim. Saat onda", SENT, "commit")).toBe("Sabah daireye çıkmaya gelirim.");
+        expect(head("Sabah daireye gelirim. Saat onda", SENT, "commit")).toBe("Sabah daireye gelirim.");
+        expect(head("Sabah bakmaya gelirim. Saat onda", SENT, "commit")).toBe("Sabah bakmaya gelirim.");
+        expect(head("Sabah daireye de bakmaya gelirim. Saat onda", SENT, "commit")).toBe("Sabah daireye de bakmaya gelirim.");
+        expect(head("Akşam daireye çıkmaya gelirim. Saat onda", SENT, "commit")).toBe("");
+        expect(head("Sabah gelirim. Saat onda", SENT, "commit")).toBe("");
+      });
+
+      test("a beginning that does not end in the last word that went out stays", () => {
+        // five of the words that went out, in order, but not the last one
+        expect(head("Yarın sabah daireye bakmaya. Saat onda olur.", SENT, "commit")).toBe("");
+        expect(head("Ben ev sahibiyim. Saat onda olur.", SENT, "commit")).toBe("");
+      });
+
+      test("only a commit, and only when the head is not found", () => {
+        expect(head("Daireye bakmaya gelirim. Saat onda", SENT, "partial")).toBe("");
+        // the head is there: it leaves as ever, and the same words said again after it stay
+        expect(left("Tamam peki olur. Tamam peki olur. Yarın gelin.", ["tamam", "peki", "olur"])).toBe("Tamam peki olur. Yarın gelin.");
+      });
+
+      test("a whole sentence inside that beginning that never went out is kept", () => {
+        expect(left("Sabah daireye bakmaya gelirim. Saat onda olur.")).toBe("Saat onda olur.");
+        expect(left("Yarın sabah daireye. Peki. Bakmaya gelirim. Saat onda olur.")).toBe("Peki. Saat onda olur.");
+      });
     });
   });
 

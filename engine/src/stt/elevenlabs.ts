@@ -293,8 +293,8 @@ const MAX_PENDING_BYTES = 160_000;
 const MAX_MESSAGE_BYTES = 32_000;
 /** finalize(): 0.4 s of zero PCM with "commit":true. Less than 0.3 s of audio is throttled, and the vendor then closes. */
 const FINALIZE_PADDING = Buffer.alloc(12_800);
-/** The silence sent after a second try's speech, 1 s: the vendor commits by itself after it. */
-const SECOND_TRY_PADDING = Buffer.alloc(32_000);
+/** Newer speech handed to the microphone's new link waits in pieces of 0.2 s. */
+const LATER_PIECE_BYTES = 6_400;
 /** keepAlive(): 0.1 s of zero PCM. The vendor closes a link that receives nothing for ~15 s. */
 const KEEPALIVE_PADDING = Buffer.alloc(3_200);
 
@@ -350,6 +350,11 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   private finalizeWaiting = false;
   /** Every socket not yet closed, finished links included, so close() can wait for them. */
   private readonly sockets = new Set<Link>();
+  /**
+   * The silence sent after a second try's speech, after which the vendor commits by itself: 0.6 s more than
+   * the silence it waits for, and 1 s at least.
+   */
+  private readonly secondTryPadding: Buffer;
 
   constructor(
     private readonly cfg: Config,
@@ -358,6 +363,7 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     private readonly resolve: (s: SttStream) => void,
     private readonly reject: (e: Error) => void,
   ) {
+    this.secondTryPadding = Buffer.alloc(Math.max(1000, cfg.sttSilenceMs + 600) * (BYTES_PER_SECOND / 1000));
     this.openLink();
   }
 
@@ -405,7 +411,7 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   open(link: Link): void {
     const second = this.slotOf(link)?.secondTry;
     if (second !== undefined) {
-      this.sendAll(link, Buffer.concat([second.again, SECOND_TRY_PADDING]));
+      this.sendAll(link, Buffer.concat([second.again, this.secondTryPadding]));
       return;
     }
     if (this.ended || this.opening?.link !== link) return;
@@ -431,6 +437,8 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     const slot = this.slotOf(link);
     if (slot === undefined) return;
     if (tokens.length > 0) slot.spoke = true;
+    // A new link's first partial can be empty. On a second try it would withdraw the utterance that waits for this link's commit.
+    else if (slot.secondTry !== undefined) return;
     this.deliver(slot, tokens);
   }
 
@@ -439,7 +447,11 @@ class ElevenLabsStream implements SttStream, LinkEvents {
     if (slot === undefined) return;
     const { spoke } = slot;
     slot.spoke = false;
-    if (c.empty && spoke && this.tryAgain(slot)) return;
+    if (c.empty && spoke) {
+      const second = this.tryAgain(slot);
+      if (second === "started") return;
+      this.noteCb?.("stt_empty_commit", { tried: false, reason: second });
+    }
     if (slot.owesCommit) {
       // A retiring link's first commit after its finalize, empty or not, is its last.
       // So is the first commit of a second try.
@@ -502,16 +514,17 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   /**
    * The vendor can show the right words and then commit nothing; the same speech on a new link almost
    * always gives them. So the slot, in its place, gets a new link that hears the speech once more and
-   * owes its commit. False when there is nothing to try: the empty commit then stands.
+   * owes its commit. When there is nothing to try, the reason: the empty commit then stands.
    */
-  private tryAgain(slot: Slot): boolean {
-    if (this.cfg.sttSecondTry === "off" || slot.secondTry !== undefined) return false;
+  private tryAgain(slot: Slot): "started" | "off" | "already_tried" | "no_speech" | "still_running" {
+    if (this.cfg.sttSecondTry === "off") return "off";
+    if (slot.secondTry !== undefined) return "already_tried";
     const heard = slot.link.heard();
     // A finalize ended a retiring link's speech, however little silence the link heard after it: it is
     // judged with the padding that will follow it, so nothing in it counts as newer speech.
-    const span = speechSpan(slot.owesCommit ? Buffer.concat([heard, SECOND_TRY_PADDING]) : heard);
-    if (span === null) return false;
-    const again = slot.owesCommit ? span.again.subarray(0, -SECOND_TRY_PADDING.length) : span.again;
+    const span = speechSpan(slot.owesCommit ? Buffer.concat([heard, this.secondTryPadding]) : heard);
+    if (typeof span === "string") return span;
+    const again = slot.owesCommit ? span.again.subarray(0, -this.secondTryPadding.length) : span.again;
     clearTimeout(slot.finalizeTimer);
     slot.link.finish();
     slot.link = this.newLink();
@@ -522,14 +535,17 @@ class ElevenLabsStream implements SttStream, LinkEvents {
       timer: setTimeout(() => this.giveUp(slot, "timeout"), this.timing.secondTryTimeoutMs),
     };
     if (slot === this.current) {
-      // The microphone goes on with a link of its own, which starts with speech newer than the commit.
+      // The microphone goes on with a link of its own, which starts with speech newer than the commit: what the
+      // pending queue can hold of it, in pieces, so that the queue's bound takes the oldest of it and never all of it.
       this.current = undefined;
       this.dirty = false;
-      this.pending = span.later.length > 0 ? [span.later] : [];
-      this.pendingBytes = span.later.length;
+      const later = span.later.subarray(Math.max(0, span.later.length - MAX_PENDING_BYTES));
+      this.pending = [];
+      for (let at = 0; at < later.length; at += LATER_PIECE_BYTES) this.pending.push(later.subarray(at, at + LATER_PIECE_BYTES));
+      this.pendingBytes = later.length;
       this.openLink();
     }
-    return true;
+    return "started";
   }
 
   /** Stops the second try's timer and notes how it went; nothing for a slot that had none. */

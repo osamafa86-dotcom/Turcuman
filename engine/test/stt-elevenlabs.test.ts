@@ -9,6 +9,7 @@ import { Session } from "../src/session/session.js";
 import { elevenLabsSttFactory, elevenLabsSttUrl } from "../src/stt/elevenlabs.js";
 import { SttError, type SttStream, type SttToken } from "../src/stt/types.js";
 import { ScriptedAlternatives, ScriptedTranslator } from "../src/translate/fake.js";
+import type { Translator } from "../src/translate/types.js";
 import { ScriptedTts } from "../src/tts/fake.js";
 
 /** R95 (R98): the engine refuses an APP_TOKEN shorter than 6 characters. */
@@ -704,7 +705,9 @@ describe("a second try after an empty commit", () => {
   /** 3 s of silence, 0.5 s of speech, 1 s of silence: the span is the last 3 s. */
   const HEARD = Buffer.concat([zeros(96_000), speech(500), zeros(32_000)]);
   const SPAN = HEARD.subarray(HEARD.length - 96_000);
-  const PAD = 32_000;
+  /** The silence after the speech: 0.6 s more than the 0.8 s the vendor waits for. */
+  const PAD = 44_800;
+  const noTry = (reason: string): Note => ({ event: "stt_empty_commit", fields: { tried: false, reason } });
   const said = (text: string) => [{ text, isFinal: true, language: "tr" }, END];
   const maybe = (text: string) => [{ text, isFinal: false, language: "tr" }];
 
@@ -867,7 +870,8 @@ describe("a second try after an empty commit", () => {
     await sleep(30);
     expect(tokens).toEqual([[], [END], maybe("x"), [END], [END]]);
     expect(conns).toHaveLength(1);
-    expect(notes).toEqual([]);
+    // only an empty commit that follows a partial is worth a note
+    expect(notes).toEqual([noTry("no_speech")]);
     await s.close();
 
     // The second try itself shows a partial and commits nothing: that is the end of it.
@@ -880,8 +884,135 @@ describe("a second try after an empty commit", () => {
     await sleep(50);
     expect(again.tokens).toEqual([maybe("Tamam."), maybe("Tamam."), [END]]);
     expect(conns).toHaveLength(3);
-    expect(again.notes.map(n => n.fields["result"])).toEqual(["empty"]);
+    expect(again.notes).toEqual([noTry("already_tried"), { event: "stt_second_try", fields: { ms: expect.any(Number), bytes: SPAN.length, result: "empty" } }]);
     await again.s.close();
+  });
+
+  test("speech that is still running when the empty commit comes, with nothing before it, gets no second try", async () => {
+    const { s, tokens, notes } = await rig();
+    const heard = Buffer.concat([zeros(96_000), speech(1000)]);
+    say(s, heard);
+    await until(() => audioOf(conns[0]!).length === heard.length);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    await until(() => tokens.length === 2);
+    await sleep(30);
+    expect(tokens).toEqual([maybe("Tamam."), [END]]);
+    expect(conns).toHaveLength(1);
+    expect(notes).toEqual([noTry("still_running")]);
+    await s.close();
+  });
+
+  test("an empty partial on the second try's link is not delivered: it would withdraw the utterance that waits for it", async () => {
+    const { s, tokens, errors } = await rig();
+    const { retry } = await lose(s);
+    partial(retry, ""); // a new link's first partial can be empty
+    partial(retry, "Tam");
+    commit(retry, [{ text: "Tamam." }]);
+    await until(() => tokens.length >= 3);
+    await sleep(30);
+    expect(tokens).toEqual([maybe("Tamam."), maybe("Tam"), said("Tamam.")]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("the silence after the speech follows the silence the vendor waits for: 0.6 s more, and 1 s at least", async () => {
+    for (const [sttSilenceMs, ms] of [[1200, 1800], [3000, 3600], [300, 1000]] as const) {
+      conns = [];
+      const { s } = await rig({ sttSilenceMs });
+      expect(conns[0]!.url.searchParams.get("vad_silence_threshold_secs")).toBe(String(sttSilenceMs / 1000));
+      say(s);
+      await until(() => audioOf(conns[0]!).length === HEARD.length);
+      partial(conns[0]!, "Tamam.");
+      emptyCommit(conns[0]!);
+      await until(() => conns.length === 3 && conns.slice(1).some(c => audioOf(c).length >= SPAN.length + ms * 32));
+      await sleep(30);
+      const retry = conns.slice(1).find(c => c.frames.length > 0)!;
+      expect(audioOf(retry).equals(Buffer.concat([SPAN, zeros(ms * 32)])), `${sttSilenceMs} ms`).toBe(true);
+      await s.close();
+    }
+  });
+
+  test("newer speech longer than the pending queue: its last 5 s wait for the microphone's link, and the queue's bound then takes only the oldest of it", async () => {
+    plans = ["start", "silent", "silent"];
+    const { s, tokens, errors } = await rig();
+    // 0.2 s of silence, 0.5 s of speech, 1 s of silence, then 6 s of speech that is still running: `later` is its 6.3 s
+    const heard = Buffer.concat([zeros(6_400), speech(500), zeros(32_000), speech(6000)]);
+    const again = heard.subarray(0, 44_800), later = heard.subarray(44_800);
+    expect(later).toHaveLength(201_600);
+    say(s, heard);
+    await until(() => audioOf(conns[0]!).length === heard.length);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    await until(() => conns.length === 3);
+    // both new links are still opening when two more frames arrive
+    const after = [pcm(6400, 3), pcm(6400, 5)];
+    for (const a of after) s.sendAudio(a);
+    for (const c of conns.slice(1)) started(c);
+    await until(() => conns.slice(1).some(c => audioOf(c).length === again.length + PAD) && conns.slice(1).some(c => audioOf(c).length >= 160_000));
+    await sleep(30);
+    const retry = conns.slice(1).find(c => audioOf(c).length === again.length + PAD)!;
+    const mic = conns.slice(1).find(c => c !== retry)!;
+    expect(audioOf(retry).equals(Buffer.concat([again, zeros(PAD)]))).toBe(true);
+    // 5 s in all: the two frames pushed the oldest 0.4 s of what was kept out, and nothing else
+    expect(audioOf(mic)).toHaveLength(160_000);
+    expect(audioOf(mic).equals(Buffer.concat([later.subarray(later.length - 160_000 + 12_800), ...after]))).toBe(true);
+    commit(retry, [{ text: "Tamam." }]);
+    await until(() => tokens.length === 2);
+    expect(tokens).toEqual([maybe("Tamam."), said("Tamam.")]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
+  test("two second tries at once: the microphone's new link is itself answered with an empty commit", async () => {
+    const { s, tokens, errors, notes } = await rig();
+    const first = await lose(s);
+    say(s);
+    await until(() => audioOf(first.mic).length === HEARD.length);
+    partial(first.mic, "Evet.");
+    emptyCommit(first.mic);
+    await until(() => conns.length === 5 && conns.slice(3).some(c => audioOf(c).length === SPAN.length + PAD));
+    const retry = conns.slice(3).find(c => c.frames.length > 0)!;
+    const mic = conns.slice(3).find(c => c !== retry)!;
+    s.sendAudio(pcm(640, 7));
+    await until(() => audioOf(mic).length === 640);
+    partial(mic, "Peki");
+    // the newer second try answers first: its words, and the newest link's, wait for the older one
+    commit(retry, [{ text: "Evet." }]);
+    await sleep(40);
+    expect(tokens).toEqual([maybe("Tamam.")]);
+    commit(first.retry, [{ text: "Tamam." }]);
+    await until(() => tokens.length === 5);
+    expect(tokens).toEqual([maybe("Tamam."), said("Tamam."), maybe("Evet."), said("Evet."), maybe("Peki")]);
+    expect(notes.map(n => [n.event, n.fields["result"]])).toEqual([["stt_second_try", "text"], ["stt_second_try", "text"]]);
+    expect(errors).toEqual([]);
+    await until(() => first.retry.closed === 1000 && retry.closed === 1000);
+    expect((s as unknown as { slots: unknown[] }).slots).toHaveLength(1);
+    await s.close();
+  });
+
+  test("finalize() and keepAlive() during a second try act on the microphone's link only", async () => {
+    const { s, tokens, errors, notes } = await rig({}, { ...OPTS, finalizeTimeoutMs: 2000, secondTryTimeoutMs: 800 });
+    const { retry, mic } = await lose(s);
+    // Internal state on purpose: the microphone's new link must have opened for a keepalive to go anywhere.
+    await until(() => (s as unknown as { current?: unknown }).current !== undefined);
+    s.keepAlive();
+    s.sendAudio(pcm(6400, 3));
+    s.finalize();
+    await until(() => conns.length === 4 && chunks(mic).length === 3);
+    await sleep(30);
+    expect(audioOf(retry)).toHaveLength(SPAN.length + PAD);
+    expect(audioOf(mic).equals(Buffer.concat([zeros(3_200), pcm(6400, 3), zeros(12_800)]))).toBe(true);
+    expect(chunks(mic).map(m => m["commit"])).toEqual([false, false, true]);
+    // the released link's commit waits for the second try, which never answers: its timer gives the endpoint
+    commit(mic, [{ text: "Evet." }]);
+    await sleep(30);
+    expect(tokens).toEqual([maybe("Tamam.")]);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([maybe("Tamam."), [END], said("Evet.")]);
+    expect(notes.map(n => n.fields["result"])).toEqual(["timeout"]);
+    expect(errors).toEqual([]);
+    await s.close();
   });
 
   test("a retiring link's empty commit after a partial gets its second try too", async () => {
@@ -983,7 +1114,7 @@ describe("a second try after an empty commit", () => {
     expect(tokens).toEqual([maybe("Tamam."), [END]]);
     expect(conns).toHaveLength(1);
     expect(conns[0]!.closed).toBeUndefined();
-    expect(notes).toEqual([]);
+    expect(notes).toEqual([noTry("off")]);
     await s.close();
   });
 });
@@ -1272,24 +1403,40 @@ describe("close", () => {
 describe("a Session through the adapter (M12)", () => {
   const HELLO: Extract<ClientMsg, { type: "hello" }> = { type: "hello", v: 1, mine: "ar", guest: "tr", mode: "auto", speak: true, voice: "calm", rate: 1 };
 
+  const FIRST = "Merhaba, ben ev sahibiyim.";
+  const SECOND = "Yarın sabah daireye bakmaya gelirim.";
+  const THIRD = "Saat onda kapıda olurum.";
+  const FOURTH = "Anahtarı yanımda getiririm.";
+  const NEW = "Kirayı da konuşuruz.";
+
   /** A Session on elevenLabsSttFactory against the local vendor server, with the fake translator and speech. */
-  function sessionRig(now: () => number = Date.now) {
+  function sessionRig(now: () => number = Date.now, opts: Parameters<typeof elevenLabsSttFactory>[1] = OPTS) {
     const out: ServerMsg[] = [];
     const logs: string[] = [];
+    const lines: { event: string; fields: Record<string, string | number | boolean> }[] = [];
+    const requests: string[] = [];
     const tts = new ScriptedTts();
+    const scripted = new ScriptedTranslator({
+      "merhaba dünya": ["مرحبا ", "بالعالم."],
+      [FIRST]: ["مرحبا، أنا صاحب البيت."],
+      "Yarın sabah gelirim.": ["سآتي غدا صباحا."],
+      [SECOND]: ["سآتي غدا صباحا لرؤية الشقة."],
+      [THIRD]: ["سأكون عند الباب في العاشرة."],
+      [FOURTH]: ["سأحضر المفتاح معي."],
+      [NEW]: ["ونتحدث عن الإيجار أيضا."],
+      "تمام يا صديقي.": ["Tamam dostum."],
+    });
+    const translator: Translator = { translate(req, signal) { requests.push(req.source); return scripted.translate(req, signal); } };
     const session = new Session({
-      stt: elevenLabsSttFactory(cfg, OPTS),
-      translator: new ScriptedTranslator({
-        "merhaba dünya": ["مرحبا ", "بالعالم."],
-        "Merhaba, ben ev sahibiyim.": ["مرحبا، أنا صاحب البيت."],
-        "Yarın sabah gelirim.": ["سآتي غدا صباحا."],
-      }),
+      stt: elevenLabsSttFactory(cfg, opts),
+      translator,
       alternatives: new ScriptedAlternatives({}),
       tts, config: cfg, now, sessionId: "s-eleven",
-      send: msg => out.push(msg), sendAudio: () => {}, log: event => logs.push(event),
+      send: msg => out.push(msg), sendAudio: () => {}, log: (event, fields) => { logs.push(event); lines.push({ event, fields }); },
     });
     const of = (type: ServerMsg["type"]) => out.filter(m => m.type === type);
-    return { session, out, logs, tts, of };
+    const logged = (event: string) => lines.filter(l => l.event === event).map(l => l.fields);
+    return { session, out, logs, logged, requests, tts, of };
   }
 
   test("automatic: partials, then the vendor's commit gives final then translated", async () => {
@@ -1353,5 +1500,121 @@ describe("a Session through the adapter (M12)", () => {
       ["u1", "Merhaba, ben ev sahibiyim."], ["u2", "Yarın sabah gelirim."]]);
     await session.close();
     expect(logs).not.toContain("stt_drop");
+  });
+
+  describe("early sentences and a second try together", () => {
+    /** 1 s of silence, 4 s of speech, 1 s of silence. */
+    const HEARD = Buffer.concat([zeros(32_000), speech(4000), zeros(32_000)]);
+    const words = (text: string): W[] => text.split(" ").map(w => ({ text: w }));
+    const finalsOf = (of: (type: ServerMsg["type"]) => ServerMsg[]) => of("final").map(m => m.type === "final" && [m.id, m.who, m.text]);
+
+    /** The phone sends HEARD in its own frames; the vendor's first link has it all. */
+    async function hears(session: Session): Promise<void> {
+      session.audio(HEARD.subarray(0, 1280));
+      await until(() => conns.length === 1 && audioOf(conns[0]!).length === 1280);
+      for (let at = 1280; at < HEARD.length; at += 1280) session.audio(HEARD.subarray(at, at + 1280));
+      await until(() => audioOf(conns[0]!).length === HEARD.length);
+    }
+    /** The first link is answered with an empty commit; gives the second try's link and the microphone's new one. */
+    async function emptied(): Promise<{ retry: Conn; mic: Conn }> {
+      emptyCommit(conns[0]!);
+      await until(() => conns.length === 3 && conns.slice(1).some(c => audioOf(c).length > HEARD.length - 32_000));
+      const retry = conns.slice(1).find(c => c.frames.length > 0)!;
+      return { retry, mic: conns.slice(1).find(c => c !== retry)! };
+    }
+
+    test("a sentence goes out, the commit is empty, the second try's commit completes it, and the next speaker follows", async () => {
+      const clock = { t: 1_000_000 };
+      const { session, logs, logged, requests, of } = sessionRig(() => clock.t);
+      await session.handle(HELLO);
+      await hears(session);
+      partial(conns[0]!, FIRST);
+      await until(() => of("partial").length === 1);
+      clock.t += 1000;
+      partial(conns[0]!, `${FIRST} Yarın sabah`);
+      await until(() => of("final").length === 1);
+      clock.t += 500;
+      partial(conns[0]!, `${FIRST} Yarın sabah gelirim.`);
+      await until(() => of("partial").length === 3);
+      const { retry, mic } = await emptied();
+      // the next speaker is heard on the microphone's new link while the second try is out
+      session.audio(pcm(1280));
+      await until(() => audioOf(mic).length === 1280);
+      partial(mic, "تمام يا");
+      clock.t += 300;
+      partial(retry, "Merhaba, ben");
+      partial(retry, `${FIRST} Yarın sabah gelirim.`);
+      await sleep(40);
+      expect(of("final")).toHaveLength(1);
+      expect(of("partial")).toHaveLength(3); // the second try's partials show nothing new, and the next speaker waits
+      commit(retry, words(`${FIRST} Yarın sabah gelirim.`));
+      await until(() => of("final").length === 2 && of("partial").length === 4);
+      commit(mic, words("تمام يا صديقي."));
+      await until(() => of("translated").length === 3);
+      expect(finalsOf(of)).toEqual([["u1", "guest", FIRST], ["u2", "guest", "Yarın sabah gelirim."], ["u3", "me", "تمام يا صديقي."]]);
+      expect(of("partial").at(-1)).toEqual({ type: "partial", id: "u3", who: "me", lang: "ar", text: "تمام يا" });
+      expect(of("dropped")).toEqual([]);
+      expect(of("error")).toEqual([]);
+      expect(requests).toEqual([FIRST, "Yarın sabah gelirim.", "تمام يا صديقي."]);
+      expect(logged("final")).toMatchObject([{ id: "u1", early: true }, { id: "u2", early: false }, { id: "u3", early: false }]);
+      expect(logged("stt_second_try")).toMatchObject([{ result: "text" }]);
+      expect(logged("early_reconciled")).toEqual([{ session: "s-eleven", sent: 4, removed: 4, whole: false, frozen: false }]);
+      await session.close();
+      expect(logs).not.toContain("stt_drop");
+    });
+
+    test("when the second try gets no answer, the rest that was shown is dropped as noise and nothing is said twice", async () => {
+      const clock = { t: 1_000_000 };
+      const { session, logs, logged, requests, of } = sessionRig(() => clock.t, { ...OPTS, secondTryTimeoutMs: 300 });
+      await session.handle(HELLO);
+      await hears(session);
+      partial(conns[0]!, FIRST);
+      await until(() => of("partial").length === 1);
+      clock.t += 1000;
+      partial(conns[0]!, `${FIRST} Yarın sabah`);
+      await until(() => of("translated").length === 1);
+      emptyCommit(conns[0]!);
+      await until(() => of("dropped").length === 1);
+      expect(of("dropped")).toEqual([{ type: "dropped", id: "u2", reason: "noise" }]);
+      expect(finalsOf(of)).toEqual([["u1", "guest", FIRST]]);
+      expect(requests).toEqual([FIRST]);
+      expect(logged("stt_second_try")).toMatchObject([{ result: "timeout" }]);
+      expect(logged("early_reconciled")).toEqual([{ session: "s-eleven", sent: 4, removed: 0, whole: true, frozen: false }]);
+      await session.close();
+      expect(logs).not.toContain("stt_drop");
+    });
+
+    test("after long speech the second try hears only its end: what went out early is not said again", async () => {
+      const clock = { t: 1_000_000 };
+      const { session, logs, logged, requests, of } = sessionRig(() => clock.t);
+      await session.handle(HELLO);
+      await hears(session);
+      partial(conns[0]!, `${FIRST} Yarın sabah`);
+      await until(() => of("partial").length === 1);
+      const all = `${FIRST} ${SECOND} ${THIRD} ${FOURTH} Kirayı da`;
+      for (const [n, text] of [`${FIRST} ${SECOND} Saat onda`, `${FIRST} ${SECOND} ${THIRD} Anahtarı yanımda`, all, all].entries()) {
+        clock.t += 1000;
+        partial(conns[0]!, text);
+        await until(() => of("final").length === n + 1);
+      }
+      const early = [["u1", "guest", FIRST], ["u2", "guest", SECOND], ["u3", "guest", THIRD], ["u4", "guest", FOURTH]];
+      expect(finalsOf(of)).toEqual(early);
+      const { retry } = await emptied();
+      // the new link heard the last seconds only: its text begins in the middle of the third sentence,
+      // so less than half of what went out is in it
+      partial(retry, "Kapıda olurum. Anahtarı yanımda getiririm. Kirayı");
+      commit(retry, words(`Kapıda olurum. ${FOURTH} ${NEW}`));
+      await until(() => of("translated").length === 5);
+      expect(finalsOf(of)).toEqual([...early, ["u5", "guest", NEW]]);
+      for (const sentence of [FIRST, SECOND, THIRD, FOURTH, NEW, "olurum."]) {
+        expect(of("final").filter(m => m.type === "final" && m.text.includes(sentence)), sentence).toHaveLength(1);
+      }
+      expect(of("dropped")).toEqual([]);
+      expect(requests).toEqual([FIRST, SECOND, THIRD, FOURTH, NEW]);
+      expect(logged("stt_second_try")).toMatchObject([{ result: "text" }]);
+      expect(logged("early_reconciled")).toEqual([{ session: "s-eleven", sent: 16, removed: 5, whole: false, frozen: true }]);
+      await session.close();
+      expect(logs).not.toContain("stt_drop");
+    });
   });
 });

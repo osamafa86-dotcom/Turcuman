@@ -772,14 +772,24 @@ describe("Session", () => {
     expect(h.ofId("r1")).toContain("binary");
     expect(h.translator.requests).toEqual([]);
     expect(h.tts.requests).toEqual([{ text: "Merhaba, nasılsın?", lang: "tr", voice: "man-calm", rate: 1 }]);
-    // not letters → bad_message; speech failure → tts_failed for the replay id
-    await h.session.handle({ type: "speak", id: "r2", text: "123 ...", lang: "tr" });
+    // no letter and no digit → bad_message; speech failure → tts_failed for the replay id
+    await h.session.handle({ type: "speak", id: "r2", text: "⟦…⟧ ?!", lang: "tr" });
     expect(h.out.at(-1)).toEqual({ type: "error", code: "bad_message", message: "bad message", id: "r2", fatal: false });
     h.tts.failures["Tekrar söyler misin?"] = 0;
     await h.session.handle({ type: "speak", id: "r3", text: "Tekrar söyler misin?", lang: "tr" });
     await h.settle();
     expect(h.out.at(-1)).toEqual({ type: "error", code: "tts_failed", message: "speech failed", id: "r3", fatal: false });
     expect(h.out.some(o => o.type === "state" && o !== h.out[1])).toBe(false); // replays never change the phase
+  });
+
+  test("a replay of a number is spoken: digits are speech", async () => {
+    await h.hello();
+    await h.session.handle({ type: "speak", id: "r1", text: "250.", lang: "tr" });
+    await h.settle();
+    expect(h.out.filter(o => o.type === "error")).toEqual([]);
+    expect(h.ofId("r1").filter(t => t !== "binary")).toEqual(["audio.start", "audio.end"]);
+    expect(h.ofId("r1")).toContain("binary");
+    expect(h.tts.requests.map(r => r.text)).toEqual(["250."]);
   });
 
   test("B5: a replay id that does not match ^r[\\w-]{1,32}$ is a bad message, never echoed back or voiced", async () => {
@@ -1510,5 +1520,149 @@ describe("early sentences: a finished sentence goes out before the recogniser's 
     await h.session.handle({ type: "ptt", who: "guest", down: false });
     await commit(h);
     expect(finals(h)).toMatchObject([{ id: "u1", who: "guest", text: `${FIRST} ${REST}` }]);
+  });
+
+  describe("speech that began over the app's voice sends nothing early", () => {
+    const SOURCE = "مرحبا، أنا صاحب البيت.";
+    /** The running text of the open utterance `ms` later. */
+    const hear = (h: Harness, ms: number, text: string): void => {
+      h.clock.t += ms;
+      h.current()!.emit(finalTokens(text, "tr").map(t => ({ ...t, isFinal: false })));
+    };
+    /** `me` said `SOURCE`; its translation `spoken` is u1 and is playing on the phone. */
+    async function playing(spoken: string): Promise<Harness> {
+      const h = harness();
+      h.translator.script[SOURCE] = [spoken];
+      await h.say(SOURCE, "ar");
+      await h.settle();
+      await h.session.handle({ type: "playback", id: "u1", state: "started" });
+      return h;
+    }
+    const dropped = (h: Harness) => h.out.filter(o => o.type === "dropped");
+
+    test("an echo whose first sentence is one word is dropped whole, not translated back", async () => {
+      const ECHO = "Merhaba. Ben ev sahibiyim. Yarın sabah gelirim.";
+      const h = await playing(ECHO);
+      hear(h, 500, "Merhaba. Ben ev");
+      hear(h, 1000, "Merhaba. Ben ev sahibiyim."); // «Merhaba.» has stood for 1 s with three words after it
+      hear(h, 500, ECHO);
+      h.current()!.emit([...finalTokens(ECHO, "tr"), END]);
+      await h.settle();
+      expect(dropped(h)).toEqual([{ type: "dropped", id: "u2", reason: "echo" }]);
+      expect(finals(h).map(o => o.id)).toEqual(["u1"]);
+      expect(h.translator.requests.map(r => r.source)).toEqual([SOURCE]);
+      expect(h.logs.filter(l => l.event === "dropped").map(l => l.fields)).toMatchObject([{ id: "u2", code: "echo", play: true }]);
+    });
+
+    test("an echo of three sentences whose middle one is revised late, and whose commit comes after the window closed, is dropped whole", async () => {
+      const A = "Merhaba, ben ev sahibiyim.", B = "Yarın sabah daireye gelirim.", C = "Saat onda sizi bekliyorum.";
+      const h = await playing(`${A} ${B} ${C}`);
+      hear(h, 300, `${A} Yarın sabah`);
+      hear(h, 1000, `${A} Yarın sabah daireye geliriz.`);
+      hear(h, 300, `${A} Yarın sabah daireye geliriz. Saat onda`);
+      await h.session.handle({ type: "playback", id: "u1", state: "ended" });
+      h.clock.t += config.echoTailMs + 100; // the window is closed
+      hear(h, 0, `${A} ${B} Saat onda`); // the middle sentence's last word is revised: its 900 ms start again
+      hear(h, 1000, `${A} ${B} Saat onda sizi`);
+      h.clock.t += 1000;
+      h.current()!.emit([...finalTokens(`${A} ${B} ${C}`, "tr"), END]);
+      await h.settle();
+      expect(dropped(h)).toEqual([{ type: "dropped", id: "u2", reason: "echo" }]);
+      expect(finals(h).map(o => o.id)).toEqual(["u1"]);
+      expect(h.translator.requests.map(r => r.source)).toEqual([SOURCE]);
+    });
+
+    test("a reply that begins over the app's voice waits for the pause, whole; the next one sends early again", async () => {
+      const h = await playing("Merhaba, ben ev sahibiyim.");
+      h.translator.script[`${FIRST} ${REST}`] = ["مرحبا، أنا صاحب البيت. سآتي غدا صباحا لرؤية الشقة."];
+      h.translator.script[FIRST] = ["مرحبا، أنا صاحب البيت."];
+      const reply = "Tamam, anladım efendim. Peki yarın sabah";
+      hear(h, 300, reply);
+      hear(h, 1000, reply);
+      hear(h, 1000, `${reply} görüşürüz.`);
+      expect(finals(h).map(o => o.id)).toEqual(["u1"]);
+      h.current()!.emit([...finalTokens(`${reply} görüşürüz.`, "tr"), END]);
+      await h.settle();
+      expect(finals(h).slice(1)).toEqual([{ type: "final", id: "u2", who: "guest", lang: "tr", text: `${reply} görüşürüz.`, flags: [] }]);
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u2", play: true, early: false });
+      // the phone stopped playing long ago: the next utterance is not held
+      await h.session.handle({ type: "playback", id: "u1", state: "ended" });
+      await h.session.handle({ type: "playback", id: "u2", state: "ended" });
+      h.clock.t += 60_000;
+      await speak(h);
+      expect(finals(h).at(-1)).toMatchObject({ id: "u3", text: FIRST });
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u3", play: false, early: true });
+    });
+
+    test("an utterance that is whole when it first appears holds nothing back after it", async () => {
+      const h = await playing("Merhaba, ben ev sahibiyim.");
+      h.translator.script[FIRST] = ["مرحبا، أنا صاحب البيت."];
+      // a commit with no partial before it, while the app speaks: its utterance opens and ends at once
+      await h.say("Tamam, anladım efendim.", "tr");
+      await h.settle();
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u2", play: true });
+      await h.session.handle({ type: "playback", id: "u1", state: "ended" });
+      await h.session.handle({ type: "playback", id: "u2", state: "ended" });
+      h.clock.t += 60_000;
+      await speak(h);
+      expect(finals(h).at(-1)).toMatchObject({ id: "u3", text: FIRST });
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u3", play: false, early: true });
+    });
+
+    test("a piece cut off a held utterance at its endpoint does not hold the utterance that opens after it", async () => {
+      const h = await playing("Merhaba, ben ev sahibiyim.");
+      h.translator.script[FIRST] = ["مرحبا، أنا صاحب البيت."];
+      hear(h, 300, "Tamam, anladım"); // u2 opens over the app's voice
+      await h.session.handle({ type: "playback", id: "u1", state: "ended" });
+      h.clock.t += config.echoTailMs + 100;
+      // one push: the commit of two turns (u3 is cut off u2, so it began when u2 did), the endpoint, and the next speech
+      h.current()!.emit([
+        ...finalTokens("Tamam, anladım efendim.", "tr"),
+        ...finalTokens("تمام يا صديقي العزيز.", "ar").map((t, i) => (i === 0 ? { ...t, text: ` ${t.text}` } : t)),
+        END,
+        ...finalTokens(`${FIRST} Yarın sabah`, "tr").map(t => ({ ...t, isFinal: false })),
+      ]);
+      expect(finalLogs(h)).toMatchObject([{ id: "u1" }, { id: "u2", play: true, split: false }, { id: "u3", play: true, split: true }]);
+      hear(h, 900, `${FIRST} Yarın sabah`);
+      expect(finals(h).at(-1)).toMatchObject({ id: "u4", text: FIRST });
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u4", play: false, early: true });
+      await h.settle();
+    });
+
+    test("the rest after an early sentence opens when that sentence goes out, and is not held though the app speaks by then", async () => {
+      const h = scripted();
+      await h.hello();
+      await speak(h); // u1 went out and is spoken; u2 is open with the rest
+      await h.session.handle({ type: "playback", id: "u1", state: "started" });
+      const more = `${FIRST} ${REST} Saat onda`;
+      hear(h, 400, more);
+      hear(h, 900, `${more} olur`);
+      await h.settle();
+      expect(finals(h).slice(1)).toMatchObject([{ id: "u2", text: REST }]);
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u2", play: false, early: true });
+      // the rest after that one opens while the app speaks, but a sentence of this run has gone out: it is not held either
+      const on = `${more} olur. Peki tamam`;
+      hear(h, 400, on);
+      hear(h, 900, on);
+      await h.settle();
+      expect(finals(h).slice(2)).toMatchObject([{ id: "u3", text: "Saat onda olur." }]);
+      expect(finalLogs(h).at(-1)).toMatchObject({ id: "u3", play: true, early: true });
+    });
+  });
+
+  test("an endpoint at which words had gone out early logs what it did with them, in numbers", async () => {
+    const h = scripted();
+    await h.hello();
+    await speak(h);
+    const lines = () => h.logs.filter(l => l.event === "early_reconciled").map(l => l.fields);
+    expect(lines()).toEqual([]);
+    await commit(h);
+    expect(lines()).toEqual([{ session: "s-test", sent: 4, removed: 4, whole: false, frozen: false }]);
+    // an utterance of which nothing went out early logs none
+    await h.say("Tamam.", "tr");
+    await h.settle();
+    expect(lines()).toHaveLength(1);
+    const order = h.logs.map(l => l.event).filter(e => e === "early_reconciled" || e === "final");
+    expect(order).toEqual(["final", "early_reconciled", "final", "final"]);
   });
 });

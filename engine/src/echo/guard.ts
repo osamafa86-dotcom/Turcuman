@@ -9,8 +9,8 @@ interface Entry {
   words: string[];
   /** Its last sentence, normalised. */
   last: string[];
-  /** All the digits of the text, and of the utterance it translates, joined; empty when there are none. */
-  numbers: string[];
+  /** The numbers of the text and of the utterance it translates: each one, and all the digits of each text joined. */
+  numbers: Set<string>;
   /** audio.start. */
   audioStart: number;
   /** audio.end and the audio's duration; undefined while audio is still being sent. */
@@ -50,7 +50,7 @@ export class EchoGuard {
       lang,
       words: words(text, lang),
       last: words(last, lang),
-      numbers: [digitsOf(text), digitsOf(source ?? "")],
+      numbers: new Set([text, source ?? ""].flatMap(t => [digitsOf(t), ...numbersOf(t)]).filter(n => n !== "")),
       audioStart: this.o.now(),
     });
   }
@@ -91,7 +91,7 @@ export class EchoGuard {
    * may have begun before the app spoke. With several sentences, the longest echo run at the start is
    * removed, then the longest at the end of what is left.
    * A whole text made only of digits has no language: it is tested against the windows of every language and is
-   * echo only when its digits are those of a spoken text or of its source.
+   * echo only when its digits are one number of a spoken text or of its source, or all the digits of either.
    */
   trim(lang: Lang, text: string, openedAt: number, opts: { piece?: boolean } = {}): { start: number; end: number } {
     this.prune();
@@ -100,7 +100,7 @@ export class EchoGuard {
     if (heardWords.length > 0 && heardWords.every(w => DIGITS.test(w))) {
       const number = digitsOf(text);
       const to = opts.piece === true && this.o.trim !== false ? Math.max(openedAt, this.o.now()) : openedAt;
-      return this.windows(undefined, openedAt, to).some(e => e.numbers.includes(number)) ? { start: 0, end: 0 } : whole;
+      return this.windows(undefined, openedAt, to).some(e => e.numbers.has(number)) ? { start: 0, end: 0 } : whole;
     }
     const hold = this.windows(lang, openedAt, openedAt);
     if (this.o.trim === false) {
@@ -182,10 +182,17 @@ export class EchoGuard {
 
 const DIGITS = /^\p{N}+$/u;
 
+/** `text` with its Arabic-Indic digits written 0–9. */
+const westernDigits = (text: string): string => text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) & 0xf));
+
 /** All the digits of `text` joined; Arabic-Indic digits count as 0–9. */
 function digitsOf(text: string): string {
-  const ascii = text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) & 0xf));
-  return (ascii.match(/\p{N}/gu) ?? []).join("");
+  return (westernDigits(text).match(/\p{N}/gu) ?? []).join("");
+}
+
+/** Each number of `text`, as its digits: a run of digits, which goes on over one «.» or «,» between two digits («25.000», as `words` joins it). */
+function numbersOf(text: string): string[] {
+  return (westernDigits(text).match(/\p{N}+(?:[.,٫٬]\p{N}+)*/gu) ?? []).map(digitsOf);
 }
 
 /** The words of `text` for comparison; a run of words made only of digits («10.00») is one word. */

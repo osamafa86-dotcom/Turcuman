@@ -1,7 +1,7 @@
 import type { Flag, Lang, Who } from "../protocol.js";
 import type { SttToken } from "../stt/types.js";
 import { hasLetters, hasSpeech, normalizeForCompare } from "../text/normalize.js";
-import { SENTENCE_END, sentHead, wordsOf } from "./early.js";
+import { NUMBER_STOP, SENTENCE_END, sentHead, wordsOf } from "./early.js";
 
 export type SegEvent =
   | { kind: "partial"; id: string; who: Who; lang: Lang; text: string; splitFrom?: string }
@@ -24,7 +24,7 @@ export class Segmenter {
   private prevWho: Who | null = null;
   /** Keys of the words that went out early since the last endpoint. */
   private sent: string[] = [];
-  /** A partial stopped agreeing with what went out: nothing more goes out early before the endpoint. */
+  /** A partial stopped agreeing with what went out, or `holdEarly` was called: nothing (more) goes out early before the endpoint. */
   private frozen = false;
   /** For each sentence end of the last tail: the keys of all words up to it (`sent` included), and since when they are the same. */
   private since = new Map<string, number>();
@@ -33,9 +33,22 @@ export class Segmenter {
     mine: Lang; guest: Lang; flagConfidence: number; maxUtteranceMs: number; lookbackMs: number; now: () => number;
     /** A sentence of the hypothesis goes out once `afterWords` words follow it and it is the same for `stableMs`; absent: never before the commit. */
     early?: { afterWords: number; stableMs: number };
+    /**
+     * For the log, at each endpoint at which words had gone out early: how many words had gone out (`sent`), how many
+     * words left the commit for them (`removed`), whether none did (`whole`), and whether early sending had stopped (`frozen`).
+     */
+    onReconciled?: (counts: { sent: number; removed: number; whole: boolean; frozen: boolean }) => void;
   }) {}
 
   forceWho(who: Who | null): void { this.forced = who; }
+
+  /**
+   * The open utterance began while the app was speaking: nothing of it goes out early, for the echo test needs
+   * the whole run. It lasts until the next endpoint. Nothing changes once a sentence of this run has gone out.
+   */
+  holdEarly(): void {
+    if (this.open && this.sent.length === 0) this.frozen = true;
+  }
 
   push(tokens: SttToken[]): SegEvent[] {
     const now = this.o.now();
@@ -83,6 +96,7 @@ export class Segmenter {
       // Not after an early sentence: such a hypothesis shrinks and grows again, so the endpoint decides.
       events.push({ kind: "dropped", id: this.open.id, reason: "noise" });
       this.open = null;
+      this.frozen = false; // nothing went out, so only `holdEarly` can have set it, for the utterance that is gone
     } else if (this.open) {
       const partial = this.partial(this.open);
       if (partial) events.push(partial);
@@ -115,8 +129,12 @@ export class Segmenter {
     if (this.sent.length === 0) return tokens;
     const endpoint = tokens.findIndex(t => t.endpoint);
     if (endpoint >= 0) {
-      const { head, kept } = sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, "commit");
-      return [...kept.flatMap(([from, to]) => tokens.slice(from, to)), ...tokens.slice(head)];
+      const commit = tokens.slice(0, endpoint);
+      const { head, kept } = sentHead(commit, this.sent, this.o.guest, "commit");
+      const left = [...kept.flatMap(([from, to]) => commit.slice(from, to)), ...commit.slice(head)];
+      const removed = wordsOf(commit, this.o.guest).length - wordsOf(left, this.o.guest).length;
+      this.o.onReconciled?.({ sent: this.sent.length, removed, whole: left.length === commit.length, frozen: this.frozen });
+      return [...left, ...tokens.slice(endpoint)];
     }
     const { head, agrees } = sentHead(tokens, this.sent, this.o.guest, "partial");
     // which of its words went out is a guess from here on, so `sent` stays as it is and the commit decides
@@ -141,7 +159,8 @@ export class Segmenter {
     let end = 0;
     for (const sentence of this.sentences(this.tail)) {
       end += sentence.length;
-      if (!SENTENCE_END.test(sentence[sentence.length - 1]!.text.trimEnd())) continue;
+      const last = sentence[sentence.length - 1]!.text.trim();
+      if (!SENTENCE_END.test(last) || NUMBER_STOP.test(last)) continue;
       const keys = wordsOf(this.tail.slice(0, end), this.o.guest).map(w => w.key);
       if (keys.length === 0) continue; // punctuation alone says nothing
       const id = [...this.sent, ...keys].join(" ");

@@ -188,16 +188,21 @@ sentences form groups: a sentence with no language joins the group before it (th
 a sentence in the other language starts a new group. Each group is its own utterance, in order: the first keeps the id
 and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives one utterance
 per turn. Text with no letter and no digit is `dropped{noise}`. In automatic mode with the ElevenLabs recogniser a
-sentence does not wait for the endpoint: once a sentence of the recogniser's running text (ending in `. ? ! ؟ …`) has
-at least two words after it and its words have not changed for 900 ms, it and the sentences before it become final
-utterances at once, grouped by language as above, and the text after them goes on as a new utterance. This goes on only
-while the running text agrees with what went out: a later text agrees when it begins with the first word that went out
-and either holds all that went out at its head or lies inside it, with at most a quarter of the compared words
-differing; the first text that does not agree ends early sending until the endpoint. When the endpoint comes, the words
-that went out are taken off the head of its text when fewer than half of them differ, except a whole sentence of that
-head in which no word went out, which is kept; otherwise its text is kept whole (a repeat is preferred to a loss). An
-utterance with nothing left is `dropped{noise}`. `EARLY_SENTENCES=off` turns this off; `EARLY_AFTER_WORDS` and
-`EARLY_STABLE_MS` set the two numbers.
+sentence does not wait for the endpoint: once a sentence of the recogniser's running text (ending in `. ? ! ؟ …`; a
+number followed by a full stop, as in «3. katta», is not a sentence end here) has at least two words after it and its
+words have not changed for 900 ms, it and the sentences before it become final utterances at once, grouped by language
+as above, and the text after them goes on as a new utterance. When an utterance begins while the app is speaking (the
+window described under Echo) and no sentence has gone out since the last endpoint, it sends nothing early: all of it
+waits for the endpoint, because the echo test needs the whole run. Early sending goes on only while the running text
+agrees with what went out: a later text agrees when it either holds all that went out at its head and begins with the
+first word that went out, or lies inside what went out, with at most a quarter of the compared words differing; the
+first text that does not agree ends early sending until the endpoint. When the endpoint comes, the words that went out
+are taken off the head of its text when fewer than half of them differ, except a whole sentence of that head in which
+no word went out, which is kept. When the head is not found, the beginning of the text that matches the END of what
+went out (three words or more, at most a quarter of them differing, ending in the last word that went out) is taken off
+in the same way: that is how the text of a second try, which heard only the last seconds, is joined to what went out.
+Otherwise the text is kept whole (a repeat is preferred to a loss). An utterance with nothing left is `dropped{noise}`.
+`EARLY_SENTENCES=off` turns this off; `EARLY_AFTER_WORDS` and `EARLY_STABLE_MS` set the two numbers.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most one
 per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the matching
@@ -242,16 +247,19 @@ arrives; its final comes later, so a window is remembered for 45 s after it clos
 contiguous run of X's translation; one or two heard words must match the whole translation of X or its last sentence.
 Digits are compared loosely: a heard run of words made only of digits counts as one word that matches any one word of
 X's translation (a time spoken «onda» comes back written «10.00'da»), but digits in X's translation match only digits
-heard. A heard text made only of digits is echo, in the window of any language, only when its digits are those of X's
-translation or of the utterance that X translates. A heard text that is not echo as a whole, but began in X's window
-and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules, then
-the longest such run at its end; what is left is the utterance, and an utterance with nothing left is `dropped{echo}`.
-An utterance cut off another one (a language switch, or a group of sentences) is tested by the time the first one
-began. A sentence of digits at the edge of a longer text is never cut. A run of sentences counts as echo only when its
-first and its last sentence each match X's translation on their own, so a short real sentence beside an echo run
-stays. The run at the end of a text, and an utterance cut off another one, are tested against the windows that overlap
-the time from the utterance's beginning to its final, since a turn can begin before the app speaks. A kept text with
-no letter and no digit is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of sentences off.
+heard. A heard text made only of digits is echo, in the window of any language, only when it is any one number of X's
+translation or of the utterance that X translates (a number is a run of digits, with a point or a comma between two
+digits inside it), or all the digits of either joined. A heard text that is not echo as a whole, but began in X's
+window and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules,
+then the longest such run at its end; what is left is the utterance, and an utterance with nothing left is
+`dropped{echo}`. An utterance cut off another one (a language switch, or a group of sentences) is tested by the time
+the first one began. The text after a sentence that went out before the endpoint is not cut off in this sense: it is an
+utterance that begins when that sentence goes out. A sentence of digits at the edge of a longer text is never cut. A
+run of sentences counts as echo only when its first and its last sentence each match X's translation on their own, so a
+short real sentence beside an echo run stays. The run at the end of a text, and an utterance cut off another one, are
+tested against the windows that overlap the time from the utterance's beginning to its final, since a turn can begin
+before the app speaks. A kept text with no letter and no digit is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of
+sentences off.
 The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the
@@ -268,10 +276,13 @@ not cut a sentence: once it is reached the engine waits for phase `idle` or `pau
 The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its id, sizes,
 times and codes: for a final its language, speaker and word count, whether it began while the app was speaking, whether
 it was cut off another utterance and whether it went out before the endpoint; for a dropped one the reason and how long
-it was open. When a session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS,
-and the peak level. The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is
-dropped, at most 3 replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the
-server-wide or per-address caps are refused before the upgrade with HTTP 503 or 429.
+it was open. At an endpoint at which words had gone out early it logs `early_reconciled`: how many words had gone out,
+how many of the endpoint's words were taken off for them, whether its text was kept whole, and whether early sending
+had stopped by then. For an empty commit that follows a partial and gets no second try (see the ElevenLabs note) it
+logs `stt_empty_commit` with the reason. When a session ends it logs how many seconds of audio it received, how many of
+them were above −40 dBFS, and the peak level. The server also bounds abuse without changing the protocol: inbound audio
+above 1.5× real time is dropped, at most 3 replays wait at once (a further `speak` gets a non-fatal `bad_message`), and
+connections past the server-wide or per-address caps are refused before the upgrade with HTTP 503 or 429.
 
 ## 5. Client behaviour (shared by Android and iOS)
 
@@ -643,28 +654,34 @@ Speech-to-text defaults to ElevenLabs; Soniox stays selectable with `STT_VENDOR=
   link returned the words in 148 of 148 tries, in about 0.5 s. So an empty commit that follows a non-empty partial is
   answered once by a second try: the speech in the link's last 8 s of audio, from 1.5 s before it began (found by
   level: frames of 20 ms, voiced at −40 dBFS and a tenth of the loudest, a gap of 700 ms ends the stretch, fewer than 5
-  voiced frames are a click), goes to a new link with 1 s of silence after it; when speech has started again before the
-  empty commit arrives (less than 700 ms without speech at the end), the stretch before it is the one retried, up to
-  300 ms before the newer speech, and that newer speech goes to the microphone's new link (after a push-to-talk release
-  the last stretch is always the one retried); the retry link's first commit, empty or not, is the utterance's, and tokens of
-  newer links wait for it. A second try that fails or takes more than 4 s gives the empty commit it replaced.
-  `STT_SECOND_TRY=off` turns it off. One log line `stt_second_try` (duration, bytes, result) is written for each. A
-  connection that receives nothing is closed after ~15 s (close 1000); 100 ms of zero PCM every 10 s keeps it open, and
-  150 s of silence or room noise invents no speech. A refused key still upgrades (101), then sends `auth_error` and
-  closes 1000; an unknown model sends `invalid_request` and closes 1008; every error is
-  `{"message_type":<type>,"error":<text>}` (also `quota_exceeded`, `commit_throttled`, `unaccepted_terms`,
-  `rate_limited`, `chunk_size_exceeded`, `insufficient_audio_activity`, `transcriber_error`, `input_error`,
-  `session_time_limit_exceeded`). On one continuous connection a short Turkish sentence after an Arabic one was mangled
-  (10 of 12 runs); on a new connection per sentence it was right every time (60 of 60), so the engine opens a new
-  connection per utterance; billing follows audio seconds only, and 70 connections in 2 minutes were accepted. A new
-  connection that starts from the audio right after the last committed word (replayed as one burst) lost, added and
-  changed no word over a 75 s Arabic text on 4 connections. `exp(logprob)` is 0.35–0.76 for correct words and
-  0.01–0.25 for garbled ones (hence `FLAG_CONFIDENCE` 0.3 for this vendor). Arabic comes back in Arabic script, Turkish
-  and English in Latin script; the per-commit `language_code` is null or wrong, so the engine takes each word's
-  language from its script. Known limits: (a) in automatic mode the commit alone takes ~0.8 s of silence, so the first
-  translated text comes ~0.3–0.5 s later than the 1000 ms target; push-to-talk meets it; (b) speech with no 0.8 s pause
-  gives its sentences as they complete (about 1.5 s after each, measured 2026-12-22); only its last sentence waits for
-  the pause, or for ~35 s when the vendor commits by itself; (c) a reply that starts less than 0.8 s after the other
+  voiced frames are a click), goes to a new link with silence after it, 0.6 s more than `STT_SILENCE_MS` and 1 s at
+  least (1.4 s by default); when speech has started again before the empty commit arrives (less than 700 ms without
+  speech at the end), the stretch before it is the one retried, up to 300 ms before the newer speech, and that newer
+  speech (its last 5 s at most) goes to the microphone's new link; when no stretch ended before it, the speech is still
+  running and there is no second try (after a push-to-talk release the last stretch is always the one retried); the
+  retry link's first commit, empty or not, is the utterance's, its empty partials are not passed on, and tokens of
+  newer links wait for it. A second try that fails or takes more than 4 s gives the empty commit it replaced. Words
+  spoken before the link's last 8 s that had not gone out as early sentences are lost with an empty commit, as they
+  were before. In push-to-talk an utterance whose tokens wait behind a second try takes the side that is pressed when
+  they are delivered (a known limit). `STT_SECOND_TRY=off` turns it off. One log line `stt_second_try` (duration,
+  bytes, result) is written for each, and one line `stt_empty_commit` (reason `off`, `no_speech`, `still_running` or
+  `already_tried`) for an empty commit after a partial that gets none. A connection that receives nothing is closed
+  after ~15 s (close 1000); 100 ms of zero PCM every 10 s keeps it open, and 150 s of silence or room noise invents no
+  speech. A refused key still upgrades (101), then sends `auth_error` and closes 1000; an unknown model sends
+  `invalid_request` and closes 1008; every error is `{"message_type":<type>,"error":<text>}` (also `quota_exceeded`,
+  `commit_throttled`, `unaccepted_terms`, `rate_limited`, `chunk_size_exceeded`, `insufficient_audio_activity`,
+  `transcriber_error`, `input_error`, `session_time_limit_exceeded`). On one continuous connection a short Turkish
+  sentence after an Arabic one was mangled (10 of 12 runs); on a new connection per sentence it was right every time
+  (60 of 60), so the engine opens a new connection per utterance; billing follows audio seconds only, and 70
+  connections in 2 minutes were accepted. A new connection that starts from the audio right after the last committed
+  word (replayed as one burst) lost, added and changed no word over a 75 s Arabic text on 4 connections. `exp(logprob)`
+  is 0.35–0.76 for correct words and 0.01–0.25 for garbled ones (hence `FLAG_CONFIDENCE` 0.3 for this vendor). Arabic
+  comes back in Arabic script, Turkish and English in Latin script; the per-commit `language_code` is null or wrong, so
+  the engine takes each word's language from its script. Known limits: (a) in automatic mode the commit alone takes
+  ~0.8 s of silence, so the first translated text comes ~0.3–0.5 s later than the 1000 ms target; push-to-talk meets
+  it; (b) speech with no 0.8 s pause gives its sentences as they complete (about 1.5 s after each, measured
+  2026-12-22); only its last sentence waits for the pause, or for ~35 s when the vendor commits by itself, and speech
+  that began while the app was speaking waits for it whole; (c) a reply that starts less than 0.8 s after the other
   speaker stays on the same connection and the same commit; its sentences still come out one by one, each to its
   speaker, while the running text keeps agreeing with what went out; in quick one-word turns it often stops agreeing (a
   greeting whose script flips), and the rest of the exchange then waits for the commit (6 of 32 recorded timelines,

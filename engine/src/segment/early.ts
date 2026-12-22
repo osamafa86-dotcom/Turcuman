@@ -2,6 +2,8 @@ import type { Lang } from "../protocol.js";
 import { normalizeForCompare } from "../text/normalize.js";
 
 export const SENTENCE_END = /[.?!؟…]$/u;
+/** A number with a full stop («3. katta»): whether a sentence ends there is not known before the commit. */
+export const NUMBER_STOP = /^\p{N}+\.$/u;
 
 /** A word with something to compare, the index after its last token, and whether a sentence ends with it. */
 export interface Word { key: string; end: number; endsSentence: boolean }
@@ -117,22 +119,55 @@ function unsent(words: readonly Word[], sent: readonly string[]): [from: number,
 }
 
 /**
+ * The prefix of `words` that is an END of `sent`, for a commit that begins in the middle of what went out
+ * (a second try hears only the last seconds of long speech): how many tokens it has, and where that end
+ * begins in `sent`. The end has three words or more, at most a quarter of them differ from the prefix, and
+ * the prefix ends in the last word sent, as it was or revised. Among several it is the longest end, then
+ * the nearest, then the shortest prefix. No such prefix: no tokens.
+ */
+function sentEnd(words: readonly Word[], sent: readonly string[]): { head: number; from: number } {
+  const n = sent.length;
+  // cost[j]: distance between the words so far and sent[from[j]..j), the end of the first j they are nearest to (the longest such end)
+  let cost = Array.from({ length: n + 1 }, () => 0);
+  let from = Array.from({ length: n + 1 }, (_, j) => j);
+  let best = { length: 0, distance: 0, head: 0, from: n };
+  for (const word of words) {
+    const nextCost = [cost[0]! + 1], nextFrom = [0];
+    sent.forEach((key, j) => {
+      // the word stands for `key`; or it is added; or `key` is missing: the cheapest, and of the cheapest the longest end
+      const ways = [[cost[j]! + substitute(word.key, key), from[j]!], [cost[j + 1]! + 1, from[j + 1]!], [nextCost[j]! + 1, nextFrom[j]!]] as const;
+      const way = ways.reduce((a, b) => b[0] < a[0] || (b[0] === a[0] && b[1] < a[1]) ? b : a);
+      nextCost.push(way[0]);
+      nextFrom.push(way[1]);
+    });
+    cost = nextCost;
+    from = nextFrom;
+    const length = n - from[n]!, distance = cost[n]!;
+    if (length < 3 || distance * 4 > length || substitute(word.key, sent[n - 1]!) >= 1) continue;
+    if (length > best.length || (length === best.length && distance < best.distance)) best = { length, distance, head: word.end, from: from[n]! };
+  }
+  return { head: best.head, from: best.from };
+}
+
+/**
  * How many tokens leave the head of a message because their words went out early, which token ranges
  * of that head are kept all the same, and whether the message agrees with what went out.
  *
  * A partial that agrees loses the prefix closest to what went out, or all of itself when it is inside.
  * One that does not agree loses that prefix when it is anchored and nothing when it is not, for then
  * it is new or rewritten text. A commit loses the prefix when it is less than half of the words sent,
- * or less than one word, away: in doubt nothing, for a repeated word is better than lost speech. And it
- * keeps the whole sentences of that prefix that never went out.
+ * or less than one word, away; when it is further, it loses the prefix that is an end of what went out
+ * (`sentEnd`), and otherwise nothing: in doubt a repeated word is better than lost speech. And it keeps
+ * the whole sentences of the prefix it loses that never went out.
  */
 export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, of: "partial" | "commit"):
     { head: number; kept: [from: number, to: number][]; agrees: boolean } {
   const is = compare(toks, sent, lang);
   const { agrees } = is;
   if (of === "commit") {
-    if (is.distance >= Math.max(1, sent.length / 2)) return { head: 0, kept: [], agrees };
-    return { head: is.head, kept: unsent(wordsOf(toks.slice(0, is.head), lang), sent), agrees };
+    if (is.distance < Math.max(1, sent.length / 2)) return { head: is.head, kept: unsent(wordsOf(toks.slice(0, is.head), lang), sent), agrees };
+    const end = sentEnd(wordsOf(toks, lang), sent);
+    return { head: end.head, kept: unsent(wordsOf(toks.slice(0, end.head), lang), sent.slice(end.from)), agrees };
   }
   if (agrees && is.inside) return { head: toks.length, kept: [], agrees };
   return { head: agrees || is.anchored ? is.head : 0, kept: [], agrees };

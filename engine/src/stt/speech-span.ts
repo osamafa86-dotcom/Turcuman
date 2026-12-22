@@ -46,18 +46,18 @@ function stretches(voiced: boolean[]): Stretch[] {
  * What to do with `pcm` (16 kHz, 16-bit little-endian, mono) after an empty commit. `again` is the part to
  * hear again: the last stretch of speech that has ended, from 1.5 s before it. When speech has started again
  * since, `again` stops 300 ms before that newer speech, and `later` is the rest: it belongs to the next
- * utterance. Null when `pcm` holds no speech, or only speech that has not ended.
+ * utterance. When there is nothing to hear again, why: `pcm` holds no speech, or only speech that is still running.
  */
-export function speechSpan(pcm: Buffer): { again: Buffer; later: Buffer } | null {
+export function speechSpan(pcm: Buffer): { again: Buffer; later: Buffer } | "no_speech" | "still_running" {
   const levels: number[] = [];
   for (let at = 0; at + FRAME_BYTES <= pcm.length; at += FRAME_BYTES) levels.push(frameLevel(pcm, at));
   const threshold = Math.max(MIN_LEVEL, VOICED_SHARE * levels.reduce((a, b) => Math.max(a, b), 0));
   const found = stretches(levels.map(l => l >= threshold));
   const last = found.at(-1);
-  if (last === undefined) return null;
+  if (last === undefined) return "no_speech";
   const ended = levels.length - 1 - last.last >= GAP_FRAMES;
   const lost = ended ? last : found.at(-2);
-  if (lost === undefined) return null;
+  if (lost === undefined) return "still_running";
   const from = Math.max(0, lost.first * FRAME_BYTES - LEAD_BYTES);
   const to = ended ? pcm.length : last.first * FRAME_BYTES - NEXT_LEAD_BYTES;
   return { again: pcm.subarray(from, to), later: pcm.subarray(to) };

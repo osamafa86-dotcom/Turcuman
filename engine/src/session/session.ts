@@ -5,7 +5,7 @@ import { REPLAY_ID, voiceKind, type ClientMsg, type Flag, type Lang, type Server
 import { Segmenter, type SegEvent } from "../segment/segmenter.js";
 import { SttError, type SttFactory, type SttToken } from "../stt/types.js";
 import { MarkerStream, wrapFlag } from "../text/markers.js";
-import { hasLetters, hasSpeech } from "../text/normalize.js";
+import { hasSpeech } from "../text/normalize.js";
 import { SentenceChunker } from "../text/sentences.js";
 import { TranslationError, type AlternativesProvider, type Translator } from "../translate/types.js";
 import { TtsError, type Tts } from "../tts/types.js";
@@ -337,7 +337,7 @@ export class Session {
     const clean = stripMarkers(text);
     // B5: an id of the wrong shape is not echoed back (the protocol schema refuses it before this).
     if (!REPLAY_ID.test(id)) { this.emitError("bad_message", false); return; }
-    if (this.paused || !hasLetters(clean)) { this.emitError("bad_message", false, id); return; }
+    if (this.paused || !hasSpeech(clean)) { this.emitError("bad_message", false, id); return; }
     // R53: a replay holds its slot while it waits or plays; it frees it when its speech ends, fails or is cancelled.
     const pendingReplays = this.jobs.jobs.filter(j => j.kind === "replay").length;
     if (pendingReplays >= this.cfg.maxPendingReplays) { this.emitError("bad_message", false, id); return; }
@@ -427,6 +427,9 @@ export class Session {
       };
       this.utts.add(utt);
       this.open = utt;
+      // Speech that began over the app's voice may be its echo, and the echo test needs the whole run: the segmenter
+      // holds it until the endpoint. A partial is the segmenter's open utterance; one that opens with its final is whole.
+      if (utt.play && ev.kind === "partial") this.seg.holdEarly();
       this.phase();
     }
     utt.who = ev.who;
@@ -502,6 +505,7 @@ export class Session {
       mine: MINE, guest: this.guest, flagConfidence: this.cfg.flagConfidence,
       maxUtteranceMs: this.cfg.maxUtteranceMs, lookbackMs: this.cfg.forceCutLookbackMs, now: () => this.deps.now(),
       ...(early ? { early: { afterWords: this.cfg.earlyAfterWords, stableMs: this.cfg.earlyStableMs } } : {}),
+      onReconciled: counts => this.log("early_reconciled", counts),
     });
     s.forceWho(this.forced);
     this.utts.newSegmenter();

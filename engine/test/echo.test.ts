@@ -361,6 +361,26 @@ test("a number the app is saying is echo, another number is not", () => {
   }
 });
 
+test("one number among the several the app is saying is echo, another number is not", () => {
+  for (const trim of [true, false]) {
+    const g = translated("Kira 250, depozito 500.", "الإيجار ٢٥٠ والتأمين ٥٠٠.", trim);
+    expect(heardNow(g, "500.")).toBe(true);
+    expect(heardNow(g, "250.")).toBe(true);
+    expect(heardNow(g, "250.", "ar")).toBe(true);
+    expect(heardNow(g, "300.")).toBe(false);
+    // all of them joined, as before; a part of a number, or two numbers that are not all of them, is not one of them
+    expect(heardNow(g, "250 500.")).toBe(true);
+    expect(heardNow(g, "50.")).toBe(false);
+    expect(heardNow(translated("250, 500 ve 750 lira.", "", trim), "250 500.")).toBe(false);
+  }
+  // a number of the source alone, and a number written with a point or a comma inside it
+  const source = translated("Yirmi beş bin lira, depozito elli bin.", "الإيجار 25.000 والتأمين 50,000.");
+  expect(heardNow(source, "25000.")).toBe(true);
+  expect(heardNow(source, "50.000")).toBe(true);
+  expect(heardNow(source, "000.")).toBe(false);
+  expect(heardNow(source, "25.")).toBe(false);
+});
+
 test("a spoken number does not make a one-word reply an echo", () => {
   const g = translated("250.", "250.");
   expect(heardNow(g, "Tamam.")).toBe(false);
