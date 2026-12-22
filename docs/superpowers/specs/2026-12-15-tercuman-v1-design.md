@@ -627,8 +627,11 @@ Speech-to-text defaults to ElevenLabs; Soniox stays selectable with `STT_VENDOR=
   through the engine, most often on a link that heard more than about 5 s of silence first); the same audio on a new
   link returned the words in 148 of 148 tries, in about 0.5 s. So an empty commit that follows a non-empty partial is
   answered once by a second try: the speech in the link's last 8 s of audio, from 1.5 s before it began (found by
-  level: frames of 20 ms, voiced at −40 dBFS and a tenth of the loudest, a gap of 700 ms ends the stretch), goes to a
-  new link with 1 s of silence after it; that link's first commit, empty or not, is the utterance's, and tokens of
+  level: frames of 20 ms, voiced at −40 dBFS and a tenth of the loudest, a gap of 700 ms ends the stretch, fewer than 5
+  voiced frames are a click), goes to a new link with 1 s of silence after it; when speech has started again before the
+  empty commit arrives (less than 700 ms without speech at the end), the stretch before it is the one retried, up to
+  300 ms before the newer speech, and that newer speech goes to the microphone's new link (after a push-to-talk release
+  the last stretch is always the one retried); the retry link's first commit, empty or not, is the utterance's, and tokens of
   newer links wait for it. A second try that fails or takes more than 4 s gives the empty commit it replaced.
   `STT_SECOND_TRY=off` turns it off. One log line `stt_second_try` (duration, bytes, result) is written for each. A
   connection that receives nothing is closed after ~15 s (close 1000); 100 ms of zero PCM every 10 s keeps it open, and

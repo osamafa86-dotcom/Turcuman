@@ -771,6 +771,37 @@ describe("a second try after an empty commit", () => {
     await s.close();
   });
 
+  test("speech that started again before the empty commit reaches the microphone's new link whole", async () => {
+    const { s, tokens, errors, notes } = await rig();
+    // 3 s silence, 1 s speech, 1 s silence, 0.3 s speech: again is 1.5–4.7 s, later the last 0.6 s.
+    const heard = Buffer.concat([zeros(96_000), speech(1000), zeros(32_000), speech(300)]);
+    const again = heard.subarray(48_000, 150_400), later = heard.subarray(150_400);
+    say(s, heard);
+    await until(() => audioOf(conns[0]!).length === heard.length);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    await until(() => conns.length === 3);
+    const after = [pcm(6400, 3), pcm(6400, 5)];
+    for (const a of after) s.sendAudio(a);
+    const whole = Buffer.concat([later, ...after]);
+    await until(() => conns.slice(1).some(c => audioOf(c).length === again.length + PAD)
+      && conns.slice(1).some(c => audioOf(c).length === whole.length));
+    const retry = conns.slice(1).find(c => audioOf(c).length === again.length + PAD)!;
+    const mic = conns.slice(1).find(c => c !== retry)!;
+    expect(audioOf(retry).equals(Buffer.concat([again, zeros(PAD)]))).toBe(true);
+    expect(audioOf(mic).equals(whole)).toBe(true);
+    commit(mic, [{ text: "Evet." }]);
+    await until(() => conns.length === 4);
+    await sleep(30);
+    expect(tokens).toEqual([maybe("Tamam.")]);
+    commit(retry, [{ text: "Tamam." }]);
+    await until(() => tokens.length === 3);
+    expect(tokens).toEqual([maybe("Tamam."), said("Tamam."), said("Evet.")]);
+    expect(notes.map(n => n.fields["bytes"])).toEqual([again.length]);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+
   test.each([
     ["an empty answer", (c: Conn) => emptyCommit(c), "empty"],
     ["a close", (c: Conn) => c.ws.close(1011), "failed"],
@@ -876,6 +907,25 @@ describe("a second try after an empty commit", () => {
     expect(tokens).toEqual([maybe("Tamam."), said("Tamam."), maybe("Evet")]);
     expect(notes.map(n => n.fields)).toEqual([{ ms: expect.any(Number), bytes: span, result: "text" }]);
     expect(conns).toHaveLength(3);
+    await s.close();
+  });
+
+  test("a release right after the last word: the retiring link's speech has ended, and gets its second try", async () => {
+    const { s, tokens, notes } = await rig();
+    const heard = Buffer.concat([zeros(96_000), speech(1000)]);
+    say(s, heard);
+    s.finalize();
+    await until(() => conns.length === 2);
+    partial(conns[0]!, "Tamam.");
+    emptyCommit(conns[0]!);
+    const again = Buffer.concat([heard.subarray(48_000), zeros(12_800)]);
+    await until(() => conns.length === 3 && audioOf(conns[2]!).length === again.length + PAD);
+    expect(audioOf(conns[2]!).equals(Buffer.concat([again, zeros(PAD)]))).toBe(true);
+    commit(conns[2]!, [{ text: "Tamam." }]);
+    await until(() => tokens.length === 2);
+    expect(tokens).toEqual([maybe("Tamam."), said("Tamam.")]);
+    expect(notes.map(n => n.fields["bytes"])).toEqual([again.length]);
+    expect(conns[1]!.frames).toEqual([]);
     await s.close();
   });
 

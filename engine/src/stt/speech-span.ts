@@ -10,6 +10,8 @@ const GAP_FRAMES = 35;
 const MIN_VOICED_FRAMES = 5;
 /** 1.5 s of audio before the stretch goes with it. */
 const LEAD_BYTES = 48_000;
+/** 300 ms before newer speech go with that speech. */
+const NEXT_LEAD_BYTES = 9_600;
 
 /** A frame's level: its largest absolute sample. */
 function frameLevel(pcm: Buffer, at: number): number {
@@ -18,24 +20,45 @@ function frameLevel(pcm: Buffer, at: number): number {
   return level;
 }
 
+/** A stretch of speech, in frames: from its first voiced frame to its last. */
+interface Stretch { first: number; last: number }
+
+/** Every stretch in order. A run of too few voiced frames is a click and gives none. */
+function stretches(voiced: boolean[]): Stretch[] {
+  const out: Stretch[] = [];
+  let run: (Stretch & { count: number }) | undefined;
+  const close = (): void => { if (run !== undefined && run.count >= MIN_VOICED_FRAMES) out.push({ first: run.first, last: run.last }); };
+  voiced.forEach((v, i) => {
+    if (!v) return;
+    if (run !== undefined && i - run.last <= GAP_FRAMES) {
+      run.last = i;
+      run.count++;
+    } else {
+      close();
+      run = { first: i, last: i, count: 1 };
+    }
+  });
+  close();
+  return out;
+}
+
 /**
- * The part of `pcm` (16 kHz, 16-bit little-endian, mono) to hear again: from 1.5 s before the last stretch of
- * speech to the end of `pcm`. Null when `pcm` holds no speech.
+ * What to do with `pcm` (16 kHz, 16-bit little-endian, mono) after an empty commit. `again` is the part to
+ * hear again: the last stretch of speech that has ended, from 1.5 s before it. When speech has started again
+ * since, `again` stops 300 ms before that newer speech, and `later` is the rest: it belongs to the next
+ * utterance. Null when `pcm` holds no speech, or only speech that has not ended.
  */
-export function speechSpan(pcm: Buffer): Buffer | null {
+export function speechSpan(pcm: Buffer): { again: Buffer; later: Buffer } | null {
   const levels: number[] = [];
   for (let at = 0; at + FRAME_BYTES <= pcm.length; at += FRAME_BYTES) levels.push(frameLevel(pcm, at));
-  const top = levels.reduce((a, b) => Math.max(a, b), 0);
-  if (top < MIN_LEVEL) return null;
-  const threshold = Math.max(MIN_LEVEL, VOICED_SHARE * top);
-  // Back from the last voiced frame; the loudest frame is voiced, so there is one.
-  let start = levels.findLastIndex(l => l >= threshold);
-  let voiced = 0;
-  for (let i = start; i >= 0 && start - i <= GAP_FRAMES; i--) {
-    if (levels[i]! < threshold) continue;
-    start = i;
-    voiced++;
-  }
-  if (voiced < MIN_VOICED_FRAMES) return null;
-  return pcm.subarray(Math.max(0, start * FRAME_BYTES - LEAD_BYTES));
+  const threshold = Math.max(MIN_LEVEL, VOICED_SHARE * levels.reduce((a, b) => Math.max(a, b), 0));
+  const found = stretches(levels.map(l => l >= threshold));
+  const last = found.at(-1);
+  if (last === undefined) return null;
+  const ended = levels.length - 1 - last.last >= GAP_FRAMES;
+  const lost = ended ? last : found.at(-2);
+  if (lost === undefined) return null;
+  const from = Math.max(0, lost.first * FRAME_BYTES - LEAD_BYTES);
+  const to = ended ? pcm.length : last.first * FRAME_BYTES - NEXT_LEAD_BYTES;
+  return { again: pcm.subarray(from, to), later: pcm.subarray(to) };
 }

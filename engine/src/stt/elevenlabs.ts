@@ -301,7 +301,7 @@ const KEEPALIVE_PADDING = Buffer.alloc(3_200);
 /** Speech sent once more on a new link because its own link answered it with an empty commit. */
 interface SecondTry {
   /** What the new link hears, before the padding. */
-  span: Buffer;
+  again: Buffer;
   startedAt: number;
   timer: NodeJS.Timeout;
 }
@@ -403,9 +403,9 @@ class ElevenLabsStream implements SttStream, LinkEvents {
   // -- the links' side ------------------------------------------------------------------------
 
   open(link: Link): void {
-    const again = this.slotOf(link)?.secondTry;
-    if (again !== undefined) {
-      this.sendAll(link, Buffer.concat([again.span, SECOND_TRY_PADDING]));
+    const second = this.slotOf(link)?.secondTry;
+    if (second !== undefined) {
+      this.sendAll(link, Buffer.concat([second.again, SECOND_TRY_PADDING]));
       return;
     }
     if (this.ended || this.opening?.link !== link) return;
@@ -506,21 +506,27 @@ class ElevenLabsStream implements SttStream, LinkEvents {
    */
   private tryAgain(slot: Slot): boolean {
     if (this.cfg.sttSecondTry === "off" || slot.secondTry !== undefined) return false;
-    const span = speechSpan(slot.link.heard());
+    const heard = slot.link.heard();
+    // A finalize ended a retiring link's speech, however little silence the link heard after it: it is
+    // judged with the padding that will follow it, so nothing in it counts as newer speech.
+    const span = speechSpan(slot.owesCommit ? Buffer.concat([heard, SECOND_TRY_PADDING]) : heard);
     if (span === null) return false;
+    const again = slot.owesCommit ? span.again.subarray(0, -SECOND_TRY_PADDING.length) : span.again;
     clearTimeout(slot.finalizeTimer);
     slot.link.finish();
     slot.link = this.newLink();
     slot.owesCommit = true;
     slot.secondTry = {
-      span,
+      again,
       startedAt: performance.now(),
       timer: setTimeout(() => this.giveUp(slot, "timeout"), this.timing.secondTryTimeoutMs),
     };
     if (slot === this.current) {
-      // The microphone goes on with a link of its own, as after a finalize.
+      // The microphone goes on with a link of its own, which starts with speech newer than the commit.
       this.current = undefined;
       this.dirty = false;
+      this.pending = span.later.length > 0 ? [span.later] : [];
+      this.pendingBytes = span.later.length;
       this.openLink();
     }
     return true;
@@ -528,10 +534,10 @@ class ElevenLabsStream implements SttStream, LinkEvents {
 
   /** Stops the second try's timer and notes how it went; nothing for a slot that had none. */
   private endSecondTry(slot: Slot, result: "text" | "empty" | "timeout" | "failed"): void {
-    const again = slot.secondTry;
-    if (again === undefined) return;
-    clearTimeout(again.timer);
-    this.noteCb?.("stt_second_try", { ms: Math.round(performance.now() - again.startedAt), bytes: again.span.length, result });
+    const second = slot.secondTry;
+    if (second === undefined) return;
+    clearTimeout(second.timer);
+    this.noteCb?.("stt_second_try", { ms: Math.round(performance.now() - second.startedAt), bytes: second.again.length, result });
   }
 
   /** A second try without an answer never fails the stream: the empty commit it replaced is delivered. */
