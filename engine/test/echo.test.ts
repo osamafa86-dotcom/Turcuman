@@ -302,3 +302,17 @@ test("all echo gives an empty range, and isEcho agrees", () => {
   expect(r.start).toBe(r.end);
   expect(heardNow(g, "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.")).toBe(true);
 });
+
+test("playing is true inside any window, whatever the language", () => {
+  const g = guard();
+  expect(g.playing(clock.t)).toBe(false);
+  g.speaking("u1", "tr", T);
+  expect(g.playing(clock.t)).toBe(true); // audio is still being sent
+  g.spoke("u1", 3000);
+  expect(g.playing(clock.t + 2000)).toBe(true);
+  expect(g.playing(clock.t - 1)).toBe(false); // before the window opened
+  expect(g.playing(clock.t + 3000 + 600)).toBe(false); // the tail is over
+  const a = guard();
+  said(a, "u2", "نعم، ما زال للإيجار", 1000, "ar");
+  expect(a.playing(clock.t + 500)).toBe(true);
+});

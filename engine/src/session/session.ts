@@ -46,6 +46,8 @@ const TICK_MS = 1_000;
 const LOST_REPORT_MS = 2_000;
 /** R42: once a time cap is reached, the session waits this long at most for phase idle or paused. */
 const CAP_GRACE_MS = 30_000;
+const AUDIO_HZ = 16_000; // what the phone sends: s16le mono
+const ACTIVE_PEAK = 328; // −40 dBFS of 32768
 const BYTES_PER_MS = 48; // 24 kHz s16le mono
 const MARKERS = /[⟦⟧]/gu;
 const HAS_MARKER = /[⟦⟧]/u;
@@ -87,6 +89,9 @@ export class Session {
 
   private readonly createdAt: number;
   private startedAt = 0;
+  private audioS = 0;
+  private activeS = 0;
+  private peak = 0;
   private lastAudioAt = 0;
   /** M-f: time spent paused, and when the pause in progress began. */
   private pausedTotal = 0;
@@ -204,7 +209,7 @@ export class Session {
     this.phase();
     this.interval = setInterval(() => this.guard(() => this.tick()), TICK_MS);
     this.interval.unref?.();
-    this.log("hello", {});
+    this.log("hello", { guest: this.guest, mode: this.mode, speak: this.speakOn, voice: this.voice, rate: this.rate });
   }
 
   private onConfig(m: ConfigMsg): void {
@@ -349,10 +354,30 @@ export class Session {
     }
     // R34: idle is time without audio while not paused; audio during a pause changes nothing,
     // because resume restarts the clock anyway.
+    this.countAudio(pcm);
     this.lastAudioAt = this.deps.now();
     if (this.paused) return;
     if (this.mode === "ptt" && this.pressed === null) return;
     this.rec.audio(pcm);
+  }
+
+  /** What the phone sent, whatever the session then does with it: seconds, seconds above -40 dBFS, peak. */
+  private countAudio(pcm: Buffer): void {
+    let peak = 0;
+    for (let i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
+    const s = pcm.length / 2 / AUDIO_HZ;
+    this.audioS += s;
+    if (peak >= ACTIVE_PEAK) this.activeS += s;
+    this.peak = Math.max(this.peak, peak);
+  }
+
+  private logAudio(): void {
+    if (!this.greeted) return;
+    const tenth = (x: number): number => Math.round(x * 10) / 10;
+    this.log("audio_in", {
+      s: tenth(this.audioS), activeS: tenth(this.activeS),
+      peakDb: this.peak === 0 ? -96 : Math.round(20 * Math.log10(this.peak / 32768)) || 0, // never -0
+    });
   }
 
   private onTokens(tokens: SttToken[]): void {
@@ -386,7 +411,7 @@ export class Session {
       const known = this.utts.get(id);
       if (known !== undefined) known.state = "dropped";
       if (this.open?.id === id) this.open = null;
-      this.emitDropped(id, "noise");
+      this.emitDropped(id, "noise", known?.openedAt);
       this.phase();
       return;
     }
@@ -415,7 +440,7 @@ export class Session {
     const text = ev.text.slice(kept.start, kept.end);
     if (!hasLetters(text)) {
       utt.state = "dropped";
-      this.emitDropped(id, "echo");
+      this.emitDropped(id, "echo", utt.openedAt);
       this.phase();
       return;
     }
@@ -431,7 +456,11 @@ export class Session {
     utt.epoch = this.context.epoch;
     const finalAt = this.deps.now();
     this.emit({ type: "final", id, who: ev.who, lang: ev.lang, text, flags: utt.flags.map(f => ({ ...f })) });
-    this.log("final", { id, chars: text.length, flagged: utt.flags.length > 0 });
+    this.log("final", {
+      id, chars: text.length, flagged: utt.flags.length > 0, lang: ev.lang, who: ev.who,
+      words: text.split(/\s+/u).filter(w => w !== "").length,
+      play: this.echo.playing(utt.openedAt), split: ev.splitFrom !== undefined,
+    });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
     this.jobs.push(this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt));
@@ -452,12 +481,16 @@ export class Session {
     if (utt === null) return;
     this.open = null;
     utt.state = "dropped";
-    this.emitDropped(utt.id, "noise");
+    this.emitDropped(utt.id, "noise", utt.openedAt);
   }
 
-  private emitDropped(id: string, reason: "echo" | "noise"): void {
+  /** `openedAt` is undefined for an utterance that never opened: it was not playing over, and open for 0 ms. */
+  private emitDropped(id: string, reason: "echo" | "noise", openedAt?: number): void {
     this.emit({ type: "dropped", id, reason });
-    this.log("dropped", { id, code: reason });
+    this.log("dropped", {
+      id, code: reason,
+      play: this.echo.playing(openedAt ?? this.deps.now()), ms: openedAt === undefined ? 0 : this.deps.now() - openedAt,
+    });
   }
 
   private newSegmenter(): Segmenter {
@@ -694,6 +727,7 @@ export class Session {
         this.pausedSince = undefined;
       },
       (): void => { this.sttClosed = this.rec.close(); },
+      (): void => this.logAudio(),
       (): void => this.log("end", { code }),
     ]) {
       try { step(); } catch { /* keep ending */ }

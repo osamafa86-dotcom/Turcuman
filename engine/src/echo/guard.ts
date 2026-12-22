@@ -102,11 +102,17 @@ export class EchoGuard {
     return { start: (spans[from] as { start: number }).start, end: (spans[to - 1] as { end: number }).end };
   }
 
-  /** The entries of `lang` whose window holds `openedAt`. */
-  private windows(lang: Lang, openedAt: number): Entry[] {
+  /** True when `at` is inside the window of any remembered spoken text, in any language. */
+  playing(at: number): boolean {
+    this.prune();
+    return this.windows(undefined, at).length > 0;
+  }
+
+  /** The entries of `lang` (of any language when undefined) whose window holds `openedAt`. */
+  private windows(lang: Lang | undefined, openedAt: number): Entry[] {
     const out: Entry[] = [];
     for (const e of this.entries.values()) {
-      if (e.lang !== lang) continue;
+      if (lang !== undefined && e.lang !== lang) continue;
       const w = this.window(e);
       if (openedAt >= w.start && openedAt < w.end) out.push(e);
     }

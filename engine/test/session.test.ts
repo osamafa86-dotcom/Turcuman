@@ -1192,6 +1192,101 @@ describe("Session", () => {
     expect(h.session.pausedMs()).toBe(65_000);
   });
 
+  test("hello logs the pair's guest language, the mode and the voice", async () => {
+    await h.hello();
+    expect(h.logs.find(l => l.event === "hello")!.fields).toEqual({ session: "s-test", guest: "tr", mode: "auto", speak: true, voice: "man-calm", rate: 1 });
+  });
+
+  test("a final logs its language, speaker, word count and whether the app was speaking", async () => {
+    await h.say("Merhaba, ben geldim.", "tr"); await h.settle();
+    const finals = (): Harness["logs"] => h.logs.filter(l => l.event === "final");
+    expect(finals()[0]!.fields).toMatchObject({ id: "u1", lang: "tr", who: "guest", words: 3, play: false, split: false });
+    // the app is speaking (u1's translation) when this one opens, and it is not echo
+    await h.session.handle({ type: "playback", id: "u1", state: "started" });
+    await h.say("نص مختلف تماماً هنا", "ar"); await h.settle();
+    expect(finals()[1]!.fields).toMatchObject({ id: "u2", lang: "ar", who: "me", words: 4, play: true, split: false });
+  });
+
+  test("a dropped utterance logs how long it was open and whether the app was speaking", async () => {
+    await h.hello();
+    h.session.audio(frame()); await h.settle();
+    h.partial("Merhaba arkadaşım", "tr");
+    h.clock.t += 700;
+    await h.session.handle({ type: "pause" }); await h.settle();
+    expect(h.logs.find(l => l.event === "dropped")!.fields).toMatchObject({ id: "u1", code: "noise", play: false, ms: 700 });
+    // a drop of an utterance that never opened: 0 ms
+    await h.session.handle({ type: "resume" }); await h.settle();
+    (h.session as unknown as { onSegEvent(ev: unknown): void }).onSegEvent({ kind: "dropped", id: "never", reason: "noise" });
+    expect(h.logs.filter(l => l.event === "dropped").at(-1)!.fields).toMatchObject({ code: "noise", play: false, ms: 0 });
+  });
+
+  test("the session's end logs the audio it received", async () => {
+    await h.hello();
+    h.session.audio(frame()); h.session.audio(frame());
+    const loud = Buffer.alloc(1280);
+    for (let i = 0; i < loud.length; i += 2) loud.writeInt16LE(3277, i);
+    h.session.audio(loud);
+    await h.session.handle({ type: "bye" }); await h.settle();
+    const ev = h.logs.map(l => l.event);
+    expect(h.logs.find(l => l.event === "audio_in")!.fields).toEqual({ session: "s-test", s: 0.1, activeS: 0, peakDb: -20 });
+    expect(ev.indexOf("audio_in")).toBeLessThan(ev.indexOf("end"));
+    expect(ev.filter(e => e === "audio_in")).toHaveLength(1);
+  });
+
+  test("audio_in counts frames while paused, and a silent session logs -96", async () => {
+    await h.hello();
+    await h.session.handle({ type: "pause" });
+    const loud = Buffer.alloc(1280, 0x7f); // every sample 32639
+    for (let i = 0; i < 25; i++) h.session.audio(loud); // 1 s
+    await h.session.handle({ type: "bye" }); await h.settle();
+    expect(h.logs.find(l => l.event === "audio_in")!.fields).toMatchObject({ s: 1, activeS: 1, peakDb: 0 });
+    const q = harness(); await q.hello(); q.session.audio(frame());
+    await q.session.handle({ type: "bye" });
+    expect(q.logs.find(l => l.event === "audio_in")!.fields).toMatchObject({ activeS: 0, peakDb: -96 });
+    const none = harness();
+    await none.session.handle({ type: "bye" }).catch(() => undefined);
+    expect(none.logs.some(l => l.event === "audio_in")).toBe(false);
+  });
+
+  test("a final whose event has a splitFrom the session does not know is a normal final, opened now", async () => {
+    await h.hello();
+    h.session.audio(frame()); await h.settle();
+    expect(() => (h.session as unknown as { onSegEvent(ev: unknown): void }).onSegEvent({
+      kind: "final", id: "zz", who: "guest", lang: "tr", text: "Merhaba, ben geldim.", flags: [], splitFrom: "nope",
+    })).not.toThrow();
+    await h.settle();
+    expect(h.out.find(o => o.type === "final")).toMatchObject({ id: "u1", who: "guest", lang: "tr", text: "Merhaba, ben geldim." });
+    expect(h.logs.find(l => l.event === "final")!.fields).toMatchObject({ split: true, play: false });
+  });
+
+  test("an echoed sentence removed from the start of a final takes its flag with it", async () => {
+    const x = harness();
+    const X = "حسناً سأكون عندك غداً الساعة العاشرة";
+    x.translator.script["Merhaba arkadaşım nasılsın"] = [X];
+    await x.say("Merhaba arkadaşım nasılsın", "tr"); await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await x.say(`${X}. طيب، بستناك عند الباب بعد الظهر.`, "ar", { flag: "سأكون" }); await x.settle();
+    const final = x.out.find(o => o.type === "final" && o.id === "u2")!;
+    expect(final.text).toBe("طيب، بستناك عند الباب بعد الظهر.");
+    expect(final.flags).toEqual([]);
+    expect(x.logs.filter(l => l.event === "final").at(-1)!.fields).toMatchObject({ flagged: false });
+  });
+
+  test("no log line carries the utterance's text", async () => {
+    h.translator.script["Faturayı bu hafta ödemeniz gerekiyor"] = ["عليك دفع الفاتورة هذا الأسبوع"];
+    await h.say("Faturayı bu hafta ödemeniz gerekiyor", "tr"); await h.settle();
+    await h.say("حسناً سأدفع غداً", "ar"); await h.settle();
+    await h.session.handle({ type: "bye" });
+    const words = ["Faturayı", "hafta", "ödemeniz", "gerekiyor", "عليك", "الفاتورة", "الأسبوع", "حسناً", "سأدفع", "غداً"];
+    for (const { fields } of h.logs) {
+      for (const v of Object.values(fields)) {
+        for (const w of words) expect(String(v)).not.toContain(w);
+        if (typeof v === "string") expect(v).toMatch(/^[\w.-]*$/);
+      }
+    }
+    expect(h.logs.some(l => l.event === "audio_in")).toBe(true);
+  });
+
   test("logs never contain utterance text", async () => {
     await h.say("نص سري جداً", "ar"); await h.settle();
     expect(JSON.stringify(h.logs)).not.toContain("سري");
