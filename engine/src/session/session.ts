@@ -37,6 +37,8 @@ export interface SessionDeps {
 type Phase = Extract<ServerMsg, { type: "state" }>["phase"];
 type Hello = Extract<ClientMsg, { type: "hello" }>;
 type ConfigMsg = Extract<ClientMsg, { type: "config" }>;
+/** Why audio that was waiting for a gap will not be spoken. */
+type SpeechDrop = "fix" | "speak_off" | "pause" | "end";
 type Timing = Extract<ServerMsg, { type: "timing" }>;
 
 const MINE: Lang = "ar";
@@ -256,7 +258,7 @@ export class Session {
       this.endAudio(j);
     }
     // Not through the queue: a job that has just parked may still be its running job, and must end there by itself.
-    for (const s of this.discardParked(() => true)) this.sendTiming(s);
+    for (const s of this.discardParked(() => true, "speak_off")) this.sendTiming(s);
   }
 
   /** Rule 14: running and queued jobs finish in their own pair; the new pair starts without context. */
@@ -293,7 +295,7 @@ export class Session {
   /** Rule 10, in its order. */
   private onPause(): void {
     if (this.paused) return;
-    const running = this.cancelJobs(() => true);
+    const running = this.cancelJobs(() => true, "pause");
     if (running !== null) this.endAudio(running);
     // Session's choice: alternatives in flight are work in progress too.
     for (const u of this.utts.all()) u.options?.cancel();
@@ -319,9 +321,11 @@ export class Session {
 
   private onPlayback(id: string, state: "started" | "ended"): void {
     this.echo.playback(id, state);
-    if (this.replays.report(id, state)) return; // a replay: capped for the echo guard only, no phase
+    const replay = this.replays.report(id, state);
     const utt = this.utts.get(id);
-    if (utt === undefined || !utt.audible) return; // ids without audio leave the phase alone
+    if (!replay && utt?.audible !== true) return; // ids without audio leave the phase alone
+    this.log("playback", { id, state });
+    if (replay || utt === undefined) return; // a replay: capped for the echo guard only, no phase
     if (state === "started") this.playback.started(id, utt.lastAudio);
     else this.playback.ended(id);
     this.phase();
@@ -338,7 +342,7 @@ export class Session {
     utt.options?.cancel();
     const revisedAt = this.deps.now();
     this.emit({ type: "revised", id, text: utt.text, flags: [] });
-    const running = this.cancelJobs(j => j.kind === "utt" && j.utt === utt);
+    const running = this.cancelJobs(j => j.kind === "utt" && j.utt === utt, "fix");
     if (running !== null) this.endAudio(running);
     // Session's choice: the re-translation's timing counts from `revised`.
     this.jobs.pushFront(this.uttJob(utt, utt.text, revisedAt));
@@ -435,6 +439,7 @@ export class Session {
       const known = this.utts.get(id);
       if (known !== undefined) known.state = "dropped";
       if (this.open?.id === id) this.closeOpen();
+      this.releaseParked();
       this.emitDropped(id, "noise", known);
       this.phase();
       return;
@@ -470,6 +475,7 @@ export class Session {
     const text = ev.text.slice(kept.start, kept.end);
     if (!hasSpeech(text)) {
       utt.state = "dropped";
+      this.releaseParked();
       this.emitDropped(id, "echo", utt, wordCount(ev.text));
       this.phase();
       return;
@@ -489,11 +495,15 @@ export class Session {
     this.log("final", {
       id, chars: text.length, flagged: utt.flags.length > 0, lang: ev.lang, who: ev.who,
       words: wordCount(text),
-      play: utt.play, split: ev.splitFrom !== undefined, early: ev.early === true,
+      play: utt.play, split: ev.splitFrom !== undefined, early: ev.early === true, ms: finalAt - utt.openedAt,
     });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
-    this.jobs.push(this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt));
+    // Audio that waited goes behind this translation, also when it was released before: a final is only a short silence,
+    // and by the time the translation is done it shows whether the speaker went on.
+    const job = this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt);
+    this.jobs.pushAhead(job, j => j.kind === "utt" && j.released !== undefined);
+    this.releaseParked();
     this.phase();
   }
 
@@ -510,14 +520,15 @@ export class Session {
     const utt = this.open;
     if (utt === null) return;
     this.closeOpen();
+    this.releaseParked();
     utt.state = "dropped";
     this.emitDropped(utt.id, "noise", utt);
   }
 
+  /** The caller releases parked audio: at once after a drop, behind the new job after a final. */
   private closeOpen(): void {
     this.open = null;
     this.floor.closed();
-    this.releaseParked();
   }
 
   /**
@@ -570,18 +581,25 @@ export class Session {
     job.cancelled = true;
     job.ctl.abort();
     job.speechCtl.abort();
-    if (job.kind === "utt" && job.released !== undefined) this.floor.forget(job.released);
   }
 
   /** The one way to cancel jobs: the matching ones, and the parked audio of those that ended. Returns the cancelled running job, if any. */
-  private cancelJobs(match: (job: Job) => boolean): Job | null {
-    this.discardParked(match);
+  private cancelJobs(match: (job: Job) => boolean, why: SpeechDrop): Job | null {
+    this.discardParked(match, why);
     return this.jobs.cancel(match);
   }
 
-  private discardParked(match: (job: Job) => boolean): UttSpeech[] {
+  /** Discards and returns the matching audio that is parked; released audio not yet spoken will not be either, but its job stays in the queue. */
+  private discardParked(match: (job: Job) => boolean, why: SpeechDrop): UttSpeech[] {
+    for (const j of this.jobs.jobs) {
+      if (j.kind !== "utt" || j.released === undefined || !match(j)) continue;
+      if (this.floor.forget(j.released)) this.log("speech_dropped", { id: j.utt.id, why });
+    }
     const gone = this.floor.discard(s => match(s.job));
-    for (const s of gone) this.cancelJob(s.job);
+    for (const s of gone) {
+      this.cancelJob(s.job);
+      this.log("speech_dropped", { id: s.job.utt.id, why });
+    }
     return gone;
   }
 
@@ -826,7 +844,7 @@ export class Session {
     if (this.done) return;
     this.done = true;
     for (const step of [
-      (): void => { this.cancelJobs(() => true); },
+      (): void => { this.cancelJobs(() => true, "end"); },
       (): void => this.jobs.close(),
       (): void => { for (const u of this.utts.all()) u.options?.cancel(); },
       (): void => { this.playback.clear(); this.replays.clear(); },

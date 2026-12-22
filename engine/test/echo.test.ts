@@ -563,6 +563,13 @@ describe("fragments of a spoken text", () => {
     expect(echo(played(SPOKEN, 4000, g), "Bekliyorum.", 3900)).toBe(false);
   });
 
+  test("a run with a number in it is not a fragment, for heard digits equal any spoken word", () => {
+    const Q = "Bu dairenin kirası kaç lira?";
+    expect(echo(played(Q), "1000 lira.", 3500)).toBe(false);
+    expect(echo(played(Q), "Kaç lira?", 3500)).toBe(true);
+    expect(echo(played(Q), "1 dairenin.", 1200)).toBe(false); // nor at the head
+  });
+
   test("a number alone is left to the digit rule", () => {
     // A whole text of digits never reaches the fragment rule: it is echo here because 10 is a number the app said,
     // even opened long after the head limit and before the end is known.

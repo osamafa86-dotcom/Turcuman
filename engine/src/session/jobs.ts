@@ -79,6 +79,13 @@ export class JobQueue<J> {
     this.pump();
   }
 
+  /** Right ahead of the first waiting job that matches, or last when none does. */
+  pushAhead(job: J, match: (job: J) => boolean): void {
+    const at = this.waiting.findIndex(match);
+    this.waiting.splice(at < 0 ? this.waiting.length : at, 0, job);
+    this.pump();
+  }
+
   /**
    * Cancels the matching jobs, running or waiting. A cancelled running job is let go at once rather
    * than awaited; the next job starts at the next push. Returns the cancelled running job, if any.

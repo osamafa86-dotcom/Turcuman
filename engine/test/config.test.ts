@@ -30,7 +30,7 @@ test("every default from the global constraints", () => {
     ttsMinChunk: 12, contextExchanges: 6, sessionMaxS: 1800, idleS: 120, helloTimeoutMs: 5000, dailyMinutes: 120,
     sttKeepaliveMs: 10000, maxTextFrame: 8192, maxAudioFrame: 6400,
     sttVendor: "elevenlabs", elevenLabsSttModel: "scribe_v3_live", sttSilenceMs: 800, sttSecondTry: "on",
-    earlySentences: "on", earlyAfterWords: 2, earlyStableMs: 900,
+    earlySentences: "off", earlyAfterWords: 2, earlyStableMs: 900,
     sonioxModel: "stt-rt-v5", translationVendor: "gemini", translationModel: "gemini-3.5-flash-lite",
     geminiThinkingLevel: "minimal", translationEffort: "low",
     translationFallbackModel: "gemini-3.5-flash-lite", translationFallbackThinkingLevel: "minimal", translationFirstTextMs: 2500,
@@ -460,9 +460,9 @@ test("STT_SECOND_TRY is on or off, default on", () => {
   expect(() => loadConfig({ ...SECRETS, STT_SECOND_TRY: "auto" })).toThrow(/^STT_SECOND_TRY must be one of: on, off$/);
 });
 
-test("EARLY_SENTENCES is on or off; EARLY_AFTER_WORDS is 1-5 and EARLY_STABLE_MS 300-3000, whole numbers", () => {
-  expect(loadConfig(SECRETS)).toMatchObject({ earlySentences: "on", earlyAfterWords: 2, earlyStableMs: 900 });
-  expect(loadConfig({ ...SECRETS, EARLY_SENTENCES: "off" }).earlySentences).toBe("off");
+test("EARLY_SENTENCES is on or off, default off; EARLY_AFTER_WORDS is 1-5 and EARLY_STABLE_MS 300-3000, whole numbers", () => {
+  expect(loadConfig(SECRETS)).toMatchObject({ earlySentences: "off", earlyAfterWords: 2, earlyStableMs: 900 });
+  expect(loadConfig({ ...SECRETS, EARLY_SENTENCES: "on" }).earlySentences).toBe("on");
   for (const bad of ["On", "0", "false"]) {
     expect(() => loadConfig({ ...SECRETS, EARLY_SENTENCES: bad }), bad).toThrow(/^EARLY_SENTENCES must be one of: on, off$/);
   }

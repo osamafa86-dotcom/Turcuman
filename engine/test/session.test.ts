@@ -29,11 +29,18 @@ interface HarnessOpts {
   alternatives?: AlternativesProvider;
   failConnect?: number;
   dailyRemainingS?: number;
+  /** How long the fake translator takes before its first text (0: microtasks only). */
+  translateMs?: number;
   /** Settings that differ from `config`. */
   config?: Partial<Config>;
 }
 
 const live: Harness[] = [];
+
+async function* after<T>(ms: number, items: AsyncIterable<T>): AsyncGenerator<T> {
+  await new Promise<void>(r => { setTimeout(r, ms); });
+  yield* items;
+}
 
 class Harness {
   readonly clock = { t: 1_000_000 };
@@ -72,7 +79,8 @@ class Harness {
         requests.push(structuredClone(req));
         // Unscripted sources get a default translation, so tests only script what they look at.
         if (!Object.hasOwn(script, req.source)) script[req.source] = [`${req.source.replace(/[⟦⟧]/gu, "")} `, "translated."];
-        return inner.translate(req, signal);
+        const deltas = inner.translate(req, signal);
+        return o.translateMs === undefined ? deltas : after(o.translateMs, deltas);
       },
     };
     let audioOf: string | undefined;
@@ -1342,13 +1350,34 @@ describe("Session", () => {
     expect(finals()[1]!.fields).toMatchObject({ id: "u2", lang: "ar", who: "me", words: 4, play: true, split: false });
   });
 
+  test("a final logs how long it was open", async () => {
+    await h.hello();
+    h.session.audio(frame()); await h.settle();
+    h.partial("Merhaba", "tr");
+    h.clock.t += 1700;
+    await h.say("Merhaba, ben geldim.", "tr"); await h.settle();
+    expect(h.logs.find(l => l.event === "final")!.fields).toMatchObject({ id: "u1", ms: 1700 });
+  });
+
+  test("a playback report the session accepts is logged, for an utterance and for a replay; others are not", async () => {
+    await h.say("Merhaba, ben geldim.", "tr"); await h.settle();
+    await h.session.handle({ type: "speak", id: "r1", text: "Evet, hâlâ kiralık mı?", lang: "tr" }); await h.settle();
+    for (const id of ["u1", "u9", "r1", "r2"]) {
+      for (const state of ["started", "ended"] as const) await h.session.handle({ type: "playback", id, state });
+    }
+    expect(h.logs.filter(l => l.event === "playback").map(l => l.fields)).toEqual([
+      { session: "s-test", id: "u1", state: "started" }, { session: "s-test", id: "u1", state: "ended" },
+      { session: "s-test", id: "r1", state: "started" }, { session: "s-test", id: "r1", state: "ended" },
+    ]);
+  });
+
   test("a dropped utterance logs how long it was open and whether the app was speaking", async () => {
     await h.hello();
     h.session.audio(frame()); await h.settle();
     h.partial("Merhaba arkadaşım", "tr");
     h.clock.t += 700;
     await h.session.handle({ type: "pause" }); await h.settle();
-    expect(h.logs.find(l => l.event === "dropped")!.fields).toMatchObject({ id: "u1", code: "noise", play: false, ms: 700 });
+    expect(h.logs.find(l => l.event === "dropped")!.fields).toMatchObject({ id: "u1", code: "noise", words: 0, play: false, ms: 700 });
     // a drop of an utterance that never opened: 0 ms
     await h.session.handle({ type: "resume" }); await h.settle();
     (h.session as unknown as { onSegEvent(ev: unknown): void }).onSegEvent({ kind: "dropped", id: "never", reason: "noise" });
@@ -1516,7 +1545,7 @@ describe("early sentences: a finished sentence goes out before the recogniser's 
   const finals = (h: Harness) => h.out.filter(o => o.type === "final");
   const finalLogs = (h: Harness) => h.logs.filter(l => l.event === "final").map(l => l.fields);
   const scripted = (o: HarnessOpts = {}): Harness => {
-    const h = harness(o);
+    const h = harness({ config: { earlySentences: "on", ...o.config } });
     h.translator.script[FIRST] = ["مرحبا، أنا صاحب البيت."];
     h.translator.script[REST] = ["سآتي غدا صباحا لرؤية الشقة."];
     return h;
@@ -1569,7 +1598,7 @@ describe("early sentences: a finished sentence goes out before the recogniser's 
     };
     /** `me` said `SOURCE`; its translation `spoken` is u1 and is playing on the phone. */
     async function playing(spoken: string): Promise<Harness> {
-      const h = harness();
+      const h = harness({ config: { earlySentences: "on" } });
       h.translator.script[SOURCE] = [spoken];
       await h.say(SOURCE, "ar");
       await h.settle();
@@ -1742,7 +1771,7 @@ describe("speaking in the gaps", () => {
   }
   const commit = (x: Harness, text = B): void => { x.current()!.emit([...finalTokens(text, "tr"), END]); };
 
-  test("held while another utterance is changing, spoken when it is final, and before that one's audio", async () => {
+  test("held while another utterance is changing, spoken once that one is final and translated, and before its audio", async () => {
     const x = await ready();
     await overlap(x);
     await talkOn(x, 2400);
@@ -1752,8 +1781,8 @@ describe("speaking in the gaps", () => {
     commit(x);
     await x.settle();
     expect(at(x, "audio.start", "u1")).toBeGreaterThan(at(x, "final", "u2"));
-    expect(at(x, "delta", "u2")).toBeGreaterThan(at(x, "audio.end", "u1"));
-    expect(at(x, "audio.start", "u2")).toBeGreaterThan(at(x, "translated", "u2"));
+    expect(at(x, "audio.start", "u1")).toBeGreaterThan(at(x, "translated", "u2"));
+    expect(at(x, "audio.start", "u2")).toBeGreaterThan(at(x, "audio.end", "u1"));
     expect(held(x)).toEqual([line("u1", 2400, "free")]);
   });
 
@@ -1941,7 +1970,7 @@ describe("speaking in the gaps", () => {
     await x.settle();
     const order = x.out.filter(o => /^audio\.|^timing$/u.test(o.type ?? "") || (o.type === "translated" && o.id === "u3")).map(o => `${o.type} ${o.id}`);
     expect(order).toEqual([
-      "audio.start u1", "audio.end u1", "timing u1", "translated u3", // u3's text waits for the audio being sent only
+      "translated u3", "audio.start u1", "audio.end u1", "timing u1",
       "audio.start u2", "audio.end u2", "timing u2", "audio.start u3", "audio.end u3", "timing u3",
     ]);
     expect(held(x)).toEqual([line("u1", 1800, "free"), line("u2", 1800, "free")]);
@@ -2000,7 +2029,7 @@ describe("speaking in the gaps", () => {
     expect(Object.entries(on.audio)).toEqual([["u1", 9100], ["u2", 11100], ["u3", 13100], ["u4", 16300], ["u5", 17500], ["u6", 18700], ["u7", 19900], ["u8", 21100]]);
   });
 
-  test("two finals parked: the next final's text waits for one of them at most, and the audio keeps its order", async () => {
+  test("two finals parked: the next final's text comes before both, and the audio keeps its order", async () => {
     const x = await ready({ tts: new SlowTts(600) });
     await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
     x.partial(B, "tr");
@@ -2010,21 +2039,163 @@ describe("speaking in the gaps", () => {
     await pass(20_000);
     const order = x.out.filter(o => o.type === "audio.start" || o.type === "audio.end" || o.type === "translated").map(o => `${o.type} ${o.id}`);
     expect(order).toEqual([
-      "translated u1", "translated u2", "audio.start u1", "audio.end u1", "translated u3",
+      "translated u1", "translated u2", "translated u3", "audio.start u1", "audio.end u1",
       "audio.start u2", "audio.end u2", "audio.start u3", "audio.end u3",
     ]);
     expect(held(x).map(l => [l.id, l.why])).toEqual([["u1", "free"], ["u2", "free"], ["u3", "free"]]);
   });
 
-  test("the end of a turn: the oldest parked audio starts first, then the new sentence's text, then its audio", async () => {
-    const x = await ready({ tts: new SlowTts(600) });
-    await overlap(x);
-    await talkOn(x, 300);
+  test("the end of a turn: the new sentence's text first, then the waiting audio, then the new sentence's", async () => {
+    const x = await ready({ tts: new SlowTts(600), translateMs: 500 });
+    await x.say(A, "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 900); // u1 is translated and parked at 500
     commit(x);
+    await pass(499);
+    expect(at(x, "translated", "u2")).toBe(-1);
+    expect(x.tts.requests).toEqual([]);
     await pass(20_000);
-    expect(at(x, "audio.start", "u1")).toBeGreaterThan(at(x, "final", "u2"));
-    expect(at(x, "translated", "u2")).toBeGreaterThan(at(x, "audio.start", "u1"));
+    expect(at(x, "audio.start", "u1")).toBeGreaterThan(at(x, "translated", "u2"));
     expect(at(x, "audio.start", "u2")).toBeGreaterThan(at(x, "audio.end", "u1"));
+    expect(held(x)).toMatchObject([{ id: "u1", ms: 900, why: "free" }, { id: "u2", why: "free" }]);
+  });
+
+  test("a speaker in three pieces with pauses of a second is not spoken over; then the audio of the three, in order", async () => {
+    const x = await ready({ tts: new SlowTts(600), translateMs: 700 });
+    for (const piece of ["Yarın sabah erken geliyorum", "Daireye birlikte bakarız", "Sonra kirayı konuşuruz"]) {
+      const words = piece.split(" ");
+      for (let n = 1; n <= words.length; n++) {
+        x.partial(words.slice(0, n).join(" "), "tr");
+        await pass(300);
+      }
+      await pass(500); // 800 ms of silence end the piece
+      commit(x, piece);
+      if (piece !== "Sonra kirayı konuşuruz") await pass(200); // he goes on before the translation is there
+    }
+    expect(x.out.filter(o => o.type === "final")).toHaveLength(3);
+    expect(x.out.filter(o => o.type === "audio.start")).toEqual([]);
+    await pass(20_000);
+    expect(x.out.filter(o => o.type === "audio.start" || o.type === "translated").map(o => `${o.type} ${o.id}`)).toEqual([
+      "translated u1", "translated u2", "translated u3", "audio.start u1", "audio.start u2", "audio.start u3",
+    ]);
+  });
+
+  test("someone who starts to talk while the ending sentence is translated keeps the waiting audio waiting", async () => {
+    const x = await ready({ translateMs: 700 });
+    await x.say(A, "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 900);
+    commit(x);
+    await pass(300);
+    x.partial("Bir şey daha", "tr");
+    await pass(400);
+    expect(at(x, "translated", "u2")).toBeGreaterThan(-1);
+    await pass(800);
+    expect(x.tts.requests).toEqual([]);
+    x.partial("", "tr");
+    await pass(0);
+    expect(at(x, "audio.start", "u1")).toBeGreaterThan(at(x, "dropped", "u3"));
+    expect(at(x, "audio.start", "u2")).toBeGreaterThan(at(x, "audio.end", "u1"));
+  });
+
+  test("a sentence that becomes final while the audio waits behind another one's translation is translated first too", async () => {
+    const x = await ready({ translateMs: 700 });
+    await x.say(A, "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 900);
+    commit(x);
+    await x.say("Tamam geliyorum", "tr");
+    await pass(20_000);
+    expect(x.out.filter(o => o.type === "audio.start" || o.type === "translated").map(o => `${o.type} ${o.id}`)).toEqual([
+      "translated u1", "translated u2", "translated u3", "audio.start u1", "audio.start u2", "audio.start u3",
+    ]);
+  });
+
+  test("released by the longest wait while someone still talks; the final that comes during it is translated before the next one", async () => {
+    const x = await ready({ tts: new SlowTts(600) });
+    await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 6300);
+    expect(held(x)).toEqual([line("u1", 6000, "max")]);
+    commit(x); // u1's audio is being sent
+    await pass(0);
+    expect(at(x, "translated", "u3")).toBe(-1);
+    await pass(20_000);
+    expect(x.out.filter(o => /^audio\.(start|end)$/u.test(o.type ?? "") || (o.type === "translated" && o.id === "u3")).map(o => `${o.type} ${o.id}`)).toEqual([
+      "audio.start u1", "audio.end u1", "translated u3", "audio.start u2", "audio.end u2", "audio.start u3", "audio.end u3",
+    ]);
+  });
+
+  test("the app's own last word, heard while the next audio waits behind it, is echo and frees the floor", async () => {
+    const x = await ready();
+    x.translator.script[A] = ["Daireyi yarın sabah görebilirsiniz."];
+    await x.say(A, "ar");
+    await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await pass(1500);
+    x.translator.script["كيف حالك اليوم"] = ["Bugün nasılsınız efendim?"];
+    await x.say("كيف حالك اليوم", "ar");
+    x.partial("Görebilirsiniz", "tr"); // opens before u2 is translated
+    await pass(300);
+    expect(at(x, "translated", "u2")).toBeGreaterThan(-1);
+    await x.session.handle({ type: "playback", id: "u1", state: "ended" });
+    await pass(500);
+    expect(at(x, "audio.start", "u2")).toBe(-1);
+    commit(x, "Görebilirsiniz.");
+    await x.settle();
+    expect(x.out).toContainEqual({ type: "dropped", id: "u3", reason: "echo" });
+    expect(x.logs.find(l => l.event === "dropped")!.fields).toMatchObject({ id: "u3", code: "echo", words: 1 });
+    expect(at(x, "audio.start", "u2")).toBeGreaterThan(at(x, "dropped", "u3"));
+    expect(held(x)).toEqual([line("u2", 800, "free")]);
+    expect(x.translator.requests).toHaveLength(2);
+  });
+
+  test("speech that fails for audio that waited: one error and its timing, and the next one is still spoken", async () => {
+    const tts = new HeldTts();
+    const x = await ready({ tts });
+    await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
+    x.partial(B, "tr");
+    await pass(300);
+    x.partial("", "tr");
+    await pass(0);
+    tts.end(tts.requests[0]!, "fail");
+    await pass(0);
+    expect(tts.requests).toHaveLength(2);
+    tts.end(tts.requests[1]!, "ok");
+    await x.settle();
+    expect(x.out.filter(o => o.type === "error")).toEqual([{ type: "error", code: "tts_failed", message: expect.any(String), id: "u1", fatal: false }]);
+    expect(x.ofId("u1").slice(-2)).toEqual(["error", "timing"]);
+    expect(x.ofId("u2").slice(-4)).toEqual(["audio.start", "binary", "audio.end", "timing"]);
+  });
+
+  test("audio discarded while it waits is logged with the reason, once each, and spoken audio is not", async () => {
+    const lost = (x: Harness) => x.logs.filter(l => l.event === "speech_dropped").map(l => l.fields);
+    const parked = async (): Promise<Harness> => {
+      const x = await ready();
+      await x.say(A, "ar", { flag: "صديقي" }); await x.say("كيف حالك اليوم", "ar");
+      x.partial(B, "tr");
+      await pass(300);
+      return x;
+    };
+    const both = (why: string) => ["u1", "u2"].map(id => ({ session: "s-test", id, why }));
+    for (const [why, msg] of [
+      ["speak_off", { type: "config", speak: false }], ["pause", { type: "pause" }], ["end", { type: "bye" }],
+    ] as const) {
+      const x = await parked();
+      await x.session.handle(msg);
+      await x.settle();
+      await x.session.close();
+      expect(lost(x)).toEqual(both(why));
+    }
+    const x = await parked();
+    await x.session.handle({ type: "fix", id: "u1", flag: 0, replacement: "أخي" });
+    expect(lost(x)).toEqual(both("fix").slice(0, 1));
+    await pass(300);
+    x.partial("", "tr");
+    await x.settle();
+    await x.session.close();
+    expect(x.out.filter(o => o.type === "audio.start").map(o => o.id)).toEqual(["u2", "u1"]);
+    expect(lost(x)).toHaveLength(1);
   });
 
   test("speak turned off in the moment a job parks its audio: the next utterance is still translated", async () => {
@@ -2131,6 +2302,7 @@ describe("speaking in the gaps", () => {
     expect(x.ofId("u1")).toEqual(["final", "delta", "delta", "translated", "timing"]);
     expect(tts.requests).toHaveLength(1);
     expect(held(x)).toEqual([]);
+    expect(x.logs.filter(l => l.event === "speech_dropped").map(l => l.fields)).toEqual([{ session: "s-test", id: "u1", why: "speak_off" }]);
     expect(vi.getTimerCount()).toBe(1);
   });
 

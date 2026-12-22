@@ -4,7 +4,7 @@ type Timer = ReturnType<typeof setTimeout>;
 export type FloorReason = "free" | "stale" | "max";
 
 /** Something parked: since when, and whether it has waited the longest time. */
-export interface Parked<T> { readonly item: T; readonly at: number; expired: boolean; timer?: Timer }
+export interface Parked<T> { readonly item: T; readonly at: number; expired: boolean; timer?: Timer; gone?: boolean }
 
 /**
  * Who has the floor, and what waits for it, oldest first. Someone is talking while an utterance is open and its
@@ -64,8 +64,13 @@ export class Floor<T> {
   /** An entry that `next` gave and that has to wait after all: the oldest again, its time still running. */
   putBack(e: Parked<T>): void { this.entries.unshift(e); }
 
-  /** An entry that `next` gave and that is not coming back. */
-  forget(e: Parked<T>): void { clearTimeout(e.timer); }
+  /** An entry that `next` gave stops waiting for good: it is about to be spoken, or never will be. False when it had already. */
+  forget(e: Parked<T>): boolean {
+    if (e.gone === true) return false;
+    e.gone = true;
+    clearTimeout(e.timer);
+    return true;
+  }
 
   /** Takes the matching entries out for good and returns them. */
   discard(match: (item: T) => boolean): T[] {

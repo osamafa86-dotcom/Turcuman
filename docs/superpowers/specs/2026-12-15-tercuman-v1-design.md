@@ -187,25 +187,25 @@ the word «alo» (also written «ألو») has no language, in a sentence and fo
 sentences form groups: a sentence with no language joins the group before it (the one after it, when it is first), and
 a sentence in the other language starts a new group. Each group is its own utterance, in order: the first keeps the id
 and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives one utterance
-per turn. Text with no letter and no digit is `dropped{noise}`. In automatic mode with the ElevenLabs recogniser a
-sentence does not wait for the endpoint: once a sentence of the recogniser's running text (ending in `. ? ! ؟ …`; a
-number followed by a full stop, as in «3. katta», is not a sentence end here) has at least two words after it and its
-words have not changed for 900 ms, it and the sentences before it become final utterances at once, grouped by language
-as above, and the text after them goes on as a new utterance. When an utterance begins while the app is speaking (the
-window described under Echo) and no sentence has gone out since the last endpoint, it sends nothing early: all of it
-waits for the endpoint, because the echo test needs the whole run. Early sending goes on only while the running text
-agrees with what went out: a later text agrees when it either holds all that went out at its head and begins with the
-first word that went out, or lies inside what went out, with at most a quarter of the compared words differing; the
-first text that does not agree ends early sending until the endpoint. When the endpoint comes, the words that went out
-are taken off the head of its text when fewer than half of them differ, except a whole sentence of that head in which
-no word went out, which is kept. When the head is not found, the beginning of the text that matches the END of what
-went out (three words or more, at most a quarter of them differing, ending in the last word that went out) is taken off
-in the same way: that is how the text of a second try, which heard only the last seconds, is joined to what went out.
-Otherwise the text is kept whole (a repeat is preferred to a loss). Known limit: when the head is not found, a new
-sentence at the beginning of the text that repeats the last sentence that went out, or differs from it by at most a
-quarter of its words, is taken for that sentence and is not said a second time. An utterance with nothing left is
-`dropped{noise}`.
-`EARLY_SENTENCES=off` turns this off; `EARLY_AFTER_WORDS` and `EARLY_STABLE_MS` set the two numbers.
+per turn. Text with no letter and no digit is `dropped{noise}`. When `EARLY_SENTENCES=on` (the default is `off`), in
+automatic mode with the ElevenLabs recogniser a sentence does not wait for the endpoint: once a sentence of the
+recogniser's running text (ending in `. ? ! ؟ …`; a number followed by a full stop, as in «3. katta», is not a
+sentence end here) has at least two words after it and its words have not changed for 900 ms, it and the sentences
+before it become final utterances at once, grouped by language as above, and the text after them goes on as a new
+utterance. When an utterance begins while the app is speaking (the window described under Echo) and no sentence has
+gone out since the last endpoint, it sends nothing early: all of it waits for the endpoint, because the echo test
+needs the whole run. Early sending goes on only while the running text agrees with what went out: a later text agrees
+when it either holds all that went out at its head and begins with the first word that went out, or lies inside what
+went out, with at most a quarter of the compared words differing; the first text that does not agree ends early
+sending until the endpoint. When the endpoint comes, the words that went out are taken off the head of its text when
+fewer than half of them differ, except a whole sentence of that head in which no word went out, which is kept. When
+the head is not found, the beginning of the text that matches the END of what went out (three words or more, at most a
+quarter of them differing, ending in the last word that went out) is taken off in the same way: that is how the text
+of a second try, which heard only the last seconds, is joined to what went out. Otherwise the text is kept whole (a
+repeat is preferred to a loss). Known limit: when the head is not found, a new sentence at the beginning of the text
+that repeats the last sentence that went out, or differs from it by at most a quarter of its words, is taken for that
+sentence and is not said a second time. An utterance with nothing left is `dropped{noise}`.
+It is off unless `EARLY_SENTENCES=on`; `EARLY_AFTER_WORDS` and `EARLY_STABLE_MS` set the two numbers.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most one
 per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the matching
@@ -218,8 +218,8 @@ out before the endpoint has no confidence values, so it is never flagged.
 its first `partial`. The phase is the first that applies:
 1. `paused` while paused (no `who`);
 2. `hearing` while an utterance is open (heard text, not final), `who` = its speaker;
-3. `translating` while a translation job is queued or running, including a re-translation after `fix`, `who` = the
-   speaker of the oldest such job;
+3. `translating` while a translation job is queued or running, including a re-translation after `fix` and a job that
+   only speaks audio that waited, `who` = the speaker of the oldest such job;
 4. `speaking` between the client's `playback started` and `playback ended` for an utterance id, `who` = its speaker;
 5. `idle`.
 Replays (`speak`) do not change the phase. `audio.start` is sent when the first audio chunk of an utterance is ready,
@@ -237,14 +237,16 @@ stays on screen with its source text. On Gemini a second, fast model (`TRANSLATI
 `translation_fallback` with `reason` `slow` or `failed`, never any text.
 
 **Speech.** When `speak` is on, the translation is cut at sentence ends (`. ? ! ؟ …` and newline); pieces shorter than
-12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with
-N+1. The audio of a translation does not start while someone is talking: when an utterance is open and its text
-changed less than 1.5 s ago, or earlier audio is still waiting, the audio waits; it is spoken, in order, when no
-utterance is open, or the open one has not changed for 1.5 s, or it has waited 6 s (`SPEAK_HOLD_MAX_MS`). The text of
-that translation is sent without waiting, and the text of the ones after it waits for neither the floor nor the audio
-that is waiting, only, as always, for audio that is being sent. A replay asked for with `speak` does not wait.
-`SPEAK_IN_GAPS=off` turns the wait off. The speaker's own words are never voiced. A speech failure → `tts_failed`; the
-text stays.
+12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with N+1.
+The audio of a translation does not start while someone is talking: when an utterance is open and its text changed
+less than 1.5 s ago, or earlier audio is still waiting, the audio waits; it becomes due, in order, when no utterance
+is open, or the open one has not changed for 1.5 s, or it has waited 6 s (`SPEAK_HOLD_MAX_MS`). Audio that is due is
+spoken after the sentences that are waiting to be translated, so it can start later than that. When an utterance
+becomes final, audio that was waiting is spoken after that utterance's own translation, not before it, and only if no
+one is talking by then. The text of that translation is sent without waiting, and the text of the ones after it waits
+for neither the floor nor the audio that is waiting, only, as always, for audio that is being sent. A replay asked for
+with `speak` does not wait. `SPEAK_IN_GAPS=off` turns the wait off. The speaker's own words are never voiced. A speech
+failure → `tts_failed`; the text stays.
 The speech request asks the vendor to read numbers, times and amounts as words (`apply_text_normalization`, set by `TTS_TEXT_NORMALIZATION`, `on` by default or `off`); without it, digits were misread (09:30 → 3:00, 250 → 150), as the diagnosis report shows.
 The voice of a sentence is the session's voice kind in the language being spoken. The engine holds one voice per kind and language and tries them in this order, each id once and unset ones skipped: the kind's own; the other kind of the same sex; the two kinds of the other sex (the one with the same word, calm or clear, first); the last resort of the kind's word (`VOICE_CALM_ID` for a calm kind, `VOICE_CLEAR_ID` for a clear kind); the other last resort. When the vendor answers 404 or 403 for a voice, the engine takes the next one for that request; any other status is a speech failure at once. If every voice is refused, the speech fails with the last status. One log line `tts_voice_fallback` (kind, language, the first refusal's status, the number of voices tried) is written for a request that needed a replacement.
 
@@ -276,8 +278,8 @@ The apps additionally use the platform echo canceller.
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the
 recogniser, `state{paused}`. Resume → `state{idle}`; the recogniser reopens on the next audio.
 
-**Fix.** Replaces the flagged range, sends `revised`, aborts any speech of that utterance, re-translates and re-speaks it
-before anything else in the queue.
+**Fix.** Replaces the flagged range, sends `revised`, aborts any speech of that utterance, re-translates it before
+anything else in the queue and speaks it again; its audio goes behind audio that is already waiting.
 
 **Limits.** One session per install id at a time, enforced by replacing the older connection: it is closed with 4409. A
 session ends after 1800 s, or after 120 s without audio while not paused, with close 4408 and no `error`. Each install
@@ -285,16 +287,18 @@ id has 120 minutes a day; paused time does not count. When they run out, at conn
 `error{limit_reached}` and closes with 4429. A time cap (the 1800 s, or the day's remainder when that comes first) does
 not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more, then closes.
 The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its id, sizes,
-times and codes: for a final its language, speaker and word count, whether it began while the app was speaking, whether
-it was cut off another utterance and whether it went out before the endpoint; for a dropped one the reason, how long it
-was open and `words` (the number of words of the text dropped as echo; 0 for noise). At an endpoint at which words had
-gone out early it logs `early_reconciled`: how many words had gone out, how many of the endpoint's words were taken off
-for them, whether its text was kept whole, and whether early sending had stopped by then. For an empty commit that
-follows a partial and gets no second try (see the ElevenLabs note) it logs `stt_empty_commit` with the reason. For
-audio that waited for a gap in the talk it logs `speech_held`: the utterance's id, how long the audio waited and what
-ended the wait (`free`, `stale` or `max`); `timing.firstAudioMs` includes that wait, `speech_held.ms` is the wait
-alone. When a session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS, and
-the peak level.
+times and codes: for a final its language, speaker and word count, whether it began while the app was speaking,
+whether it was cut off another utterance, whether it went out before the endpoint and how long it was open (`ms`); for
+a dropped one the reason, how long it was open and `words` (the number of words of the text dropped as echo; 0 for
+noise). At an endpoint at which words had gone out early it logs `early_reconciled`: how many words had gone out, how
+many of the endpoint's words were taken off for them, whether its text was kept whole, and whether early sending had
+stopped by then. For an empty commit that follows a partial and gets no second try (see the ElevenLabs note) it logs
+`stt_empty_commit` with the reason. For audio that waited for a gap in the talk it logs `speech_held`: the utterance's
+id, how long the audio waited and what ended the wait (`free`, `stale` or `max`), and `speech_dropped` with the id and
+`fix`, `speak_off`, `pause` or `end` when such audio is discarded without being spoken; `timing.firstAudioMs` includes
+that wait, `speech_held.ms` is the wait alone. For each playback report it accepts, of an utterance or a replay, it
+logs `playback` with the id and the state (`started` or `ended`). When a session ends it logs how many seconds of
+audio it received, how many of them were above −40 dBFS, and the peak level.
 The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is dropped, at most 3
 replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the server-wide or
 per-address caps are refused before the upgrade with HTTP 503 or 429.

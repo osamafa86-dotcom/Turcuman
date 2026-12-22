@@ -1410,7 +1410,7 @@ describe("a Session through the adapter (M12)", () => {
   const NEW = "Kirayı da konuşuruz.";
 
   /** A Session on elevenLabsSttFactory against the local vendor server, with the fake translator and speech. */
-  function sessionRig(now: () => number = Date.now, opts: Parameters<typeof elevenLabsSttFactory>[1] = OPTS) {
+  function sessionRig(now: () => number = Date.now, opts: Parameters<typeof elevenLabsSttFactory>[1] = OPTS, earlySentences: "on" | "off" = "off") {
     const out: ServerMsg[] = [];
     const logs: string[] = [];
     const lines: { event: string; fields: Record<string, string | number | boolean> }[] = [];
@@ -1431,7 +1431,7 @@ describe("a Session through the adapter (M12)", () => {
       stt: elevenLabsSttFactory(cfg, opts),
       translator,
       alternatives: new ScriptedAlternatives({}),
-      tts, config: cfg, now, sessionId: "s-eleven",
+      tts, config: { ...cfg, earlySentences }, now, sessionId: "s-eleven",
       send: msg => out.push(msg), sendAudio: () => {}, log: (event, fields) => { logs.push(event); lines.push({ event, fields }); },
     });
     const of = (type: ServerMsg["type"]) => out.filter(m => m.type === type);
@@ -1483,7 +1483,7 @@ describe("a Session through the adapter (M12)", () => {
 
   test("automatic: a sentence goes out from the partials, and the commit completes it without repeating it", async () => {
     const clock = { t: 1_000_000 };
-    const { session, logs, of } = sessionRig(() => clock.t);
+    const { session, logs, of } = sessionRig(() => clock.t, OPTS, "on");
     await session.handle(HELLO);
     session.audio(pcm(1280));
     await until(() => conns.length === 1 && audioOf(conns[0]!).length === 1280);
@@ -1525,7 +1525,7 @@ describe("a Session through the adapter (M12)", () => {
 
     test("a sentence goes out, the commit is empty, the second try's commit completes it, and the next speaker follows", async () => {
       const clock = { t: 1_000_000 };
-      const { session, logs, logged, requests, of } = sessionRig(() => clock.t);
+      const { session, logs, logged, requests, of } = sessionRig(() => clock.t, OPTS, "on");
       await session.handle(HELLO);
       await hears(session);
       partial(conns[0]!, FIRST);
@@ -1565,7 +1565,7 @@ describe("a Session through the adapter (M12)", () => {
 
     test("when the second try gets no answer, the rest that was shown is dropped as noise and nothing is said twice", async () => {
       const clock = { t: 1_000_000 };
-      const { session, logs, logged, requests, of } = sessionRig(() => clock.t, { ...OPTS, secondTryTimeoutMs: 300 });
+      const { session, logs, logged, requests, of } = sessionRig(() => clock.t, { ...OPTS, secondTryTimeoutMs: 300 }, "on");
       await session.handle(HELLO);
       await hears(session);
       partial(conns[0]!, FIRST);
@@ -1586,7 +1586,7 @@ describe("a Session through the adapter (M12)", () => {
 
     test("after long speech the second try hears only its end: what went out early is not said again", async () => {
       const clock = { t: 1_000_000 };
-      const { session, logs, logged, requests, of } = sessionRig(() => clock.t);
+      const { session, logs, logged, requests, of } = sessionRig(() => clock.t, OPTS, "on");
       await session.handle(HELLO);
       await hears(session);
       partial(conns[0]!, `${FIRST} Yarın sabah`);
