@@ -75,6 +75,27 @@ describe("Segmenter", () => {
     expect(s.push([tok("…", "ar"), end()])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
   });
 
+  test("a number alone is an utterance of the other speaker", () => {
+    const number = (s: Segmenter, language: string) => s.push([tok("250.", language), end()]);
+    const a = seg(); a.push([tok("قديش", "ar"), tok(" الإيجار؟", "ar"), end()]);
+    // the recogniser's language tag on a number does not decide
+    expect(number(a, "ar")).toEqual([{ kind: "final", id: "u2", who: "guest", lang: "tr", text: "250.", flags: [] }]);
+    const b = seg(); b.push([tok("Kira", "tr"), tok(" ne", "tr"), tok(" kadar?", "tr"), end()]);
+    expect(number(b, "tr")).toEqual([{ kind: "final", id: "u2", who: "me", lang: "ar", text: "250.", flags: [] }]);
+    expect(number(seg(), "tr")).toEqual([{ kind: "final", id: "u1", who: "me", lang: "ar", text: "250.", flags: [] }]);
+  });
+
+  test("punctuation alone is still noise", () => {
+    expect(seg().push([tok("…", "ar"), end()])).toEqual([{ kind: "dropped", id: "u1", reason: "noise" }]);
+  });
+
+  test("push-to-talk gives a number to the pressed side", () => {
+    const s = seg(); s.forceWho("guest");
+    expect(s.push([tok("250.", "ar"), end()])[0]).toMatchObject({ kind: "final", who: "guest", lang: "tr", text: "250." });
+    s.forceWho("guest"); // the guest spoke last: the automatic rule would say `me`
+    expect(s.push([tok("300.", "ar"), end()])[0]).toMatchObject({ who: "guest", lang: "tr" });
+  });
+
   test("push-to-talk forces the speaker and the pair's language", () => {
     const s = seg(); s.forceWho("guest");
     expect(s.push([tok("OK", "en"), end()])[0]).toMatchObject({ who: "guest", lang: "tr" });

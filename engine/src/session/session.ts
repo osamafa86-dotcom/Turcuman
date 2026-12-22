@@ -5,7 +5,7 @@ import { REPLAY_ID, voiceKind, type ClientMsg, type Flag, type Lang, type Server
 import { Segmenter, type SegEvent } from "../segment/segmenter.js";
 import { SttError, type SttFactory, type SttToken } from "../stt/types.js";
 import { MarkerStream, wrapFlag } from "../text/markers.js";
-import { hasLetters } from "../text/normalize.js";
+import { hasLetters, hasSpeech } from "../text/normalize.js";
 import { SentenceChunker } from "../text/sentences.js";
 import { TranslationError, type AlternativesProvider, type Translator } from "../translate/types.js";
 import { TtsError, type Tts } from "../tts/types.js";
@@ -440,7 +440,7 @@ export class Session {
     // rule 6: before anything else; R37: by its open time. Echo sentences at the start and end are cut off.
     const kept = this.echo.trim(ev.lang, ev.text, utt.openedAt, { piece: ev.splitFrom !== undefined });
     const text = ev.text.slice(kept.start, kept.end);
-    if (!hasLetters(text)) {
+    if (!hasSpeech(text)) {
       utt.state = "dropped";
       this.emitDropped(id, "echo", utt);
       this.phase();

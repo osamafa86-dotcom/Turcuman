@@ -21,3 +21,8 @@ export function normalizeForCompare(text: string, lang: Lang): string[] {
 export function hasLetters(text: string): boolean {
   return /\p{L}/u.test(text);
 }
+
+/** True when the text contains at least one letter or digit in any script: a number alone is speech. */
+export function hasSpeech(text: string): boolean {
+  return /[\p{L}\p{N}]/u.test(text);
+}

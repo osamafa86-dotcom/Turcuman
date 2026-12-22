@@ -173,8 +173,10 @@ utterance has the language its sentences were grouped by (see Utterance boundari
 words. When its words tie or none has a language, and for every partial, the language is the one carrying the most
 characters among its tokens; tokens with no language or a third language count towards the language of the token
 before them. A partial can therefore show another speaker than its final (an Arabic sentence with one long Latin
-word). When nothing decides, the utterance goes to the previous speaker, or `me` if there is none. Push-to-talk: the
-pressed side decides; audio outside a press is not sent to the recogniser; release finalises immediately.
+word). When nothing decides, the utterance goes to the previous speaker, or `me` if there is none. An utterance of
+digits only goes to the speaker who did not speak last (`me` when nobody has spoken): a number alone is an answer.
+Push-to-talk: the pressed side decides; audio outside a press is not sent to the recogniser; release finalises
+immediately.
 
 **Utterance boundaries.** An utterance ends at the recogniser's endpoint, or when the language switches for two
 consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force
@@ -185,7 +187,7 @@ none; the word «alo» (also written «ألو») has no language, in a sentence 
 Consecutive sentences form groups: a sentence with no language joins the group before it (the one after it, when it is
 first), and a sentence in the other language starts a new group. Each group is its own utterance, in order: the first
 keeps the id and each next one takes the next id. A recogniser commit that holds several quick turns therefore gives
-one utterance per turn. Text with no letters is `dropped{noise}`.
+one utterance per turn. Text with no letter and no digit is `dropped{noise}`.
 
 **Uncertain word.** A word of two letters or more whose lowest token confidence is below 0.60 is flagged; at most
 one per utterance (the lowest). The translator receives it wrapped as `⟦word⟧` (U+27E6, U+27E7) and wraps the

@@ -523,6 +523,16 @@ describe("Session", () => {
     expect((await f.session.ended).code).toBe(1011);
   });
 
+  test("a number alone is translated and spoken", async () => {
+    const x = new Harness();
+    await x.say("250.", "tr");
+    await x.settle();
+    expect(x.out).toContainEqual({ type: "final", id: "u1", who: "me", lang: "ar", text: "250.", flags: [] });
+    expect(x.out.filter(o => o.type === "dropped")).toEqual([]);
+    expect(x.translator.requests.map(r => r.source)).toEqual(["250."]);
+    expect(x.out.some(o => o.type === "audio.start")).toBe(true);
+  });
+
   test("R39: a withdrawn hypothesis is dropped as noise and the phase goes back to idle; one with finals stays", async () => {
     await h.hello(); h.session.audio(frame()); await h.settle();
     h.partial("hmm", "tr");

@@ -1,4 +1,4 @@
-import { normalizeForCompare, hasLetters } from "../src/text/normalize.js";
+import { normalizeForCompare, hasLetters, hasSpeech } from "../src/text/normalize.js";
 import { SentenceChunker, sentenceSpans } from "../src/text/sentences.js";
 import { MarkerStream, wrapFlag } from "../src/text/markers.js";
 
@@ -12,6 +12,13 @@ test("normalize: Turkish casing", () => {
 test("hasLetters", () => {
   expect(hasLetters(" … ؟ 25 ")).toBe(false);
   expect(hasLetters("هم")).toBe(true);
+});
+test("hasSpeech: letters or digits in any script", () => {
+  expect(hasSpeech("250.")).toBe(true);
+  expect(hasSpeech("٢٥٠")).toBe(true);
+  expect(hasSpeech("Tamam")).toBe(true);
+  expect(hasSpeech("…")).toBe(false);
+  expect(hasSpeech("")).toBe(false);
 });
 test("chunker cuts at sentence ends and merges short pieces", () => {
   const c = new SentenceChunker(12);

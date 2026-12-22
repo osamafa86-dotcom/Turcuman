@@ -1,6 +1,6 @@
 import type { Flag, Lang, Who } from "../protocol.js";
 import type { SttToken } from "../stt/types.js";
-import { hasLetters, normalizeForCompare } from "../text/normalize.js";
+import { hasLetters, hasSpeech, normalizeForCompare } from "../text/normalize.js";
 
 export type SegEvent =
   | { kind: "partial"; id: string; who: Who; lang: Lang; text: string; splitFrom?: string }
@@ -179,7 +179,11 @@ export class Segmenter {
 
   private attribute(open: Open, toks: Tok[], own: Lang | null = null): { who: Who; lang: Lang } {
     if (open.forced) return { who: open.forced, lang: open.forced === "me" ? this.o.mine : this.o.guest };
-    const lang = own ?? this.decide(toks) ?? (this.prevWho === "guest" ? this.o.guest : this.o.mine);
+    const text = textOf(toks);
+    // Digits only have no language, whatever the tags say. A number alone is an answer: the other side speaks.
+    const lang = hasSpeech(text) && !hasLetters(text)
+      ? (this.prevWho === "me" ? this.o.guest : this.o.mine)
+      : own ?? this.decide(toks) ?? (this.prevWho === "guest" ? this.o.guest : this.o.mine);
     return { who: lang === this.o.mine ? "me" : "guest", lang };
   }
 
@@ -250,7 +254,7 @@ export class Segmenter {
 
   private close(open: Open, finals: Tok[], tail: Tok[]): SegEvent[] {
     const whole = [...finals, ...tail].map(t => t.text).join("").trim();
-    if (!hasLetters(whole)) return [{ kind: "dropped", id: open.id, reason: "noise" }];
+    if (!hasSpeech(whole)) return [{ kind: "dropped", id: open.id, reason: "noise" }];
     const groups = tail.length === 0 && !open.forced ? this.groups(finals) : [{ lang: null, toks: finals }];
     const parent = open.from ?? open.id;
     return groups.map((g, i) => {
