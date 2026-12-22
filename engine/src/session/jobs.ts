@@ -1,4 +1,5 @@
 import type { Lang, Who } from "../protocol.js";
+import type { Parked } from "./floor.js";
 import type { Utt } from "./utterances.js";
 
 /** What every job carries: its abort controllers and its one span of audio to the client. */
@@ -16,8 +17,14 @@ export interface JobBase {
   audioBytes: number;
   firstAudioAt?: number;
 }
-/** Translate an utterance (or re-translate it after a fix), then speak it. */
-export interface UttJob extends JobBase { kind: "utt"; utt: Utt; source: string; who: Who; finalAt: number }
+/** Translate an utterance (or re-translate it after a fix), then speak it, or park its audio while someone is talking. */
+export interface UttJob extends JobBase {
+  kind: "utt"; utt: Utt; source: string; who: Who; finalAt: number;
+  /** Queued a second time, only to speak its parked audio. */
+  released?: Parked<UttSpeech>;
+}
+/** What is left of an utterance's job once it is translated. */
+export interface UttSpeech { job: UttJob; sentences: string[]; firstTextAt: number }
 /** Speak a client-chosen text (`speak`); `audioText` is the text. */
 export interface ReplayJob extends JobBase { kind: "replay" }
 export type Job = UttJob | ReplayJob;

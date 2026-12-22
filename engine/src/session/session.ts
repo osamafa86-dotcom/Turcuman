@@ -11,7 +11,8 @@ import { TranslationError, type AlternativesProvider, type Translator } from "..
 import { TtsError, type Tts } from "../tts/types.js";
 import { ConversationContext } from "./context.js";
 import { errorMsg, type ErrorCode } from "./errors.js";
-import { JobQueue, jobBase, type Job, type ReplayJob, type UttJob } from "./jobs.js";
+import { Floor, type Parked } from "./floor.js";
+import { JobQueue, jobBase, type Job, type ReplayJob, type UttJob, type UttSpeech } from "./jobs.js";
 import { FlagOptions } from "./options.js";
 import { PlaybackTracker, ReplayPlayback, type AudioSpan } from "./playback.js";
 import { Recogniser } from "./recogniser.js";
@@ -79,10 +80,8 @@ export class Session {
   private seg: Segmenter;
   private readonly utts = new Utterances();
   private open: Utt | null = null;
-  /** The open utterance's text as last heard, and when that last changed. */
-  private heard = { text: "", changedAt: 0 };
-  /** Wakes the jobs that wait in `floorFree`, to look again. */
-  private readonly floorWaiters = new Set<() => void>();
+  /** Audio of finished translations that waits for a gap in the talk. */
+  private readonly floor: Floor<UttSpeech>;
 
   private done = false;
   private greeted = false;
@@ -136,10 +135,16 @@ export class Session {
     }, [MINE, this.guest]);
     this.jobs = new JobQueue<Job>({
       run: job => (job.kind === "utt" ? this.runUtt(job) : this.runReplay(job)),
-      cancel: job => { job.cancelled = true; job.ctl.abort(); job.speechCtl.abort(); },
-      finished: () => this.guard(() => this.phase()),
+      cancel: job => this.cancelJob(job),
+      finished: () => this.guard(() => {
+        this.releaseParked(); // before the phase: audio that may be spoken now is work in progress, not idle
+        this.phase();
+      }),
       fault: err => this.internal(err),
       track: p => this.track(p),
+    });
+    this.floor = new Floor<UttSpeech>({
+      now, staleMs: STALE_MS, maxMs: this.cfg.speakHoldMaxMs, ready: () => this.guard(() => this.releaseParked()),
     });
     this.playback = new PlaybackTracker({
       now, capMs: LOST_REPORT_MS,
@@ -177,7 +182,7 @@ export class Session {
 
   /**
    * Test support: resolves once the job queue is empty and every pending recogniser open or close,
-   * translation, alternatives and speech call has settled.
+   * translation, alternatives and speech call has settled. Parked audio is not waited for.
    */
   async whenIdle(): Promise<void> {
     while (this.pending.size > 0) await Promise.all([...this.pending]);
@@ -237,14 +242,22 @@ export class Session {
       this.speakOn = m.speak;
       // Speak off stops the utterance speech in progress (rule 14). Session's choice: a replay keeps
       // playing, since the user tapped it — the reason it is honoured with speak off (rule 13).
-      const j = this.jobs.running;
-      if (!m.speak && j?.kind === "utt" && j.stage === "speech") {
-        j.speechStopped = true;
-        j.speechCtl.abort();
-        this.endAudio(j);
-      }
+      if (!m.speak) this.stopSpeech();
     }
     this.phase();
+  }
+
+  /** Every utterance past its translation, spoken or waiting to be, ends without (more) audio, for good. */
+  private stopSpeech(): void {
+    for (const j of this.jobs.jobs) {
+      if (j.kind !== "utt" || j.stage !== "speech") continue;
+      j.speechStopped = true;
+      j.speechCtl.abort();
+      this.endAudio(j);
+    }
+    const parked = this.floor.items;
+    this.cancelJobs(j => parked.some(s => s.job === j));
+    for (const s of parked) this.sendTiming(s);
   }
 
   /** Rule 14: running and queued jobs finish in their own pair; the new pair starts without context. */
@@ -281,7 +294,7 @@ export class Session {
   /** Rule 10, in its order. */
   private onPause(): void {
     if (this.paused) return;
-    const running = this.jobs.cancel(() => true);
+    const running = this.cancelJobs(() => true);
     if (running !== null) this.endAudio(running);
     // Session's choice: alternatives in flight are work in progress too.
     for (const u of this.utts.all()) u.options?.cancel();
@@ -326,7 +339,7 @@ export class Session {
     utt.options?.cancel();
     const revisedAt = this.deps.now();
     this.emit({ type: "revised", id, text: utt.text, flags: [] });
-    const running = this.jobs.cancel(j => j.kind === "utt" && j.utt === utt);
+    const running = this.cancelJobs(j => j.kind === "utt" && j.utt === utt);
     if (running !== null) this.endAudio(running);
     // Session's choice: the re-translation's timing counts from `revised`.
     this.jobs.pushFront(this.uttJob(utt, utt.text, revisedAt));
@@ -438,7 +451,7 @@ export class Session {
       };
       this.utts.add(utt);
       this.open = utt;
-      this.heard = { text: "", changedAt: this.deps.now() };
+      this.floor.opened();
       // Speech that began over the app's voice may be its echo, and the echo test needs the whole run: the segmenter
       // holds it until the endpoint. A partial is the segmenter's open utterance; one that opens with its final is whole.
       if (utt.play && ev.kind === "partial") this.seg.holdEarly();
@@ -447,7 +460,7 @@ export class Session {
     utt.who = ev.who;
     utt.lang = ev.lang;
     if (ev.kind === "partial") {
-      if (ev.text !== this.heard.text) this.heard = { text: ev.text, changedAt: this.deps.now() };
+      if (this.open === utt) this.floor.heard(ev.text);
       this.emit({ type: "partial", id, who: ev.who, lang: ev.lang, text: ev.text });
       this.phase();
       return;
@@ -504,7 +517,8 @@ export class Session {
 
   private closeOpen(): void {
     this.open = null;
-    this.wakeFloorWaiters();
+    this.floor.closed();
+    this.releaseParked();
   }
 
   /**
@@ -553,8 +567,22 @@ export class Session {
     return { ...jobBase(utt.id, utt.to), kind: "utt", utt, source, who: utt.who, finalAt };
   }
 
+  private cancelJob(job: Job): void {
+    job.cancelled = true;
+    job.ctl.abort();
+    job.speechCtl.abort();
+    if (job.kind === "utt" && job.released !== undefined) this.floor.forget(job.released);
+  }
+
+  /** The one way to cancel: the matching jobs, and the parked audio of those that ended. Returns the cancelled running job, if any. */
+  private cancelJobs(match: (job: Job) => boolean): Job | null {
+    for (const s of this.floor.discard(x => match(x.job))) this.cancelJob(s.job);
+    return this.jobs.cancel(match);
+  }
+
   /** Rule 7, steps 1–6. */
   private async runUtt(job: UttJob): Promise<void> {
+    if (job.released !== undefined) return this.speakParked(job, job.released);
     const { utt } = job;
     const markers = new MarkerStream();
     const chunker = new SentenceChunker(this.cfg.ttsMinChunk);
@@ -589,62 +617,56 @@ export class Session {
 
     job.stage = "speech";
     job.audioText = text;
-    if (this.speakOn && this.cfg.speakInGaps === "on") await this.floorFree(job);
-    if (this.speakOn) await this.speak(job, [...sentences, ...chunker.flush()]);
-    if (job.cancelled) return;
+    const speech: UttSpeech = { job, sentences: [...sentences, ...chunker.flush()], firstTextAt };
+    // Audio keeps its order: it also waits behind audio that is parked, or released and not spoken yet.
+    if (this.speakOn && this.cfg.speakInGaps === "on" && (this.floor.taken || this.floor.items.length > 0 || this.releasing())) {
+      this.floor.park(speech); // the job ends here, so the text of the next one does not wait
+      return;
+    }
+    if (this.speakOn) await this.speak(job, speech.sentences);
+    if (!job.cancelled) this.sendTiming(speech);
+  }
+
+  /** The end of an utterance's job, spoken or not. */
+  private sendTiming({ job, firstTextAt }: UttSpeech): void {
     job.stage = "done";
     const rel = (t: number): number => t - this.startedAt;
-    const timing: Timing = { type: "timing", id: utt.id, endpointMs: rel(job.finalAt), finalMs: rel(job.finalAt), firstTextMs: rel(firstTextAt) };
+    const timing: Timing = { type: "timing", id: job.utt.id, endpointMs: rel(job.finalAt), finalMs: rel(job.finalAt), firstTextMs: rel(firstTextAt) };
     if (job.firstAudioAt !== undefined) timing.firstAudioMs = rel(job.firstAudioAt);
     this.emit(timing);
   }
 
-  /**
-   * Waits while someone is talking: an utterance is open and its text changed less than STALE_MS ago. It ends when
-   * that is over, after `speakHoldMaxMs`, or when the job's speech is aborted (cancelled, speak off, session over;
-   * `speak` then says nothing). The longest wait is a timer of its own, so it holds whatever the clock does.
-   */
-  private async floorFree(job: UttJob): Promise<void> {
-    const t0 = this.deps.now();
-    const signal = job.speechCtl.signal;
-    const wake = (): void => this.wakeFloorWaiters();
-    let expired = false;
-    let max: ReturnType<typeof setTimeout> | undefined;
-    let why: "free" | "stale" | "max" | undefined;
-    try {
-      while (!signal.aborted) {
-        const left = STALE_MS - (this.deps.now() - this.heard.changedAt);
-        why = this.open === null ? "free" : left <= 0 ? "stale" : expired ? "max" : undefined;
-        if (why !== undefined) break;
-        if (max === undefined) {
-          max = setTimeout(() => { expired = true; wake(); }, this.cfg.speakHoldMaxMs);
-          signal.addEventListener("abort", wake);
-        }
-        await this.floorChange(left);
+  // ---------------------------------------------------------------- parked audio
+
+  /** Whether parked audio is on its way: its job is queued again, or speaking. */
+  private releasing(): boolean { return this.jobs.jobs.some(j => j.kind === "utt" && j.released !== undefined); }
+
+  /** Puts the oldest parked audio at the front of the queue if it may be spoken; one at a time, so each is judged by the floor of its moment. */
+  private releaseParked(): void {
+    if (this.done || this.releasing()) return;
+    const next = this.floor.next();
+    if (next === undefined) return;
+    const { job } = next.item;
+    job.released = next;
+    this.jobs.pushFront(job);
+  }
+
+  private async speakParked(job: UttJob, parked: Parked<UttSpeech>): Promise<void> {
+    await Promise.resolve(); // what closed an utterance may open the next one, or end the session, in the same call
+    if (job.cancelled) return;
+    if (!job.speechStopped) {
+      const why = this.floor.reason(parked);
+      if (why === undefined) { // someone began to talk while this waited for its turn
+        delete job.released;
+        this.floor.putBack(parked);
+        return;
       }
-    } finally {
-      clearTimeout(max);
-      signal.removeEventListener("abort", wake);
+      const ms = this.deps.now() - parked.at;
+      if (ms > 0) this.log("speech_held", { id: job.utt.id, ms, why });
     }
-    const ms = this.deps.now() - t0;
-    if (why !== undefined && ms > 0) this.log("speech_held", { id: job.utt.id, ms, why });
-  }
-
-  /** Resolves at the next wake, or after `ms`. */
-  private async floorChange(ms: number): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let woken = (): void => {};
-    await new Promise<void>(resolve => {
-      woken = resolve;
-      this.floorWaiters.add(woken);
-      timer = setTimeout(woken, ms);
-    });
-    clearTimeout(timer);
-    this.floorWaiters.delete(woken);
-  }
-
-  private wakeFloorWaiters(): void {
-    for (const woken of this.floorWaiters) woken();
+    this.floor.forget(parked);
+    await this.speak(job, parked.item.sentences); // nothing is spoken once speak was turned off
+    if (!job.cancelled) this.sendTiming(parked.item);
   }
 
   /**
@@ -796,6 +818,7 @@ export class Session {
     if (this.done) return;
     this.done = true;
     for (const step of [
+      (): void => { this.cancelJobs(() => true); },
       (): void => this.jobs.close(),
       (): void => { for (const u of this.utts.all()) u.options?.cancel(); },
       (): void => { this.playback.clear(); this.replays.clear(); },
