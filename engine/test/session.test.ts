@@ -212,6 +212,21 @@ class HeldTts implements Tts {
   }
 }
 
+/** Speech that takes `ms` for every piece before its one chunk of audio. */
+class SlowTts implements Tts {
+  readonly requests: string[] = [];
+  constructor(private readonly ms: number) {}
+
+  async *synthesize(req: TtsRequest, signal: AbortSignal): AsyncGenerator<Buffer> {
+    this.requests.push(req.text);
+    await new Promise<void>(r => {
+      const timer = setTimeout(r, this.ms);
+      signal.addEventListener("abort", () => { clearTimeout(timer); r(); }, { once: true });
+    });
+    if (!signal.aborted) yield Buffer.alloc(4800);
+  }
+}
+
 /** Alternatives that resolve when the test says so. */
 class DeferredAlternatives implements AlternativesProvider {
   readonly calls: { req: AlternativesRequest; signal: AbortSignal; resolve: (o: string[]) => void; reject: (e: Error) => void }[] = [];
@@ -1926,45 +1941,105 @@ describe("speaking in the gaps", () => {
     await x.settle();
     const order = x.out.filter(o => /^audio\.|^timing$/u.test(o.type ?? "") || (o.type === "translated" && o.id === "u3")).map(o => `${o.type} ${o.id}`);
     expect(order).toEqual([
-      "audio.start u1", "audio.end u1", "timing u1", "audio.start u2", "audio.end u2", "timing u2",
-      "translated u3", "audio.start u3", "audio.end u3", "timing u3",
+      "audio.start u1", "audio.end u1", "timing u1", "translated u3", // u3's text waits for the audio being sent only
+      "audio.start u2", "audio.end u2", "timing u2", "audio.start u3", "audio.end u3", "timing u3",
     ]);
     expect(held(x)).toEqual([line("u1", 1800, "free"), line("u2", 1800, "free")]);
   });
 
-  test("one speaker who goes on in short sentences: every translation's text comes when it would without the wait", async () => {
+  /** One speaker, 27 words in 8 short sentences, a word every 500 ms, then the commit 800 ms later; when each message was sent. */
+  async function longTalk(o: HarnessOpts) {
     const spoken = ["Merhaba efendim nasılsınız.", "Ben ev sahibiyim burada.", "Daire hâlâ boş duruyor.", "Kira on beş bin.",
       "Depozito iki kira bedeli.", "Aidat ayrıca ödeniyor tabii.", "Yarın sabah gelebilirsiniz isterseniz.", "Anahtar kapıcıda duruyor zaten."];
-    async function run(speakInGaps: "on" | "off") {
-      const x = await ready({ config: { speakInGaps, earlySentences: "on" } });
-      const t0 = Date.now();
-      const times: Record<string, Record<string, number>> = { translated: {}, "audio.start": {} };
-      let seen = 0;
-      const note = (): void => {
-        for (const o of x.out.slice(seen)) if (o.type !== undefined && o.type in times) times[o.type]![o.id!] = Date.now() - t0;
-        seen = x.out.length;
-      };
-      const words = spoken.join(" ").split(" ");
-      for (let n = 1; n <= words.length; n++) {
-        await pass(500);
-        x.current()!.emit(finalTokens(words.slice(0, n).join(" "), "tr").map(k => ({ ...k, isFinal: false })));
-        await pass(0);
-        note();
+    const x = await ready({ ...o, config: { earlySentences: "on", ...o.config } });
+    const t0 = Date.now();
+    const translated: Record<string, number> = {}, audio: Record<string, number> = {};
+    let seen = 0;
+    const note = (): void => {
+      for (const m of x.out.slice(seen)) {
+        if (m.type === "translated") translated[m.id!] = Date.now() - t0;
+        if (m.type === "audio.start") audio[m.id!] = Date.now() - t0;
       }
-      await pass(800);
-      commit(x, spoken.join(" "));
-      await x.settle();
+      seen = x.out.length;
+    };
+    const go = async (ms: number): Promise<void> => { for (let t = 0; t < ms; t += 100) { await pass(100); note(); } };
+    const words = spoken.join(" ").split(" ");
+    for (let n = 1; n <= words.length; n++) {
+      await go(500);
+      x.current()!.emit(finalTokens(words.slice(0, n).join(" "), "tr").map(k => ({ ...k, isFinal: false })));
+      await pass(0);
       note();
-      return { times, x };
     }
-    const off = await run("off"), on = await run("on");
-    expect(Object.keys(on.times["translated"]!).length).toBeGreaterThanOrEqual(7);
-    expect(on.times["translated"]).toEqual(off.times["translated"]);
-    expect(Object.keys(on.times["audio.start"]!)).toEqual(Object.keys(off.times["audio.start"]!)); // all of it, in order
-    expect(off.times["audio.start"]).toEqual(off.times["translated"]);
+    await go(800);
+    commit(x, spoken.join(" "));
+    await pass(0);
+    note();
+    await go(30_000);
+    return { x, translated, audio };
+  }
+
+  test("one speaker who goes on in short sentences: every translation's text comes when it would without the wait", async () => {
+    const off = await longTalk({ config: { speakInGaps: "off" } }), on = await longTalk({});
+    expect(Object.keys(on.translated).length).toBeGreaterThanOrEqual(7);
+    expect(on.translated).toEqual(off.translated);
+    expect(Object.keys(on.audio)).toEqual(Object.keys(off.audio)); // all of it, in order
+    expect(off.audio).toEqual(off.translated);
     expect(held(off.x)).toEqual([]);
     expect(held(on.x).length).toBeGreaterThan(0);
     for (const l of held(on.x)) expect(l.ms).toBeLessThanOrEqual(6000);
+  });
+
+  test("a backlog of parked audio does not hold up the text of the last sentence, with speech that takes time", async () => {
+    const off = await longTalk({ tts: new SlowTts(600), config: { speakInGaps: "off" } }), on = await longTalk({ tts: new SlowTts(600) });
+    const oneAudio = 1200; // two pieces a translation
+    expect(off.translated).toEqual({ u1: 2500, u2: 4500, u3: 6500, u4: 8500, u5: 10500, u6: 12500, u7: 14500, u8: 16300 });
+    // u4 to u6 and u8 were final just as audio began to be sent, and waited for that one
+    expect(on.translated).toEqual({ u1: 2500, u2: 4500, u3: 6500, u4: 9700, u5: 11700, u6: 13700, u7: 14500, u8: 16900 });
+    for (const [id, t] of Object.entries(on.translated)) expect(t, id).toBeLessThanOrEqual(off.translated[id]! + oneAudio);
+    // the parking order, one after the other
+    expect(Object.entries(on.audio)).toEqual([["u1", 9100], ["u2", 11100], ["u3", 13100], ["u4", 16300], ["u5", 17500], ["u6", 18700], ["u7", 19900], ["u8", 21100]]);
+  });
+
+  test("two finals parked: the next final's text waits for one of them at most, and the audio keeps its order", async () => {
+    const x = await ready({ tts: new SlowTts(600) });
+    await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
+    x.partial(B, "tr");
+    await talkOn(x, 5700);
+    await pass(200);
+    commit(x);
+    await pass(20_000);
+    const order = x.out.filter(o => o.type === "audio.start" || o.type === "audio.end" || o.type === "translated").map(o => `${o.type} ${o.id}`);
+    expect(order).toEqual([
+      "translated u1", "translated u2", "audio.start u1", "audio.end u1", "translated u3",
+      "audio.start u2", "audio.end u2", "audio.start u3", "audio.end u3",
+    ]);
+    expect(held(x).map(l => [l.id, l.why])).toEqual([["u1", "free"], ["u2", "free"], ["u3", "free"]]);
+  });
+
+  test("the end of a turn: the oldest parked audio starts first, then the new sentence's text, then its audio", async () => {
+    const x = await ready({ tts: new SlowTts(600) });
+    await overlap(x);
+    await talkOn(x, 300);
+    commit(x);
+    await pass(20_000);
+    expect(at(x, "audio.start", "u1")).toBeGreaterThan(at(x, "final", "u2"));
+    expect(at(x, "translated", "u2")).toBeGreaterThan(at(x, "audio.start", "u1"));
+    expect(at(x, "audio.start", "u2")).toBeGreaterThan(at(x, "audio.end", "u1"));
+  });
+
+  test("speak turned off in the moment a job parks its audio: the next utterance is still translated", async () => {
+    const x = await ready();
+    await x.say(A, "ar"); await x.say("كيف حالك اليوم", "ar");
+    x.partial(B, "tr");
+    // one microtask at a time: u1's `translated` is out and its job has parked, but the queue has not seen it end
+    await until(() => at(x, "translated", "u1") !== -1, "u1 translated");
+    expect(at(x, "translated", "u2")).toBe(-1);
+    await x.session.handle({ type: "config", speak: false });
+    await pass(0);
+    expect(at(x, "translated", "u2")).toBeGreaterThan(-1);
+    expect(x.ofId("u1").filter(t => t === "timing")).toHaveLength(1);
+    expect(x.tts.requests).toEqual([]);
+    expect(vi.getTimerCount()).toBe(1);
   });
 
   test("each parked audio has its own longest wait", async () => {

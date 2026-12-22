@@ -255,9 +255,8 @@ export class Session {
       j.speechCtl.abort();
       this.endAudio(j);
     }
-    const parked = this.floor.items;
-    this.cancelJobs(j => parked.some(s => s.job === j));
-    for (const s of parked) this.sendTiming(s);
+    // Not through the queue: a job that has just parked may still be its running job, and must end there by itself.
+    for (const s of this.discardParked(() => true)) this.sendTiming(s);
   }
 
   /** Rule 14: running and queued jobs finish in their own pair; the new pair starts without context. */
@@ -574,10 +573,16 @@ export class Session {
     if (job.kind === "utt" && job.released !== undefined) this.floor.forget(job.released);
   }
 
-  /** The one way to cancel: the matching jobs, and the parked audio of those that ended. Returns the cancelled running job, if any. */
+  /** The one way to cancel jobs: the matching ones, and the parked audio of those that ended. Returns the cancelled running job, if any. */
   private cancelJobs(match: (job: Job) => boolean): Job | null {
-    for (const s of this.floor.discard(x => match(x.job))) this.cancelJob(s.job);
+    this.discardParked(match);
     return this.jobs.cancel(match);
+  }
+
+  private discardParked(match: (job: Job) => boolean): UttSpeech[] {
+    const gone = this.floor.discard(s => match(s.job));
+    for (const s of gone) this.cancelJob(s.job);
+    return gone;
   }
 
   /** Rule 7, steps 1–6. */
@@ -641,14 +646,17 @@ export class Session {
   /** Whether parked audio is on its way: its job is queued again, or speaking. */
   private releasing(): boolean { return this.jobs.jobs.some(j => j.kind === "utt" && j.released !== undefined); }
 
-  /** Puts the oldest parked audio at the front of the queue if it may be spoken; one at a time, so each is judged by the floor of its moment. */
+  /**
+   * Queues the oldest parked audio if it may be spoken: next, but behind the utterances that wait to be translated,
+   * so that a backlog of audio does not hold up their text. One at a time, so each is judged by the floor of its moment.
+   */
   private releaseParked(): void {
     if (this.done || this.releasing()) return;
     const next = this.floor.next();
     if (next === undefined) return;
     const { job } = next.item;
     job.released = next;
-    this.jobs.pushFront(job);
+    this.jobs.pushBehind(job, j => j.kind === "utt" && j.stage === "translate");
   }
 
   private async speakParked(job: UttJob, parked: Parked<UttSpeech>): Promise<void> {

@@ -241,7 +241,8 @@ stays on screen with its source text. On Gemini a second, fast model (`TRANSLATI
 N+1. The audio of a translation does not start while someone is talking: when an utterance is open and its text
 changed less than 1.5 s ago, or earlier audio is still waiting, the audio waits; it is spoken, in order, when no
 utterance is open, or the open one has not changed for 1.5 s, or it has waited 6 s (`SPEAK_HOLD_MAX_MS`). The text of
-that translation and of the ones after it is sent without waiting. A replay asked for with `speak` does not wait.
+that translation is sent without waiting, and the text of the ones after it waits for neither the floor nor the audio
+that is waiting, only, as always, for audio that is being sent. A replay asked for with `speak` does not wait.
 `SPEAK_IN_GAPS=off` turns the wait off. The speaker's own words are never voiced. A speech failure → `tts_failed`; the
 text stays.
 The speech request asks the vendor to read numbers, times and amounts as words (`apply_text_normalization`, set by `TTS_TEXT_NORMALIZATION`, `on` by default or `off`); without it, digits were misread (09:30 → 3:00, 250 → 150), as the diagnosis report shows.
