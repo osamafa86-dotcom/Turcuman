@@ -396,7 +396,7 @@ export class Session {
       // when the first tokens are already final.
       utt = {
         id, who: ev.who, lang: ev.lang, to: this.other(ev.lang), epoch: this.context.epoch, state: "open",
-        openedAt: this.deps.now(), text: "", flags: [], audible: false,
+        openedAt: this.openTime(ev), text: "", flags: [], audible: false,
       };
       this.utts.add(utt);
       this.open = utt;
@@ -410,24 +410,39 @@ export class Session {
       return;
     }
     if (this.open === utt) this.open = null;
-    if (this.echo.isEcho(ev.lang, ev.text, utt.openedAt)) { // rule 6: before anything else; R37: by its open time
+    // rule 6: before anything else; R37: by its open time. Echo sentences at the start and end are cut off.
+    const kept = this.echo.trim(ev.lang, ev.text, utt.openedAt);
+    const text = ev.text.slice(kept.start, kept.end);
+    if (!hasLetters(text)) {
       utt.state = "dropped";
       this.emitDropped(id, "echo");
       this.phase();
       return;
     }
+    if (text.length !== ev.text.length) {
+      this.log("echo_trimmed", { id, head: kept.start, tail: ev.text.length - kept.end });
+    }
     utt.state = "final";
-    utt.text = ev.text;
-    utt.flags = ev.flags.map(f => ({ ...f }));
+    utt.text = text;
+    utt.flags = ev.flags
+      .filter(f => f.start >= kept.start && f.end <= kept.end)
+      .map(f => ({ ...f, start: f.start - kept.start, end: f.end - kept.start }));
     utt.to = this.other(ev.lang);
     utt.epoch = this.context.epoch;
     const finalAt = this.deps.now();
-    this.emit({ type: "final", id, who: ev.who, lang: ev.lang, text: ev.text, flags: utt.flags.map(f => ({ ...f })) });
-    this.log("final", { id, chars: ev.text.length, flagged: utt.flags.length > 0 });
+    this.emit({ type: "final", id, who: ev.who, lang: ev.lang, text, flags: utt.flags.map(f => ({ ...f })) });
+    this.log("final", { id, chars: text.length, flagged: utt.flags.length > 0 });
     const flag = utt.flags[0];
     if (flag !== undefined) this.startAlternatives(utt, flag);
     this.jobs.push(this.uttJob(utt, flag === undefined ? utt.text : wrapFlag(utt.text, flag), finalAt));
     this.phase();
+  }
+
+  /** A piece cut off an utterance opened when that utterance did; an unknown parent counts as now. */
+  private openTime(ev: SegEvent): number {
+    if (ev.kind === "dropped" || ev.splitFrom === undefined) return this.deps.now();
+    const parent = this.utts.known(ev.splitFrom);
+    return (parent === undefined ? undefined : this.utts.get(parent)?.openedAt) ?? this.deps.now();
   }
 
   /** Session's choice: the segmenter's open utterance is discarded (flushed, events unsent) and reported as noise. */

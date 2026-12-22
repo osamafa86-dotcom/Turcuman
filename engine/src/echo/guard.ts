@@ -1,6 +1,6 @@
 import type { Lang } from "../protocol.js";
 import { normalizeForCompare } from "../text/normalize.js";
-import { SentenceChunker } from "../text/sentences.js";
+import { SentenceChunker, sentenceSpans } from "../text/sentences.js";
 
 /** One spoken text: what was said, and the times that make up its window. */
 interface Entry {
@@ -46,8 +46,8 @@ export class EchoGuard {
     const last = [...pieces.push(text), ...pieces.flush()].at(-1) ?? text;
     this.entries.set(id, {
       lang,
-      words: normalizeForCompare(text, lang),
-      last: normalizeForCompare(last, lang),
+      words: words(text, lang),
+      last: words(last, lang),
       audioStart: this.o.now(),
     });
   }
@@ -76,12 +76,46 @@ export class EchoGuard {
   /** `openedAt`: when the heard utterance opened (its first heard token). */
   isEcho(lang: Lang, text: string, openedAt: number): boolean {
     this.prune();
-    const heard = normalizeForCompare(text, lang);
-    if (heard.length === 0) return false;
+    return this.echoIn(this.windows(lang, openedAt), words(text, lang));
+  }
+
+  /**
+   * The part of `text` that is not the app's own speech, as `[start, end)` in UTF-16 units;
+   * `start === end` when all of it is echo. When the whole text is not echo but began in a window and
+   * has several sentences, the longest run of echo sentences is removed at its start, then at its end.
+   */
+  trim(lang: Lang, text: string, openedAt: number): { start: number; end: number } {
+    this.prune();
+    const live = this.windows(lang, openedAt);
+    if (live.length === 0) return { start: 0, end: text.length };
+    if (this.echoIn(live, words(text, lang))) return { start: 0, end: 0 };
+    const spans = sentenceSpans(text);
+    const n = spans.length;
+    if (n < 2) return { start: 0, end: text.length };
+    const run = (i: number, j: number): boolean =>
+      this.echoIn(live, words(text.slice((spans[i] as { start: number }).start, (spans[j - 1] as { end: number }).end), lang));
+    let from = 0;
+    for (let j = n - 1; j >= 1; j--) if (run(0, j)) { from = j; break; }
+    let to = n;
+    for (let k = from; k < n; k++) if (run(k, n)) { to = k; break; }
+    if (to <= from) return { start: 0, end: 0 };
+    return { start: (spans[from] as { start: number }).start, end: (spans[to - 1] as { end: number }).end };
+  }
+
+  /** The entries of `lang` whose window holds `openedAt`. */
+  private windows(lang: Lang, openedAt: number): Entry[] {
+    const out: Entry[] = [];
     for (const e of this.entries.values()) {
       if (e.lang !== lang) continue;
       const w = this.window(e);
-      if (openedAt < w.start || openedAt >= w.end) continue;
+      if (openedAt >= w.start && openedAt < w.end) out.push(e);
+    }
+    return out;
+  }
+
+  private echoIn(live: Entry[], heard: string[]): boolean {
+    if (heard.length === 0) return false;
+    for (const e of live) {
       if (heard.length < MIN_HEARD_WORDS) {
         if (wholeSimilarity(heard, e.words) >= this.o.threshold || wholeSimilarity(heard, e.last) >= this.o.threshold) return true;
       } else if (similarity(heard, e.words) >= this.o.threshold) {
@@ -107,6 +141,19 @@ export class EchoGuard {
       if (now >= this.window(e).end + CLOSED_KEEP_MS) this.entries.delete(id);
     }
   }
+}
+
+const DIGITS = /^\p{N}+$/u;
+
+/** The words of `text` for comparison; a run of words made only of digits («10.00») is one word. */
+function words(text: string, lang: Lang): string[] {
+  const out: string[] = [];
+  for (const w of normalizeForCompare(text, lang)) {
+    const prev = out.at(-1);
+    if (prev !== undefined && DIGITS.test(prev) && DIGITS.test(w)) out[out.length - 1] = prev + w;
+    else out.push(w);
+  }
+  return out;
 }
 
 /** Equality of every heard word against every spoken word, computed once per pair, not per DP cell. */
@@ -141,7 +188,7 @@ function wholeSimilarity(heard: string[], spoken: string[]): number {
 }
 
 function wordsEqual(a: string, b: string, ca: string[], cb: string[]): boolean {
-  if (a === b) return true;
+  if (a === b || DIGITS.test(a) || DIGITS.test(b)) return true; // digits match any one word of the other side
   if (ca.length < FUZZY_MIN_LETTERS || cb.length < FUZZY_MIN_LETTERS) return false;
   if (Math.abs(ca.length - cb.length) > 1) return false;
   return withinOneEdit(ca, cb);

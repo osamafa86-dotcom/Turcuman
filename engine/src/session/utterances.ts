@@ -42,6 +42,9 @@ export class Utterances {
     return id;
   }
 
+  /** The session id already given to a segmenter id, or undefined. Never allocates. */
+  known(segId: string): string | undefined { return this.segIds.get(segId); }
+
   /** A new segmenter numbers from u1 again. */
   newSegmenter(): void { this.segIds = new Map(); }
 

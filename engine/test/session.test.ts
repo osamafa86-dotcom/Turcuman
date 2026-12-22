@@ -964,6 +964,49 @@ describe("Session", () => {
     expect(h.ofId("u2")).toContain("translated");
   });
 
+  test("echo sentences at the start of a turn are removed before it is translated", async () => {
+    const x = harness();
+    const X = "حسناً سأكون عندك غداً الساعة العاشرة";
+    x.translator.script["Merhaba arkadaşım nasılsın"] = [X];
+    await x.say("Merhaba arkadaşım nasılsın", "tr"); await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await x.say(`${X}. طيب، بستناك عند الباب بعد الظهر.`, "ar", { flag: "بستناك" }); await x.settle();
+    const final = x.out.find(o => o.type === "final" && o.id === "u2")!;
+    expect(final.text).toBe("طيب، بستناك عند الباب بعد الظهر.");
+    const flag = (final.flags as { n: number; start: number; end: number }[])[0]!;
+    expect((final.text as string).slice(flag.start, flag.end)).toBe("بستناك");
+    expect(x.translator.requests.at(-1)!.source).toContain("طيب، ⟦بستناك⟧ عند الباب بعد الظهر.");
+    expect(x.translator.requests.at(-1)!.source).not.toContain("سأكون");
+    const trimmed = x.logs.filter(l => l.event === "echo_trimmed");
+    expect(trimmed).toHaveLength(1);
+    expect(trimmed[0]!.fields).toMatchObject({ id: "u2", tail: 0 });
+    expect(trimmed[0]!.fields.head as number).toBeGreaterThan(0);
+  });
+
+  test("a piece split from a turn is echo-tested by the turn's open time", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    const X = "حسناً سأكون عندك غداً الساعة العاشرة";
+    x.translator.script["Merhaba arkadaşım nasılsın"] = [X];
+    await x.say("Merhaba arkadaşım nasılsın", "tr"); await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await vi.advanceTimersByTimeAsync(500);
+    x.partial("Faturayı bu hafta", "tr"); // the turn opens while X plays
+    await vi.advanceTimersByTimeAsync(500);
+    await x.session.handle({ type: "playback", id: "u1", state: "ended" });
+    await vi.advanceTimersByTimeAsync(config.echoTailMs + 1000); // the window is closed, the commit comes late
+    x.current()!.emit([
+      ...finalTokens("Faturayı bu hafta ödemeniz gerekiyor.", "tr"),
+      ...finalTokens(`${X}.`, "ar").map((t, i) => (i === 0 ? { ...t, text: ` ${t.text}` } : t)),
+      END,
+    ]);
+    await x.settle();
+    const finals = x.out.filter(o => o.type === "final" && o.id !== "u1");
+    expect(finals).toHaveLength(1);
+    expect(finals[0]).toMatchObject({ who: "guest", lang: "tr", text: "Faturayı bu hafta ödemeniz gerekiyor." });
+    expect(x.out.filter(o => o.type === "dropped")).toEqual([{ type: "dropped", id: "u3", reason: "echo" }]);
+  });
+
   test("pause closes the echo windows of everything reported playing, utterances and replays alike", async () => {
     const x = harness();
     x.translator.script["مرحبا يا صديقي"] = ["Merhaba ", "arkadaşım nasılsın?"];

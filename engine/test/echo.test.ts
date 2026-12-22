@@ -229,3 +229,76 @@ test("performance: 80 spoken words against 40 heard words stays fast", () => {
   for (let k = 0; k < 5; k++) expect(heardNow(g, heard)).toBe(false);
   expect((performance.now() - t0) / 5).toBeLessThan(50);
 });
+
+const TIME = "Tamam, yarın saat onda sendeyim inşallah.";
+const slice = (g: EchoGuard, text: string, lang: Lang = "tr"): string => {
+  const r = g.trim(lang, text, clock.t);
+  return text.slice(r.start, r.end);
+};
+
+test("a time written in digits is still echo", () => {
+  const g = guard();
+  said(g, "u2", TIME, 3000);
+  g.playback("u2", "started");
+  expect(heardNow(g, "Tamam, yarın saat 10.00'da sendeyim inşallah.")).toBe(true);
+});
+
+test("digits do not make a different sentence echo", () => {
+  const g = guard();
+  said(g, "u2", TIME, 3000);
+  g.playback("u2", "started");
+  expect(heardNow(g, "Yarın saat 10.00'da toplantım var, gelemem.")).toBe(false);
+});
+
+test("echo at the start is cut off and the reply stays", () => {
+  const g = guard();
+  said(g, "u2", TIME, 3000);
+  g.playback("u2", "started");
+  expect(slice(g, `${TIME} Faturayı bu hafta ödemeniz gerekiyor.`)).toBe("Faturayı bu hafta ödemeniz gerekiyor.");
+});
+
+test("echo at the end is cut off", () => {
+  const g = guard();
+  said(g, "u2", TIME, 3000);
+  g.playback("u2", "started");
+  expect(slice(g, `Faturayı bu hafta ödemeniz gerekiyor. ${TIME}`)).toBe("Faturayı bu hafta ödemeniz gerekiyor.");
+});
+
+test("only the end of the spoken text came back, then the reply", () => {
+  const g = guard();
+  said(g, "u2", "حسناً، سأكون عندك غداً الساعة العاشرة إن شاء الله.", 3000, "ar");
+  g.playback("u2", "started");
+  expect(slice(g, "عندك غداً الساعة العاشرة إن شاء الله. طيب، بستناك.", "ar")).toBe("طيب، بستناك.");
+});
+
+test("a short sentence at the edge is cut only when it is the whole spoken text or its last sentence", () => {
+  const a = guard();
+  said(a, "u2", "Tamam.", 1000);
+  a.playback("u2", "started");
+  expect(slice(a, "Tamam. Peki, yarın görüşürüz.")).toBe("Peki, yarın görüşürüz.");
+  const b = guard();
+  said(b, "u2", "Tamam, yarın saat onda sendeyim.", 2000);
+  b.playback("u2", "started");
+  const t = "Tamam. Peki, yarın görüşürüz.";
+  expect(slice(b, t)).toBe(t);
+});
+
+test("a text with no echo, and a text outside the window, are kept whole", () => {
+  const g = guard();
+  const t = `${TIME} Faturayı bu hafta ödemeniz gerekiyor.`;
+  expect(g.trim("tr", t, clock.t)).toEqual({ start: 0, end: t.length }); // nothing spoken
+  said(g, "u2", TIME, 3000);
+  g.playback("u2", "started");
+  const u = "Faturayı bu hafta ödemeniz gerekiyor. Peki, ne zaman ödeyelim?";
+  expect(g.trim("tr", u, clock.t)).toEqual({ start: 0, end: u.length });
+  expect(g.trim("tr", t, clock.t - 10_000)).toEqual({ start: 0, end: t.length }); // opened before the window
+});
+
+test("all echo gives an empty range, and isEcho agrees", () => {
+  const g = guard();
+  said(g, "u2", T, 3000);
+  g.playback("u2", "started");
+  const r = g.trim("tr", "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.", clock.t);
+  expect(r.start).toBe(r.end);
+  expect(heardNow(g, "Evet, hâlâ kiralık. Aylık yirmi beş bin lira.")).toBe(true);
+});

@@ -218,6 +218,7 @@ within 600 ms after (from `playback started` until 600 ms after `playback ended`
 language, and its words match X's translation with similarity ≥ 0.72. An utterance begins when its first heard token
 arrives; its final comes later, so a window is remembered for 5 s after it closes. Three heard words or more match a
 contiguous run of X's translation; one or two heard words must match the whole translation of X or its last sentence.
+Digits are compared loosely: a run of words made only of digits counts as one word that matches any one word of the other text (a time spoken «onda» comes back written «10.00'da»). A heard text that is not echo as a whole, but began in X's window and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules, then the longest such run at its end; what is left is the utterance, and an utterance with nothing left is `dropped{echo}`. An utterance cut off another one (a language switch, or a group of sentences) is tested by the time the first one began.
 The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the

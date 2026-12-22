@@ -1,5 +1,5 @@
 import { normalizeForCompare, hasLetters } from "../src/text/normalize.js";
-import { SentenceChunker } from "../src/text/sentences.js";
+import { SentenceChunker, sentenceSpans } from "../src/text/sentences.js";
 import { MarkerStream, wrapFlag } from "../src/text/markers.js";
 
 test("normalize: Arabic diacritics, tatweel, alef forms, punctuation", () => {
@@ -73,4 +73,10 @@ test("markers: split marker, unbalanced, absent, nested", () => {
     expect(out).not.toMatch(/[⟦⟧]/);
     expect(m.finish()).toEqual({ text, flags: [] });
   }
+});
+test("sentenceSpans gives each sentence's place in the text", () => {
+  const t = "Tamam. Yarın saat 10.00'da gel!  Olur mu?";
+  expect(sentenceSpans(t).map(s => t.slice(s.start, s.end))).toEqual(["Tamam.", "Yarın saat 10.00'da gel!", "Olur mu?"]);
+  expect(sentenceSpans("no end mark")).toEqual([{ start: 0, end: 11 }]);
+  expect(sentenceSpans("")).toEqual([]);
 });
