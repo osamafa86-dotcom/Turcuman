@@ -107,13 +107,17 @@ export class Segmenter {
   }
 
   /**
-   * The message without the words at its head that went out early; one that carries the endpoint is a commit.
-   * A partial that no longer agrees with them ends early sending until the endpoint.
+   * The message without the words at its head that went out early; one that carries the endpoint is a commit,
+   * and keeps the sentences of that head that never went out. A partial that no longer agrees with them ends
+   * early sending until the endpoint.
    */
   private withoutSent(tokens: SttToken[]): SttToken[] {
     if (this.sent.length === 0) return tokens;
     const endpoint = tokens.findIndex(t => t.endpoint);
-    if (endpoint >= 0) return tokens.slice(sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, "commit").head);
+    if (endpoint >= 0) {
+      const { head, kept } = sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, "commit");
+      return [...kept.flatMap(([from, to]) => tokens.slice(from, to)), ...tokens.slice(head)];
+    }
     const { head, agrees } = sentHead(tokens, this.sent, this.o.guest, "partial");
     // which of its words went out is a guess from here on, so `sent` stays as it is and the commit decides
     if (!agrees) this.frozen = true;

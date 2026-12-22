@@ -40,7 +40,7 @@ export interface Compared {
   distance: number;
   /** It holds none but them: it has no more words, and all of it is nearer to a beginning of them than that prefix is to all of them. */
   inside: boolean;
-  /** At most a quarter of the words compared differ: of that beginning when it is inside, of all of them when it is not. */
+  /** At most a quarter of the words compared differ: of that beginning when it is inside; of all of them when it is not, and then it is anchored too. */
   agrees: boolean;
   /** It begins with the first of them, as it was or revised. */
   anchored: boolean;
@@ -69,26 +69,71 @@ export function compare(toks: readonly { text: string }[], sent: readonly string
   const nearest = Math.min(...cost);
   const begun = cost.indexOf(nearest);
   const inside = words.length <= sent.length && nearest < best.distance;
-  return {
-    head: best.end, distance: best.distance, inside,
-    agrees: inside ? nearest * 4 <= begun : best.distance * 4 <= sent.length,
-    anchored: first !== undefined && firstSent !== undefined && substitute(first.key, firstSent) < 1,
-  };
+  const anchored = first !== undefined && firstSent !== undefined && substitute(first.key, firstSent) < 1;
+  // a text that holds all of them but begins with another word may be a later sentence that reads like them
+  const agrees = inside ? nearest * 4 <= begun : anchored && best.distance * 4 <= sent.length;
+  return { head: best.end, distance: best.distance, inside, agrees, anchored };
 }
 
 /**
- * How many tokens leave the head of a message because their words went out early, and whether the
- * message agrees with what went out.
+ * The whole sentences among `words`, the head of a commit, that never went out, as token ranges: on
+ * the cheapest alignment of `words` with `sent`, every word of such a sentence is added and none
+ * stands for a word sent. Among equally cheap alignments it is the one with most words matched (equal
+ * or revised), and among those the one that finds the words sent earliest.
+ */
+function unsent(words: readonly Word[], sent: readonly string[]): [from: number, to: number][] {
+  interface Way { cost: number; matched: number }
+  const step = (from: Way, cost: number): Way => ({ cost: from.cost + cost, matched: from.matched + (cost < 1 ? 1 : 0) });
+  const better = (a: Way, b: Way): boolean => a.cost < b.cost || (a.cost === b.cost && a.matched > b.matched);
+  // ways[i][j]: the best way from the first i words to the first j of `sent`
+  const ways: Way[][] = [Array.from({ length: sent.length + 1 }, (_, j) => ({ cost: j, matched: 0 }))];
+  for (const [i, word] of words.entries()) {
+    const row: Way[] = [{ cost: i + 1, matched: 0 }];
+    sent.forEach((key, j) => {
+      const moves = [step(ways[i]![j + 1]!, 1), step(ways[i]![j]!, substitute(word.key, key)), step(row[j]!, 1)];
+      row.push(moves.reduce((a, b) => better(b, a) ? b : a));
+    });
+    ways.push(row);
+  }
+  // back from the end; where two ways are as good, the later word is the added one
+  const added = words.map(() => false);
+  for (let i = words.length, j = sent.length; i > 0;) {
+    const here = ways[i]![j]!;
+    const leads = (way: Way): boolean => way.cost === here.cost && way.matched === here.matched;
+    if (j === 0 || leads(step(ways[i - 1]![j]!, 1))) added[--i] = true;
+    else if (leads(step(ways[i - 1]![j - 1]!, substitute(words[i - 1]!.key, sent[j - 1]!)))) { i--; j--; }
+    else j--;
+  }
+  const kept: [number, number][] = [];
+  let from = 0, all = true;
+  words.forEach((word, i) => {
+    all &&= added[i]!;
+    if (!word.endsSentence) return;
+    if (all) kept.push([from, word.end]);
+    from = word.end;
+    all = true;
+  });
+  return kept;
+}
+
+/**
+ * How many tokens leave the head of a message because their words went out early, which token ranges
+ * of that head are kept all the same, and whether the message agrees with what went out.
  *
  * A partial that agrees loses the prefix closest to what went out, or all of itself when it is inside.
  * One that does not agree loses that prefix when it is anchored and nothing when it is not, for then
  * it is new or rewritten text. A commit loses the prefix when it is less than half of the words sent,
- * or less than one word, away: in doubt nothing, for a repeated word is better than lost speech.
+ * or less than one word, away: in doubt nothing, for a repeated word is better than lost speech. And it
+ * keeps the whole sentences of that prefix that never went out.
  */
-export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, of: "partial" | "commit"): { head: number; agrees: boolean } {
+export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, of: "partial" | "commit"):
+    { head: number; kept: [from: number, to: number][]; agrees: boolean } {
   const is = compare(toks, sent, lang);
   const { agrees } = is;
-  if (of === "commit") return { head: is.distance < Math.max(1, sent.length / 2) ? is.head : 0, agrees };
-  if (agrees && is.inside) return { head: toks.length, agrees };
-  return { head: agrees || is.anchored ? is.head : 0, agrees };
+  if (of === "commit") {
+    if (is.distance >= Math.max(1, sent.length / 2)) return { head: 0, kept: [], agrees };
+    return { head: is.head, kept: unsent(wordsOf(toks.slice(0, is.head), lang), sent), agrees };
+  }
+  if (agrees && is.inside) return { head: toks.length, kept: [], agrees };
+  return { head: agrees || is.anchored ? is.head : 0, kept: [], agrees };
 }
