@@ -399,6 +399,32 @@ describe("Segmenter", () => {
       expect(commit(s, 2500, `${FIRST} Yarın sabah daireye gelirim.`)).toMatchObject([{ kind: "final", id: "u2", text: "Yarın sabah daireye gelirim." }]);
     });
 
+    test("a partial that shrinks to less than half of what went out shows nothing of it again", () => {
+      const s = sentOne();
+      expect(at(s, 1400, "Merhaba.")).toEqual([]);
+      expect(at(s, 1800, `${FIRST} Yarın sabah daireye`)).toEqual([{ kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah daireye" }]);
+    });
+
+    test("a short partial that stays does not send a sentence out twice", () => {
+      const s = early();
+      at(s, 0, "Tamam. Peki. Yarın sabah");
+      expect(at(s, 900, "Tamam. Peki. Yarın sabah")).toMatchObject([
+        { kind: "final", id: "u1", text: "Tamam. Peki.", early: true }, { kind: "partial", id: "u2", text: "Yarın sabah" }]);
+      // the open utterance shows «Yarın sabah» already, so nothing new comes
+      for (let t = 1300; t <= 3300; t += 400) expect(at(s, t, "Tamam. Yarın sabah")).toEqual([]);
+      expect(at(s, 3700, "Tamam. Yarın sabah gel")).toEqual([{ kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah gel" }]);
+    });
+
+    test("a short partial far from what went out does not send a sentence out twice", () => {
+      const s = early();
+      const long = `${FIRST} Yarın sabah daireye bakmaya gelebilir miyim? Saat kaçta`;
+      at(s, 0, long);
+      expect(at(s, 900, long).map(e => [e.kind, e.id])).toEqual([["final", "u1"], ["partial", "u2"]]);
+      const out: SegEvent[] = [];
+      for (let t = 1300; t <= 3300; t += 400) out.push(...at(s, t, "Merhaba. Ben ev"));
+      expect(out).toEqual([]);
+    });
+
     test("a commit with nothing left drops the open rest", () => {
       expect(commit(sentOne(), 2000, FIRST)).toEqual([{ kind: "dropped", id: "u2", reason: "noise" }]);
     });
@@ -440,9 +466,9 @@ describe("Segmenter", () => {
   });
 
   describe("sentHead: how much of a message has gone out already", () => {
-    const head = (text: string, sent: string[]) => {
+    const head = (text: string, sent: string[], maxDistance?: number) => {
       const toks = text.split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}` }));
-      return toks.slice(0, sentHead(toks, sent, "tr")).map(t => t.text).join("");
+      return toks.slice(0, sentHead(toks, sent, "tr", maxDistance)).map(t => t.text).join("");
     };
     test("a word's key joins its pieces; punctuation standing alone belongs to the word before it", () => {
       expect(wordsOf([{ text: "Ev" }, { text: "'DE," }, { text: " …" }, { text: " شكرًا." }], "tr").map(w => [w.key, w.end])).toEqual([["evde", 3], ["شكرا", 4]]);
@@ -465,10 +491,12 @@ describe("Segmenter", () => {
     test("a tie goes last to the shortest prefix", () => {
       expect(head("Merhaba, ben geliyorum yarın", ["merhaba", "ben", "ev"])).toBe("Merhaba, ben");
     });
-    test("nothing is taken when more than half of the words sent are not there", () => {
-      expect(head("Yarın tamam mı", ["tamam"])).toBe("");
-      expect(head("Merhaba, evet geldim", ["merhaba", "ben", "ev"])).toBe("");
-      expect(head("Merhaba, ben", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba, ben"); // exactly half
+    test("nothing is taken beyond the largest distance allowed; without one the best prefix always is", () => {
+      expect(head("Yarın tamam mı", ["tamam"], 0.5)).toBe("");
+      expect(head("Yarın tamam mı", ["tamam"])).toBe("Yarın tamam");
+      expect(head("Merhaba, ben", ["merhaba", "ben", "ev", "sahibiyim"], 2)).toBe("Merhaba, ben"); // exactly as far as allowed
+      expect(head("Merhaba", ["merhaba", "ben", "ev", "sahibiyim"], 2)).toBe("");
+      expect(head("Merhaba", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba");
     });
   });
 });

@@ -35,10 +35,10 @@ function substitute(a: string, b: string): number {
 /**
  * How many tokens at the head of `toks` are the words `sent`: the prefix of words with the smallest
  * edit distance to them. Among equals, one that ends in the last word sent; else one that ends a
- * sentence, for whole sentences went out; else the shortest. None when more than half of the words
- * sent are not there: a repeated word is better than lost speech.
+ * sentence, for whole sentences went out; else the shortest. None when even the best is further
+ * away than `maxDistance`.
  */
-export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang): number {
+export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, maxDistance = Infinity): number {
   const words = wordsOf(toks, lang);
   const lastSent = sent[sent.length - 1];
   // cost[j]: distance between the words so far and the first j of `sent`
@@ -52,5 +52,5 @@ export function sentHead(toks: readonly { text: string }[], sent: readonly strin
     const rank = word.key === lastSent ? 2 : word.endsSentence ? 1 : 0;
     if (distance < best.distance || (distance === best.distance && rank > best.rank)) best = { distance, rank, end: word.end };
   });
-  return best.distance > sent.length / 2 ? 0 : best.end;
+  return best.distance > maxDistance ? 0 : best.end;
 }

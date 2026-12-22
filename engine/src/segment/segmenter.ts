@@ -103,11 +103,17 @@ export class Segmenter {
     this.since.clear();
   }
 
-  /** The message without the words at its head that went out early. */
+  /**
+   * The message without the words at its head that went out early. A commit that no longer holds half of
+   * them is kept whole: a repeated word is better than lost speech. A partial is only a passing hypothesis.
+   */
   private withoutSent(tokens: SttToken[]): SttToken[] {
     if (this.sent.length === 0) return tokens;
     const endpoint = tokens.findIndex(t => t.endpoint);
-    return tokens.slice(sentHead(endpoint < 0 ? tokens : tokens.slice(0, endpoint), this.sent, this.o.guest));
+    const head = endpoint < 0
+      ? sentHead(tokens, this.sent, this.o.guest)
+      : sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, this.sent.length / 2);
+    return tokens.slice(head);
   }
 
   /**
