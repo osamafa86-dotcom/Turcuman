@@ -168,11 +168,13 @@ The Figma dialogue (source → translation):
 
 ## 4. Engine behaviour
 
-**Speaker.** Auto mode: an utterance belongs to `me` when its language is `mine`, otherwise to `guest`. The utterance
-language is the language carrying the most characters among its final tokens; tokens with no language or a third
-language count towards the language of the token before them. When nothing decides, the utterance goes to the
-previous speaker, or `me` if there is none. Push-to-talk: the pressed side decides; audio outside a press is not sent
-to the recogniser; release finalises immediately.
+**Speaker.** Auto mode: an utterance belongs to `me` when its language is `mine`, otherwise to `guest`. A final
+utterance has the language its sentences were grouped by (see Utterance boundaries): the language of most of its
+words. When its words tie or none has a language, and for every partial, the language is the one carrying the most
+characters among its tokens; tokens with no language or a third language count towards the language of the token
+before them. A partial can therefore show another speaker than its final (an Arabic sentence with one long Latin
+word). When nothing decides, the utterance goes to the previous speaker, or `me` if there is none. Push-to-talk: the
+pressed side decides; audio outside a press is not sent to the recogniser; release finalises immediately.
 
 **Utterance boundaries.** An utterance ends at the recogniser's endpoint, or when the language switches for two
 consecutive final words (a word is the run of final tokens up to the next one with leading whitespace), or by force
