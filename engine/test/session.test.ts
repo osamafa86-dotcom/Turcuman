@@ -1001,8 +1001,31 @@ describe("Session", () => {
     // one heard word that is only part of a longer translation is a real reply
     h.translator.script["Evet, hâlâ kiralık"] = ["نعم، ما زال للإيجار"];
     await h.say("Evet, hâlâ kiralık", "tr"); await h.settle();
+    await h.session.handle({ type: "playback", id: "u1", state: "started" });
+    h.clock.t += 2500; // later than this the first word of a translation is not taken for its echo
     await h.say("نعم", "ar"); await h.settle();
     expect(h.ofId("u2")).toContain("translated");
+  });
+
+  test("the last word of a translation, opened while it plays, is echo", async () => {
+    vi.useFakeTimers();
+    const x = harness({ now: () => Date.now() });
+    x.translator.script["مرحبا يا صديقي"] = ["Yarın sabah saat onda ", "sizi bekliyorum."];
+    await x.say("مرحبا يا صديقي", "ar"); await x.settle();
+    await x.session.handle({ type: "playback", id: "u1", state: "started" });
+    await vi.advanceTimersByTimeAsync(2000);
+    x.partial("Bekliyorum", "tr"); // the app's own voice, heard while it plays
+    await vi.advanceTimersByTimeAsync(500);
+    await x.session.handle({ type: "playback", id: "u1", state: "ended" });
+    await vi.advanceTimersByTimeAsync(1000);
+    x.current()!.emit([...finalTokens("Bekliyorum.", "tr"), END]);
+    await x.settle();
+    expect(x.ofId("u2")).toEqual(["partial", "dropped"]);
+    expect(x.out).toContainEqual({ type: "dropped", id: "u2", reason: "echo" });
+    expect(x.translator.requests).toHaveLength(1);
+    const dropped = x.logs.filter(l => l.event === "dropped");
+    expect(dropped).toHaveLength(1);
+    expect(dropped[0]!.fields).toMatchObject({ id: "u2", code: "echo", words: 1 });
   });
 
   test("echo sentences at the start of a turn are removed before it is translated", async () => {

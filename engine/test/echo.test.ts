@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { EchoGuard } from "../src/echo/guard.js";
 import type { Lang } from "../src/protocol.js";
 
@@ -35,6 +35,7 @@ test("a real reply in the same language is not echo", () => {
   said(g, "u2", T, 3000);
   g.playback("u2", "started");
   expect(heardNow(g, "Peki, depozito ne kadar?")).toBe(false);
+  clock.t += 2500; // past the time in which a first word alone is taken for the app's own
   expect(heardNow(g, "Evet")).toBe(false); // one word that is only part of a longer translation
   expect(heardNow(g, "نعم ما زال للإيجار", "ar")).toBe(false); // other language
 });
@@ -174,6 +175,8 @@ test("two entries: only the one whose window is open matches", () => {
 });
 
 test("R38: fewer than three heard words are echo only when they match the whole translation or its last sentence", () => {
+  // Without the first-and-last-words rule, which would take several of these (see "fragments of a spoken text").
+  const guard = () => new EchoGuard({ threshold: 0.72, tailMs: 600, now: () => clock.t, fragments: false });
   const g = guard();
   said(g, "u1", "Evet, tamam.", 1000);
   expect(heardNow(g, "evet tamam")).toBe(true); // two words equal to the whole translation
@@ -279,6 +282,7 @@ test("a short sentence at the edge is cut only when it is the whole spoken text 
   const b = guard();
   said(b, "u2", "Tamam, yarın saat onda sendeyim.", 2000);
   b.playback("u2", "started");
+  clock.t += 2500; // later than this the first word of a spoken text is not taken for its echo
   const t = "Tamam. Peki, yarın görüşürüz.";
   expect(slice(b, t)).toBe(t);
 });
@@ -438,4 +442,93 @@ test("with trimming off a text is kept whole unless all of it is echo", () => {
   expect(g.trim("tr", t, clock.t)).toEqual({ start: 0, end: t.length });
   expect(g.trim("tr", TIME, clock.t)).toEqual({ start: 0, end: 0 });
   expect(heardNow(g, "Tamam, yarın saat 10.00'da sendeyim inşallah.")).toBe(true);
+});
+
+describe("fragments of a spoken text", () => {
+  const SPOKEN = "Yarın sabah saat onda sizi bekliyorum.";
+  const T0 = 1_000_000;
+  /** Moves the clock to `ms` after T0. */
+  const at = (ms: number): void => {
+    clock.t = T0 + ms;
+  };
+  /** `text` spoken with playback started at 1000 and, unless `endedAt` is null, ended at `endedAt`. */
+  const played = (text: string, endedAt: number | null = 4000, g = guard()): EchoGuard => {
+    at(1000);
+    said(g, "u1", text, 3000);
+    g.playback("u1", "started");
+    if (endedAt !== null) {
+      at(endedAt);
+      g.playback("u1", "ended");
+    }
+    return g;
+  };
+  /** Is `text`, opened `openedAt` ms after T0 and checked at `now`, echo? */
+  const echo = (g: EchoGuard, text: string, openedAt: number, now = 4800, lang: Lang = "tr"): boolean => {
+    at(now);
+    return g.isEcho(lang, text, T0 + openedAt);
+  };
+
+  test.each([
+    ["Bekliyorum.", 3900], // the last word
+    ["Sizi bekliyorum.", 4300], // the last two, opened inside the 600 ms tail
+    ["Yarın.", 1600], // the first word
+    ["Yarın sabah.", 2000], // the first two
+  ])("«%s» opened at %i is echo", (heard, openedAt) => {
+    expect(echo(played(SPOKEN), heard, openedAt)).toBe(true);
+  });
+
+  test.each([
+    ["Yarın.", 4200], // first word, heard after the app finished speaking
+    ["Yarın.", 3700], // first word, 2700 ms after the window began
+    ["Bekliyorum.", 1200], // last word, 2800 ms before the end
+    ["Sabah.", 2000], // a middle word
+    ["Tamam.", 3900], // not said at all
+    ["Bekliyorum.", 4700], // after the window closed
+  ])("«%s» opened at %i is not echo", (heard, openedAt) => {
+    expect(echo(played(SPOKEN), heard, openedAt)).toBe(false);
+  });
+
+  test("a fragment in another language is not echo", () => {
+    expect(echo(played(SPOKEN), "Bekliyorum.", 3900, 4800, "ar")).toBe(false);
+  });
+
+  test("while the end is unknown the head is echo and the tail is not", () => {
+    const g = played(SPOKEN, null);
+    expect(echo(g, "Bekliyorum.", 3900, 4100)).toBe(false);
+    expect(echo(g, "Yarın.", 1600, 2600)).toBe(true);
+  });
+
+  test("without playback reports the app finished when the audio's duration was over", () => {
+    const g = guard();
+    at(1000);
+    g.speaking("u1", "tr", SPOKEN);
+    at(1400);
+    g.spoke("u1", 3000);
+    expect(echo(g, "Bekliyorum.", 3900, 4900)).toBe(true);
+  });
+
+  test("the app's first word, said by a person after the app finished, is a real reply; its last word is echo", () => {
+    const g = played("Merhaba, nasılsınız?", 2600);
+    expect(echo(g, "Merhaba.", 2900)).toBe(false);
+    expect(echo(g, "Nasılsınız?", 2900)).toBe(true);
+  });
+
+  test("a fragment in a sentence of its own is cut off a longer text", () => {
+    const g = played(SPOKEN);
+    at(4800);
+    const heard = "Bekliyorum. Tamam, geliyorum.";
+    const r = g.trim("tr", heard, T0 + 3900);
+    expect(heard.slice(r.start, r.end)).toBe("Tamam, geliyorum.");
+  });
+
+  test("with fragments off a tail word is kept", () => {
+    const g = new EchoGuard({ threshold: 0.72, tailMs: 600, now: () => clock.t, fragments: false });
+    expect(echo(played(SPOKEN, 4000, g), "Bekliyorum.", 3900)).toBe(false);
+  });
+
+  test("a number alone is left to the digit rule", () => {
+    // A whole text of digits never reaches the fragment rule: it is echo here because 10 is a number the app said,
+    // even opened long after the head limit and before the end is known.
+    expect(echo(played("Saat 10.", null), "10.", 3900, 4100)).toBe(true);
+  });
 });

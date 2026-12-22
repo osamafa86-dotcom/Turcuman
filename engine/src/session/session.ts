@@ -53,6 +53,8 @@ const MARKERS = /[⟦⟧]/gu;
 const HAS_MARKER = /[⟦⟧]/u;
 const stripMarkers = (s: string): string => s.replace(MARKERS, "");
 
+const wordCount = (text: string): number => text.split(/\s+/u).filter(w => w !== "").length;
+
 /**
  * One client conversation: recogniser → segmenter → echo check → one serial job queue
  * (translation, then speech; alternatives beside it) → wire messages. It follows spec §4 and the
@@ -110,7 +112,10 @@ export class Session {
     this.ended = new Promise(r => { this.resolveEnded = r; });
     const now = (): number => this.deps.now();
     this.createdAt = now();
-    this.echo = new EchoGuard({ threshold: this.cfg.echoThreshold, tailMs: this.cfg.echoTailMs, now, trim: this.cfg.echoTrim === "on" });
+    this.echo = new EchoGuard({
+      threshold: this.cfg.echoThreshold, tailMs: this.cfg.echoTailMs, now,
+      trim: this.cfg.echoTrim === "on", fragments: this.cfg.echoFragments === "on",
+    });
     this.context = new ConversationContext(this.cfg.contextExchanges);
     this.seg = this.newSegmenter();
     this.rec = new Recogniser({
@@ -445,7 +450,7 @@ export class Session {
     const text = ev.text.slice(kept.start, kept.end);
     if (!hasSpeech(text)) {
       utt.state = "dropped";
-      this.emitDropped(id, "echo", utt);
+      this.emitDropped(id, "echo", utt, wordCount(ev.text));
       this.phase();
       return;
     }
@@ -463,7 +468,7 @@ export class Session {
     this.emit({ type: "final", id, who: ev.who, lang: ev.lang, text, flags: utt.flags.map(f => ({ ...f })) });
     this.log("final", {
       id, chars: text.length, flagged: utt.flags.length > 0, lang: ev.lang, who: ev.who,
-      words: text.split(/\s+/u).filter(w => w !== "").length,
+      words: wordCount(text),
       play: utt.play, split: ev.splitFrom !== undefined, early: ev.early === true,
     });
     const flag = utt.flags[0];
@@ -489,11 +494,14 @@ export class Session {
     this.emitDropped(utt.id, "noise", utt);
   }
 
-  /** `utt` is undefined for an utterance that never opened: it was not playing over (`play: false`) and open for 0 ms. */
-  private emitDropped(id: string, reason: "echo" | "noise", utt?: Utt): void {
+  /**
+   * `utt` is undefined for an utterance that never opened: it was not playing over (`play: false`) and open for 0 ms.
+   * `words`: how many words the text dropped as echo had; 0 for noise.
+   */
+  private emitDropped(id: string, reason: "echo" | "noise", utt?: Utt, words = 0): void {
     this.emit({ type: "dropped", id, reason });
     this.log("dropped", {
-      id, code: reason,
+      id, code: reason, words,
       play: utt?.play ?? false, ms: utt === undefined ? 0 : this.deps.now() - utt.openedAt,
     });
   }

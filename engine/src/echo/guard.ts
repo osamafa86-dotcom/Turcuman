@@ -26,6 +26,8 @@ const CLOSED_KEEP_MS = 45_000;
 /** Heard text shorter than this is echo only when it matches a whole text or its last sentence (R38). */
 const MIN_HEARD_WORDS = 3;
 const FUZZY_MIN_LETTERS = 5;
+/** How near the end, or the start, of the app's speech an utterance must open to be its last, or first, words. */
+const EDGE_MS = 2500;
 
 /**
  * Decides whether a recognised utterance is the app's own spoken translation coming back through
@@ -38,7 +40,15 @@ export class EchoGuard {
   private entries = new Map<string, Entry>();
 
   constructor(
-    private o: { threshold: number; tailMs: number; now: () => number; /** Cut echo sentences off a text (default true). */ trim?: boolean },
+    private o: {
+      threshold: number;
+      tailMs: number;
+      now: () => number;
+      /** Cut echo sentences off a text (default true). */
+      trim?: boolean;
+      /** Also treat one or two heard words as echo when they are the head or the tail of a spoken text (default true). */
+      fragments?: boolean;
+    },
   ) {}
 
   /** audio.start of a translation or a replay: `text` is about to be spoken. A new text for the same id replaces the old one and its reports. */
@@ -104,7 +114,7 @@ export class EchoGuard {
     }
     const hold = this.windows(lang, openedAt, openedAt);
     if (this.o.trim === false) {
-      return this.echoIn(hold, words(text, lang), null) ? { start: 0, end: 0 } : whole;
+      return this.echoIn(hold, words(text, lang), null, openedAt) ? { start: 0, end: 0 } : whole;
     }
     const over = this.windows(lang, openedAt, Math.max(openedAt, this.o.now()));
     if (over.length === 0 && hold.length === 0) return whole;
@@ -114,9 +124,9 @@ export class EchoGuard {
     const run = (wins: Entry[], i: number, j: number): boolean => {
       const sentence = (k: number): string[] => words(text.slice(spans[k]!.start, spans[k]!.end), lang);
       const heard = words(text.slice(spans[i]!.start, spans[j - 1]!.end), lang);
-      return this.echoIn(wins, heard, n >= 2 ? [sentence(i), sentence(j - 1)] : null);
+      return this.echoIn(wins, heard, n >= 2 ? [sentence(i), sentence(j - 1)] : null, openedAt);
     };
-    if (n === 0) return this.echoIn(startWins, words(text, lang), null) ? { start: 0, end: 0 } : whole;
+    if (n === 0) return this.echoIn(startWins, words(text, lang), null, openedAt) ? { start: 0, end: 0 } : whole;
     if (run(startWins, 0, n)) return { start: 0, end: 0 };
     if (n < 2) return whole;
     let from = 0;
@@ -150,16 +160,22 @@ export class EchoGuard {
    * echo run is not cut with it. A run made only of digits is never echo here: `trim` tests a whole text of digits
    * itself, and such a sentence at the edge of a longer text is never cut.
    */
-  private echoIn(live: Entry[], heard: string[], edges: string[][] | null): boolean {
+  private echoIn(live: Entry[], heard: string[], edges: string[][] | null, openedAt: number): boolean {
     if (heard.length === 0 || heard.every(w => DIGITS.test(w))) return false;
     for (const e of live) {
       const usual = heard.length < MIN_HEARD_WORDS
-        ? wholeSimilarity(heard, e.words) >= this.o.threshold || wholeSimilarity(heard, e.last) >= this.o.threshold
+        ? wholeSimilarity(heard, e.words) >= this.o.threshold || wholeSimilarity(heard, e.last) >= this.o.threshold ||
+          (this.o.fragments !== false && this.isFragment(e, heard, openedAt))
         : similarity(heard, e.words) >= this.o.threshold;
       if (!usual) continue;
       if (edges === null || edges.every(w => w.length > 0 && similarity(w, e.words) >= this.o.threshold)) return true;
     }
     return false;
+  }
+
+  private isFragment(e: Entry, heard: string[], openedAt: number): boolean {
+    const { start, end } = this.window(e);
+    return isHeadOrTail(heard, e.words, openedAt, start, end - this.o.tailMs);
   }
 
   /** Start inclusive, end exclusive; the end is Infinity while playback runs or audio is still being sent. */
@@ -204,6 +220,20 @@ function words(text: string, lang: Lang): string[] {
     else out.push(w);
   }
   return out;
+}
+
+/**
+ * True when `heard` is the last words of `spoken`, opened no earlier than EDGE_MS before the app finished saying it, or
+ * its first words, opened before the app finished and less than EDGE_MS after it began. `finishedAt` is Infinity while
+ * the end is unknown: the head can match then, the tail cannot.
+ */
+function isHeadOrTail(heard: string[], spoken: string[], openedAt: number, startedAt: number, finishedAt: number): boolean {
+  if (spoken.length < heard.length) return false;
+  const eq = equalities(heard, spoken);
+  const matchesAt = (off: number): boolean => eq.every((row, i) => row[off + i] === true);
+  const tail = Number.isFinite(finishedAt) && openedAt >= finishedAt - EDGE_MS && matchesAt(spoken.length - heard.length);
+  const head = openedAt < finishedAt && openedAt - startedAt < EDGE_MS && matchesAt(0);
+  return tail || head;
 }
 
 /** Equality of every heard word against every spoken word, computed once per pair, not per DP cell. */

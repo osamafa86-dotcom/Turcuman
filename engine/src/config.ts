@@ -62,6 +62,8 @@ export interface Config {
   ttsTextNormalization: "on" | "off";
   /** Cut echo sentences off the start and end of a heard text; off keeps it whole unless all of it is echo. */
   echoTrim: "on" | "off";
+  /** One or two heard words are also echo when they are the first or the last words of a spoken text. */
+  echoFragments: "on" | "off";
   /** Soniox only. */
   sonioxUrl: string;
   elevenLabsBaseUrl: string;
@@ -242,6 +244,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     ttsModel: str("TTS_MODEL", "eleven_flash_v2_5"),
     ttsTextNormalization: oneOf("TTS_TEXT_NORMALIZATION", ["on", "off"] as const, "on"),
     echoTrim: oneOf("ECHO_TRIM", ["on", "off"] as const, "on"),
+    echoFragments: oneOf("ECHO_FRAGMENTS", ["on", "off"] as const, "on"),
     sonioxUrl: str("SONIOX_URL", "wss://stt-rt.soniox.com/transcribe-websocket"),
     elevenLabsBaseUrl: str("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io"),
 

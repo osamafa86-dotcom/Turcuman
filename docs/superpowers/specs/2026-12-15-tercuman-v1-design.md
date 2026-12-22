@@ -244,25 +244,27 @@ The voice of a sentence is the session's voice kind in the language being spoken
 
 **Echo.** A recognised utterance is `dropped{echo}` when it *began* while utterance X was playing on the client or
 within 600 ms after (from `playback started` until 600 ms after `playback ended`; without playback reports: from
-`audio.start` until the audio's own duration, and at least `audio.end`, plus 600 ms), it is in X's translation
-language, and its words match X's translation with similarity ≥ 0.72. An utterance begins when its first heard token
-arrives; its final comes later, so a window is remembered for 45 s after it closes. Three heard words or more match a
-contiguous run of X's translation; one or two heard words must match the whole translation of X or its last sentence.
-Digits are compared loosely: a heard run of words made only of digits counts as one word that matches any one word of
-X's translation (a time spoken «onda» comes back written «10.00'da»), but digits in X's translation match only digits
-heard. A heard text made only of digits is echo, in the window of any language, only when it is any one number of X's
-translation or of the utterance that X translates (a number is a run of digits, with a point or a comma between two
-digits inside it), or all the digits of either joined. A heard text that is not echo as a whole, but began in X's
-window and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules,
-then the longest such run at its end; what is left is the utterance, and an utterance with nothing left is
-`dropped{echo}`. An utterance cut off another one (a language switch, or a group of sentences) is tested by the time
-the first one began. The text after a sentence that went out before the endpoint is not cut off in this sense: it is an
-utterance that begins when that sentence goes out. A sentence of digits at the edge of a longer text is never cut. A
-run of sentences counts as echo only when its first and its last sentence each match X's translation on their own, so a
-short real sentence beside an echo run stays. The run at the end of a text, and an utterance cut off another one, are
-tested against the windows that overlap the time from the utterance's beginning to its final, since a turn can begin
-before the app speaks. A kept text with no letter and no digit is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of
-sentences off.
+`audio.start` until the audio's own duration, and at least `audio.end`, plus 600 ms), it is in X's translation language,
+and its words match X's translation with similarity ≥ 0.72. An utterance begins when its first heard token arrives; its
+final comes later, so a window is remembered for 45 s after it closes. Three heard words or more match a contiguous run
+of X's translation; one or two heard words must match the whole translation of X or its last sentence, or be its last
+one or two words, when the utterance began no earlier than 2.5 s before the app finished speaking X; or be its first one
+or two words, when the utterance began before the app finished speaking X and less than 2.5 s after X's window opened
+(`ECHO_FRAGMENTS=off` removes these two). Digits are compared loosely: a heard run of words made only of digits counts
+as one word that matches any one word of X's translation (a time spoken «onda» comes back written «10.00'da»), but
+digits in X's translation match only digits heard. A heard text made only of digits is echo, in the window of any
+language, only when it is any one number of X's translation or of the utterance that X translates (a number is a run of
+digits, with a point or a comma between two digits inside it), or all the digits of either joined. A heard text that is
+not echo as a whole, but began in X's window and has more than one sentence, loses the longest run of sentences at its
+start that is echo by the same rules, then the longest such run at its end; what is left is the utterance, and an
+utterance with nothing left is `dropped{echo}`. An utterance cut off another one (a language switch, or a group of
+sentences) is tested by the time the first one began. The text after a sentence that went out before the endpoint is not
+cut off in this sense: it is an utterance that begins when that sentence goes out. A sentence of digits at the edge of a
+longer text is never cut. A run of sentences counts as echo only when its first and its last sentence each match X's
+translation on their own, so a short real sentence beside an echo run stays. The run at the end of a text, and an
+utterance cut off another one, are tested against the windows that overlap the time from the utterance's beginning to
+its final, since a turn can begin before the app speaks. A kept text with no letter and no digit is `dropped{echo}`.
+`ECHO_TRIM=off` turns the cutting of sentences off.
 The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the
@@ -278,14 +280,15 @@ id has 120 minutes a day; paused time does not count. When they run out, at conn
 not cut a sentence: once it is reached the engine waits for phase `idle` or `paused`, at most 30 s more, then closes.
 The engine stores nothing and never logs transcript text or audio. What it logs about an utterance is its id, sizes,
 times and codes: for a final its language, speaker and word count, whether it began while the app was speaking, whether
-it was cut off another utterance and whether it went out before the endpoint; for a dropped one the reason and how long
-it was open. At an endpoint at which words had gone out early it logs `early_reconciled`: how many words had gone out,
-how many of the endpoint's words were taken off for them, whether its text was kept whole, and whether early sending
-had stopped by then. For an empty commit that follows a partial and gets no second try (see the ElevenLabs note) it
-logs `stt_empty_commit` with the reason. When a session ends it logs how many seconds of audio it received, how many of
-them were above −40 dBFS, and the peak level. The server also bounds abuse without changing the protocol: inbound audio
-above 1.5× real time is dropped, at most 3 replays wait at once (a further `speak` gets a non-fatal `bad_message`), and
-connections past the server-wide or per-address caps are refused before the upgrade with HTTP 503 or 429.
+it was cut off another utterance and whether it went out before the endpoint; for a dropped one the reason, how long it
+was open and `words` (the number of words of the text dropped as echo; 0 for noise). At an endpoint at which words had
+gone out early it logs `early_reconciled`: how many words had gone out, how many of the endpoint's words were taken off
+for them, whether its text was kept whole, and whether early sending had stopped by then. For an empty commit that
+follows a partial and gets no second try (see the ElevenLabs note) it logs `stt_empty_commit` with the reason. When a
+session ends it logs how many seconds of audio it received, how many of them were above −40 dBFS, and the peak level.
+The server also bounds abuse without changing the protocol: inbound audio above 1.5× real time is dropped, at most 3
+replays wait at once (a further `speak` gets a non-fatal `bad_message`), and connections past the server-wide or
+per-address caps are refused before the upgrade with HTTP 503 or 429.
 
 ## 5. Client behaviour (shared by Android and iOS)
 
