@@ -1,0 +1,589 @@
+{
+  "name": "p1-S2b-300ms-r1",
+  "group": "P1",
+  "rep": 1,
+  "channel": "clean",
+  "gapMs": 300,
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 14140,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "AS7",
+      "lang": "ar",
+      "voice": "M",
+      "text": "السلام عليكم.",
+      "startMs": 270,
+      "endMs": 1310
+    },
+    {
+      "sid": "TS8",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Selamün aleyküm.",
+      "startMs": 1610,
+      "endMs": 2470
+    },
+    {
+      "sid": "AS1",
+      "lang": "ar",
+      "voice": "M",
+      "text": "ألو؟",
+      "startMs": 2770,
+      "endMs": 3110
+    },
+    {
+      "sid": "TS1",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Alo?",
+      "startMs": 3410,
+      "endMs": 3770
+    },
+    {
+      "sid": "AM2",
+      "lang": "ar",
+      "voice": "M",
+      "text": "ما فهمت عليك منيح، فيك تحكي شوي أبطأ لو سمحت؟",
+      "startMs": 4070,
+      "endMs": 7930
+    },
+    {
+      "sid": "TM2",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Faturayı bu hafta ödemeniz gerekiyor, yoksa elektriğiniz kesilecek.",
+      "startMs": 8230,
+      "endMs": 11530
+    },
+    {
+      "sid": "AS8",
+      "lang": "ar",
+      "voice": "M",
+      "text": "تفضل.",
+      "startMs": 11830,
+      "endMs": 12290
+    },
+    {
+      "sid": "TS10",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Buyurun.",
+      "startMs": 12590,
+      "endMs": 12950
+    },
+    {
+      "sid": "AS5",
+      "lang": "ar",
+      "voice": "M",
+      "text": "لا.",
+      "startMs": 13250,
+      "endMs": 13450
+    },
+    {
+      "sid": "TS6",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Hayır.",
+      "startMs": 13750,
+      "endMs": 13990
+    }
+  ],
+  "messages": [
+    {
+      "t": 750,
+      "type": "partial_transcript",
+      "text": "ال"
+    },
+    {
+      "t": 1156,
+      "type": "partial_transcript",
+      "text": "السلام"
+    },
+    {
+      "t": 1550,
+      "type": "partial_transcript",
+      "text": "السلام علي"
+    },
+    {
+      "t": 1761,
+      "type": "partial_transcript",
+      "text": "السلام عليكم."
+    },
+    {
+      "t": 2154,
+      "type": "partial_transcript",
+      "text": "السلام عليكم."
+    },
+    {
+      "t": 2365,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamün"
+    },
+    {
+      "t": 2766,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm."
+    },
+    {
+      "t": 3149,
+      "type": "partial_transcript",
+      "text": "السلام عليكم."
+    },
+    {
+      "t": 3386,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo"
+    },
+    {
+      "t": 3758,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo."
+    },
+    {
+      "t": 3958,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. Alo."
+    },
+    {
+      "t": 4354,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. Alo."
+    },
+    {
+      "t": 4774,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت."
+    },
+    {
+      "t": 4960,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت."
+    },
+    {
+      "t": 5393,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo"
+    },
+    {
+      "t": 5576,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي"
+    },
+    {
+      "t": 5987,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo"
+    },
+    {
+      "t": 6389,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo. ما فهمت عليك منيح"
+    },
+    {
+      "t": 6588,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي"
+    },
+    {
+      "t": 6996,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo"
+    },
+    {
+      "t": 7186,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo. ما فهمت عليكي من"
+    },
+    {
+      "t": 7575,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo. ما فهمت عليكي منيح. فيك تحكي شوي"
+    },
+    {
+      "t": 7992,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي"
+    },
+    {
+      "t": 8197,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo"
+    },
+    {
+      "t": 8593,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo. ما فهمت عليك منيح"
+    },
+    {
+      "t": 9136,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي"
+    },
+    {
+      "t": 9152,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي ش"
+    },
+    {
+      "t": 9550,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Selamünaleyküm. Alo"
+    },
+    {
+      "t": 9736,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي"
+    },
+    {
+      "t": 10121,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي ش"
+    },
+    {
+      "t": 10539,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟"
+    },
+    {
+      "t": 10730,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta öd"
+    },
+    {
+      "t": 11137,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor. Yoksa"
+    },
+    {
+      "t": 11342,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor, yoksa elektriğiniz kes"
+    },
+    {
+      "t": 11735,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor, yoksa elektriğiniz kesilecek."
+    },
+    {
+      "t": 12136,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesile"
+    },
+    {
+      "t": 12344,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor, yoksa elektriğiniz kes"
+    },
+    {
+      "t": 12746,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesile"
+    },
+    {
+      "t": 12941,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesilecek. تفضل."
+    },
+    {
+      "t": 13351,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor, yoksa elektriğiniz kes"
+    },
+    {
+      "t": 13746,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesile"
+    },
+    {
+      "t": 13950,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesilecek. تفضل. لأ."
+    },
+    {
+      "t": 14341,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesilecek. تفضل. لا."
+    },
+    {
+      "t": 14735,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesilecek. تفضل. لا."
+    },
+    {
+      "t": 14932,
+      "type": "partial_transcript",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesilecek. تفضل. لا."
+    },
+    {
+      "t": 15155,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 15180,
+      "type": "committed_transcript_with_timestamps",
+      "text": "السلام عليكم. Alo. ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ Faturayı bu hafta ödemeniz gerekiyor yoksa elektriğiniz kesilecek. Buyurun.",
+      "words": [
+        {
+          "text": "السلام",
+          "start": 0.28,
+          "end": 0.68,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.68,
+          "end": 0.78,
+          "type": "spacing"
+        },
+        {
+          "text": "عليكم.",
+          "start": 0.78,
+          "end": 1.3,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.3,
+          "end": 1.62,
+          "type": "spacing"
+        },
+        {
+          "text": "Alo.",
+          "start": 2.8,
+          "end": 3.08,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.08,
+          "end": 3.081,
+          "type": "spacing"
+        },
+        {
+          "text": "ما",
+          "start": 4.1,
+          "end": 4.2,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.2,
+          "end": 4.24,
+          "type": "spacing"
+        },
+        {
+          "text": "فهمت",
+          "start": 4.24,
+          "end": 4.58,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.58,
+          "end": 4.62,
+          "type": "spacing"
+        },
+        {
+          "text": "عليكي",
+          "start": 4.62,
+          "end": 4.98,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.98,
+          "end": 5.04,
+          "type": "spacing"
+        },
+        {
+          "text": "منيح.",
+          "start": 5.04,
+          "end": 5.34,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.34,
+          "end": 5.94,
+          "type": "spacing"
+        },
+        {
+          "text": "فيك",
+          "start": 5.94,
+          "end": 6.14,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.14,
+          "end": 6.18,
+          "type": "spacing"
+        },
+        {
+          "text": "تحكي",
+          "start": 6.18,
+          "end": 6.54,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.54,
+          "end": 6.62,
+          "type": "spacing"
+        },
+        {
+          "text": "شوي",
+          "start": 6.62,
+          "end": 6.86,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.86,
+          "end": 6.94,
+          "type": "spacing"
+        },
+        {
+          "text": "أبطأ",
+          "start": 6.94,
+          "end": 7.28,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.28,
+          "end": 7.34,
+          "type": "spacing"
+        },
+        {
+          "text": "لو",
+          "start": 7.36,
+          "end": 7.5,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.5,
+          "end": 7.56,
+          "type": "spacing"
+        },
+        {
+          "text": "سمحت؟",
+          "start": 7.56,
+          "end": 7.98,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.98,
+          "end": 8.22,
+          "type": "spacing"
+        },
+        {
+          "text": "Faturayı",
+          "start": 8.22,
+          "end": 8.6,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.6,
+          "end": 8.64,
+          "type": "spacing"
+        },
+        {
+          "text": "bu",
+          "start": 8.64,
+          "end": 8.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.7,
+          "end": 8.74,
+          "type": "spacing"
+        },
+        {
+          "text": "hafta",
+          "start": 8.74,
+          "end": 8.96,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.96,
+          "end": 9,
+          "type": "spacing"
+        },
+        {
+          "text": "ödemeniz",
+          "start": 9.02,
+          "end": 9.46,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.46,
+          "end": 9.5,
+          "type": "spacing"
+        },
+        {
+          "text": "gerekiyor",
+          "start": 9.52,
+          "end": 9.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.92,
+          "end": 10.08,
+          "type": "spacing"
+        },
+        {
+          "text": "yoksa",
+          "start": 10.08,
+          "end": 10.32,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.32,
+          "end": 10.36,
+          "type": "spacing"
+        },
+        {
+          "text": "elektriğiniz",
+          "start": 10.36,
+          "end": 10.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.92,
+          "end": 10.98,
+          "type": "spacing"
+        },
+        {
+          "text": "kesilecek.",
+          "start": 10.98,
+          "end": 11.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.56,
+          "end": 11.561,
+          "type": "spacing"
+        },
+        {
+          "text": "Buyurun.",
+          "start": 12.62,
+          "end": 12.94,
+          "type": "word"
+        }
+      ]
+    }
+  ]
+}

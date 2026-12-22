@@ -1,0 +1,384 @@
+{
+  "name": "p3-ar-W-r2",
+  "group": "P3",
+  "rep": 2,
+  "channel": "clean",
+  "gapMs": 400,
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 7400,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "AM2",
+      "lang": "ar",
+      "voice": "W",
+      "text": "ما فهمت عليك منيح، فيك تحكي شوي أبطأ لو سمحت؟",
+      "startMs": 270,
+      "endMs": 3550
+    },
+    {
+      "sid": "AM3",
+      "lang": "ar",
+      "voice": "W",
+      "text": "تمام، بكرا الساعة عشرة بكون عندك إن شاء الله.",
+      "startMs": 3950,
+      "endMs": 7250
+    }
+  ],
+  "messages": [
+    {
+      "t": 755,
+      "type": "partial_transcript",
+      "text": "ما"
+    },
+    {
+      "t": 1163,
+      "type": "partial_transcript",
+      "text": "ما فهمت"
+    },
+    {
+      "t": 1554,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي"
+    },
+    {
+      "t": 1760,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح."
+    },
+    {
+      "t": 2150,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح."
+    },
+    {
+      "t": 2354,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح، فيك"
+    },
+    {
+      "t": 2786,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح، فيك تحكي شوي أكتر؟"
+    },
+    {
+      "t": 3165,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أ"
+    },
+    {
+      "t": 3375,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحتي."
+    },
+    {
+      "t": 3772,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحتي؟"
+    },
+    {
+      "t": 3964,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت."
+    },
+    {
+      "t": 4362,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟"
+    },
+    {
+      "t": 4769,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام؟"
+    },
+    {
+      "t": 4959,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام؟"
+    },
+    {
+      "t": 5373,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام، ب"
+    },
+    {
+      "t": 5572,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ تمام، بكرة الساعة-"
+    },
+    {
+      "t": 5980,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ تمام، بكرة الساعة عشرة."
+    },
+    {
+      "t": 6374,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ تمام، بكرة الساعة عشرة"
+    },
+    {
+      "t": 6580,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ تمام، بكرة الساعة عشرة بكون-"
+    },
+    {
+      "t": 6988,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ تمام، بكرة الساعة عشرة بكون عندك-"
+    },
+    {
+      "t": 7187,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام، بكرة الساعة عشرة"
+    },
+    {
+      "t": 7586,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت؟ تمام، بكرة الساعة عشرة"
+    },
+    {
+      "t": 7989,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام، بكرة الساعة عشرة"
+    },
+    {
+      "t": 8180,
+      "type": "partial_transcript",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام، بكرة الساعة عشرة بكون عندك إن شاء الله"
+    },
+    {
+      "t": 8386,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 8405,
+      "type": "committed_transcript_with_timestamps",
+      "text": "ما فهمت عليكي منيح. فيك تحكي شوي أبطأ لو سمحت. تمام، بكرة الساعة عشرة بكون عندك إن شاء الله.",
+      "words": [
+        {
+          "text": "ما",
+          "start": 0.3,
+          "end": 0.38,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.38,
+          "end": 0.42,
+          "type": "spacing"
+        },
+        {
+          "text": "فهمت",
+          "start": 0.42,
+          "end": 0.72,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.72,
+          "end": 0.76,
+          "type": "spacing"
+        },
+        {
+          "text": "عليكي",
+          "start": 0.76,
+          "end": 1.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.06,
+          "end": 1.1,
+          "type": "spacing"
+        },
+        {
+          "text": "منيح.",
+          "start": 1.1,
+          "end": 1.46,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.46,
+          "end": 1.78,
+          "type": "spacing"
+        },
+        {
+          "text": "فيك",
+          "start": 1.78,
+          "end": 1.96,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.96,
+          "end": 2,
+          "type": "spacing"
+        },
+        {
+          "text": "تحكي",
+          "start": 2,
+          "end": 2.26,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.26,
+          "end": 2.3,
+          "type": "spacing"
+        },
+        {
+          "text": "شوي",
+          "start": 2.3,
+          "end": 2.52,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.52,
+          "end": 2.56,
+          "type": "spacing"
+        },
+        {
+          "text": "أبطأ",
+          "start": 2.58,
+          "end": 2.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.88,
+          "end": 2.92,
+          "type": "spacing"
+        },
+        {
+          "text": "لو",
+          "start": 2.92,
+          "end": 3.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.06,
+          "end": 3.12,
+          "type": "spacing"
+        },
+        {
+          "text": "سمحت.",
+          "start": 3.12,
+          "end": 3.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.56,
+          "end": 3.98,
+          "type": "spacing"
+        },
+        {
+          "text": "تمام،",
+          "start": 3.98,
+          "end": 4.36,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.36,
+          "end": 4.74,
+          "type": "spacing"
+        },
+        {
+          "text": "بكرة",
+          "start": 4.74,
+          "end": 5.04,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.04,
+          "end": 5.041,
+          "type": "spacing"
+        },
+        {
+          "text": "الساعة",
+          "start": 5.041,
+          "end": 5.42,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.42,
+          "end": 5.48,
+          "type": "spacing"
+        },
+        {
+          "text": "عشرة",
+          "start": 5.48,
+          "end": 5.82,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.82,
+          "end": 5.88,
+          "type": "spacing"
+        },
+        {
+          "text": "بكون",
+          "start": 5.88,
+          "end": 6.2,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.2,
+          "end": 6.26,
+          "type": "spacing"
+        },
+        {
+          "text": "عندك",
+          "start": 6.26,
+          "end": 6.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.56,
+          "end": 6.6,
+          "type": "spacing"
+        },
+        {
+          "text": "إن",
+          "start": 6.6,
+          "end": 6.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.7,
+          "end": 6.76,
+          "type": "spacing"
+        },
+        {
+          "text": "شاء",
+          "start": 6.76,
+          "end": 6.94,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.94,
+          "end": 6.98,
+          "type": "spacing"
+        },
+        {
+          "text": "الله.",
+          "start": 6.98,
+          "end": 7.24,
+          "type": "word"
+        }
+      ]
+    }
+  ]
+}

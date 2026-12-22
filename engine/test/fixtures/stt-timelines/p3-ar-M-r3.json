@@ -1,0 +1,419 @@
+{
+  "name": "p3-ar-M-r3",
+  "group": "P3",
+  "rep": 3,
+  "channel": "clean",
+  "gapMs": 400,
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 9840,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "AM1",
+      "lang": "ar",
+      "voice": "M",
+      "text": "مرحبا، أنا جاي بخصوص الشقة اللي بالإعلان، لسا متاحة؟",
+      "startMs": 290,
+      "endMs": 5430
+    },
+    {
+      "sid": "AM2",
+      "lang": "ar",
+      "voice": "M",
+      "text": "ما فهمت عليك منيح، فيك تحكي شوي أبطأ لو سمحت؟",
+      "startMs": 5830,
+      "endMs": 9690
+    }
+  ],
+  "messages": [
+    {
+      "t": 761,
+      "type": "partial_transcript",
+      "text": "مر"
+    },
+    {
+      "t": 1160,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 1546,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 1758,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 1776,
+      "type": "committed_transcript_with_timestamps",
+      "text": "مرحبًا.",
+      "words": [
+        {
+          "text": "مرحبًا.",
+          "start": 0.32,
+          "end": 0.8,
+          "type": "word"
+        }
+      ]
+    },
+    {
+      "t": 2153,
+      "type": "partial_transcript",
+      "text": "أنا"
+    },
+    {
+      "t": 2391,
+      "type": "partial_transcript",
+      "text": "أنا جاي ب"
+    },
+    {
+      "t": 2773,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص..."
+    },
+    {
+      "t": 3166,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشـ-"
+    },
+    {
+      "t": 3371,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة"
+    },
+    {
+      "t": 3769,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي"
+    },
+    {
+      "t": 3966,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 4364,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 4759,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 4964,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 5363,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه"
+    },
+    {
+      "t": 5563,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه مت"
+    },
+    {
+      "t": 5969,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟"
+    },
+    {
+      "t": 6568,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان، لسه متاحة؟"
+    },
+    {
+      "t": 6615,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما ف"
+    },
+    {
+      "t": 7013,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليكي-"
+    },
+    {
+      "t": 7216,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح."
+    },
+    {
+      "t": 7596,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح."
+    },
+    {
+      "t": 7800,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح."
+    },
+    {
+      "t": 8205,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح، فيه-"
+    },
+    {
+      "t": 8598,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح. فيك تح"
+    },
+    {
+      "t": 8813,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي-"
+    },
+    {
+      "t": 9212,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان، لسه متاحة؟ ما ف"
+    },
+    {
+      "t": 9417,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما ف"
+    },
+    {
+      "t": 9815,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح. فيك"
+    },
+    {
+      "t": 10214,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو"
+    },
+    {
+      "t": 10413,
+      "type": "partial_transcript",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو سمحت؟"
+    },
+    {
+      "t": 10612,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 10636,
+      "type": "committed_transcript_with_timestamps",
+      "text": "أنا جاي بخصوص الشقة اللي بالإعلان. لسه متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو سمحت؟",
+      "words": [
+        {
+          "text": "أنا",
+          "start": 1.54,
+          "end": 1.68,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.68,
+          "end": 1.74,
+          "type": "spacing"
+        },
+        {
+          "text": "جاي",
+          "start": 1.74,
+          "end": 1.9,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.9,
+          "end": 1.94,
+          "type": "spacing"
+        },
+        {
+          "text": "بخصوص",
+          "start": 1.94,
+          "end": 2.5,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.5,
+          "end": 2.56,
+          "type": "spacing"
+        },
+        {
+          "text": "الشقة",
+          "start": 2.56,
+          "end": 3.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.06,
+          "end": 3.12,
+          "type": "spacing"
+        },
+        {
+          "text": "اللي",
+          "start": 3.12,
+          "end": 3.26,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.26,
+          "end": 3.3,
+          "type": "spacing"
+        },
+        {
+          "text": "بالإعلان.",
+          "start": 3.3,
+          "end": 3.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.88,
+          "end": 3.881,
+          "type": "spacing"
+        },
+        {
+          "text": "لسه",
+          "start": 4.68,
+          "end": 4.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.92,
+          "end": 4.96,
+          "type": "spacing"
+        },
+        {
+          "text": "متاحة؟",
+          "start": 4.96,
+          "end": 5.4,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.4,
+          "end": 5.86,
+          "type": "spacing"
+        },
+        {
+          "text": "ما",
+          "start": 5.86,
+          "end": 5.96,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.96,
+          "end": 6,
+          "type": "spacing"
+        },
+        {
+          "text": "فهمت",
+          "start": 6.02,
+          "end": 6.34,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.34,
+          "end": 6.38,
+          "type": "spacing"
+        },
+        {
+          "text": "عليك",
+          "start": 6.38,
+          "end": 6.66,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.66,
+          "end": 6.78,
+          "type": "spacing"
+        },
+        {
+          "text": "منيح.",
+          "start": 6.8,
+          "end": 7.12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.12,
+          "end": 7.7,
+          "type": "spacing"
+        },
+        {
+          "text": "فيك",
+          "start": 7.7,
+          "end": 7.9,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.9,
+          "end": 7.94,
+          "type": "spacing"
+        },
+        {
+          "text": "تحكي",
+          "start": 7.94,
+          "end": 8.3,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.3,
+          "end": 8.38,
+          "type": "spacing"
+        },
+        {
+          "text": "شوي",
+          "start": 8.38,
+          "end": 8.62,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.62,
+          "end": 8.7,
+          "type": "spacing"
+        },
+        {
+          "text": "أبطأ",
+          "start": 8.7,
+          "end": 9.04,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.04,
+          "end": 9.12,
+          "type": "spacing"
+        },
+        {
+          "text": "لو",
+          "start": 9.12,
+          "end": 9.26,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.26,
+          "end": 9.319,
+          "type": "spacing"
+        },
+        {
+          "text": "سمحت؟",
+          "start": 9.319,
+          "end": 9.74,
+          "type": "word"
+        }
+      ]
+    }
+  ]
+}

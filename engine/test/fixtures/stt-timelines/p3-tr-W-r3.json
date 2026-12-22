@@ -1,0 +1,367 @@
+{
+  "name": "p3-tr-W-r3",
+  "group": "P3",
+  "rep": 3,
+  "channel": "clean",
+  "gapMs": 400,
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 7260,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "TM3",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Tamam, anladım, akşam saat yedide sizi tekrar ararım.",
+      "startMs": 310,
+      "endMs": 2890
+    },
+    {
+      "sid": "TM1",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Merhaba, ben ev sahibiyim, yarın sabah daireye bakmaya gelebilir miyim?",
+      "startMs": 3290,
+      "endMs": 7110
+    }
+  ],
+  "messages": [
+    {
+      "t": 752,
+      "type": "partial_transcript",
+      "text": "Tam"
+    },
+    {
+      "t": 1156,
+      "type": "partial_transcript",
+      "text": "Tamam, an"
+    },
+    {
+      "t": 1572,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Aşk ols"
+    },
+    {
+      "t": 1768,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 20."
+    },
+    {
+      "t": 2169,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de görüş"
+    },
+    {
+      "t": 2372,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi arayacağım."
+    },
+    {
+      "t": 2770,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar arayacağım"
+    },
+    {
+      "t": 3159,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım."
+    },
+    {
+      "t": 3364,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım."
+    },
+    {
+      "t": 3787,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben Ali."
+    },
+    {
+      "t": 3990,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben Zeynep."
+    },
+    {
+      "t": 4367,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba"
+    },
+    {
+      "t": 4805,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben Evsel Yardımcı"
+    },
+    {
+      "t": 4982,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim."
+    },
+    {
+      "t": 5375,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim."
+    },
+    {
+      "t": 5597,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın saat 16."
+    },
+    {
+      "t": 5979,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah 10.00"
+    },
+    {
+      "t": 6376,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah da"
+    },
+    {
+      "t": 6589,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmak için geldim."
+    },
+    {
+      "t": 7005,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelen bir arkadaşım var"
+    },
+    {
+      "t": 7186,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebil"
+    },
+    {
+      "t": 7581,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"
+    },
+    {
+      "t": 7980,
+      "type": "partial_transcript",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"
+    },
+    {
+      "t": 8182,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 8208,
+      "type": "committed_transcript_with_timestamps",
+      "text": "Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?",
+      "words": [
+        {
+          "text": "Tamam,",
+          "start": 0.3,
+          "end": 0.54,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.54,
+          "end": 0.62,
+          "type": "spacing"
+        },
+        {
+          "text": "anladım.",
+          "start": 0.62,
+          "end": 0.96,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.96,
+          "end": 1.04,
+          "type": "spacing"
+        },
+        {
+          "text": "Akşam",
+          "start": 1.04,
+          "end": 1.3,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.3,
+          "end": 1.38,
+          "type": "spacing"
+        },
+        {
+          "text": "saat",
+          "start": 1.38,
+          "end": 1.58,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.58,
+          "end": 1.62,
+          "type": "spacing"
+        },
+        {
+          "text": "19.00'de",
+          "start": 1.62,
+          "end": 1.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.88,
+          "end": 1.94,
+          "type": "spacing"
+        },
+        {
+          "text": "sizi",
+          "start": 1.94,
+          "end": 2.12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.12,
+          "end": 2.18,
+          "type": "spacing"
+        },
+        {
+          "text": "tekrar",
+          "start": 2.18,
+          "end": 2.48,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.48,
+          "end": 2.54,
+          "type": "spacing"
+        },
+        {
+          "text": "ararım.",
+          "start": 2.54,
+          "end": 2.9,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.9,
+          "end": 3.32,
+          "type": "spacing"
+        },
+        {
+          "text": "Merhaba,",
+          "start": 3.32,
+          "end": 3.72,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.72,
+          "end": 3.92,
+          "type": "spacing"
+        },
+        {
+          "text": "ben",
+          "start": 3.92,
+          "end": 4.12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.12,
+          "end": 4.18,
+          "type": "spacing"
+        },
+        {
+          "text": "ev",
+          "start": 4.18,
+          "end": 4.28,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.28,
+          "end": 4.36,
+          "type": "spacing"
+        },
+        {
+          "text": "sahibiyim.",
+          "start": 4.36,
+          "end": 4.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.92,
+          "end": 5.14,
+          "type": "spacing"
+        },
+        {
+          "text": "Yarın",
+          "start": 5.14,
+          "end": 5.32,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.32,
+          "end": 5.38,
+          "type": "spacing"
+        },
+        {
+          "text": "sabah",
+          "start": 5.38,
+          "end": 5.62,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.62,
+          "end": 5.7,
+          "type": "spacing"
+        },
+        {
+          "text": "daireye",
+          "start": 5.7,
+          "end": 6.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.06,
+          "end": 6.1,
+          "type": "spacing"
+        },
+        {
+          "text": "bakmaya",
+          "start": 6.1,
+          "end": 6.42,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.42,
+          "end": 6.46,
+          "type": "spacing"
+        },
+        {
+          "text": "gelebilir",
+          "start": 6.46,
+          "end": 6.84,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.84,
+          "end": 6.9,
+          "type": "spacing"
+        },
+        {
+          "text": "miyim?",
+          "start": 6.9,
+          "end": 7.1,
+          "type": "word"
+        }
+      ]
+    }
+  ]
+}

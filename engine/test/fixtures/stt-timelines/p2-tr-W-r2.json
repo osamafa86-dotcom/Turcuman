@@ -1,0 +1,953 @@
+{
+  "name": "p2-tr-W-r2",
+  "group": "P2",
+  "rep": 2,
+  "channel": "clean",
+  "gapMs": "300-500",
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 19540,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "TM1",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Merhaba, ben ev sahibiyim, yarın sabah daireye bakmaya gelebilir miyim?",
+      "startMs": 290,
+      "endMs": 4110
+    },
+    {
+      "sid": "TM2",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Faturayı bu hafta ödemeniz gerekiyor, yoksa elektriğiniz kesilecek.",
+      "startMs": 4410,
+      "endMs": 7710
+    },
+    {
+      "sid": "TM4",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Kombi bozulmuş, tamirci perşembe günü gelecek, o gün evde olacak mısınız?",
+      "startMs": 8210,
+      "endMs": 11950
+    },
+    {
+      "sid": "TM5",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Kirayı her ayın beşinde ödemeniz lazım, geç kalırsanız lütfen önceden haber verin.",
+      "startMs": 12350,
+      "endMs": 16510
+    },
+    {
+      "sid": "TM3",
+      "lang": "tr",
+      "voice": "W",
+      "text": "Tamam, anladım, akşam saat yedide sizi tekrar ararım.",
+      "startMs": 16810,
+      "endMs": 19390
+    }
+  ],
+  "messages": [
+    {
+      "t": 959,
+      "type": "partial_transcript",
+      "text": "Mer"
+    },
+    {
+      "t": 1159,
+      "type": "partial_transcript",
+      "text": "Merhaba."
+    },
+    {
+      "t": 1554,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben"
+    },
+    {
+      "t": 1758,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben Ev-"
+    },
+    {
+      "t": 2154,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim."
+    },
+    {
+      "t": 2354,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim."
+    },
+    {
+      "t": 2766,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın saat 16."
+    },
+    {
+      "t": 3158,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah 10.00"
+    },
+    {
+      "t": 3358,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daire"
+    },
+    {
+      "t": 3780,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya geliyorum."
+    },
+    {
+      "t": 3955,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"
+    },
+    {
+      "t": 4359,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir mi"
+    },
+    {
+      "t": 4766,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"
+    },
+    {
+      "t": 4988,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı verir misin?"
+    },
+    {
+      "t": 5366,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu"
+    },
+    {
+      "t": 5570,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemek istiy"
+    },
+    {
+      "t": 5977,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor."
+    },
+    {
+      "t": 6378,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyordu."
+    },
+    {
+      "t": 6600,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa faturaları-"
+    },
+    {
+      "t": 6997,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektrik kesilecek."
+    },
+    {
+      "t": 7194,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğinizi keserim."
+    },
+    {
+      "t": 7582,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek."
+    },
+    {
+      "t": 7976,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek."
+    },
+    {
+      "t": 8165,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek."
+    },
+    {
+      "t": 8565,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek."
+    },
+    {
+      "t": 8809,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi de çalışmayacak."
+    },
+    {
+      "t": 9182,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozuk."
+    },
+    {
+      "t": 9614,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş, soğutma sor"
+    },
+    {
+      "t": 9806,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş, tamir ettiremedim."
+    },
+    {
+      "t": 10180,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci"
+    },
+    {
+      "t": 10398,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci Perşembe gelecek."
+    },
+    {
+      "t": 10798,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek."
+    },
+    {
+      "t": 11177,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek."
+    },
+    {
+      "t": 11421,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O güne yetişmeniz lazım."
+    },
+    {
+      "t": 11792,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci Perşembe günü gelecek."
+    },
+    {
+      "t": 11989,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek."
+    },
+    {
+      "t": 12396,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mıs"
+    },
+    {
+      "t": 12586,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız?"
+    },
+    {
+      "t": 12998,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kir"
+    },
+    {
+      "t": 13420,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ay ödüyorum."
+    },
+    {
+      "t": 13614,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödüyorum"
+    },
+    {
+      "t": 13996,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödüyorum."
+    },
+    {
+      "t": 14202,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz gerekiyor."
+    },
+    {
+      "t": 14598,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım."
+    },
+    {
+      "t": 15028,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç ödemeler kesiliyor"
+    },
+    {
+      "t": 15220,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız faiz u"
+    },
+    {
+      "t": 15626,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız borcunuz artacak."
+    },
+    {
+      "t": 15805,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütf"
+    },
+    {
+      "t": 16222,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden bana haber ver"
+    },
+    {
+      "t": 16606,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haberdar edin."
+    },
+    {
+      "t": 16808,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin."
+    },
+    {
+      "t": 17217,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Teşekkür ederim."
+    },
+    {
+      "t": 17412,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anlıyorum."
+    },
+    {
+      "t": 17804,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anlad"
+    },
+    {
+      "t": 18220,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam beşte"
+    },
+    {
+      "t": 18429,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat 22.00'd"
+    },
+    {
+      "t": 18811,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat 19.00"
+    },
+    {
+      "t": 19030,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat 19.00'de sizi teyit ed"
+    },
+    {
+      "t": 19423,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım. Hoş"
+    },
+    {
+      "t": 19803,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat 19.00'de sizi tekrar arar"
+    },
+    {
+      "t": 20020,
+      "type": "partial_transcript",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat yedide sizi tekrar"
+    },
+    {
+      "t": 20443,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 20482,
+      "type": "committed_transcript_with_timestamps",
+      "text": "Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? Faturayı bu hafta ödemeniz gerekiyor. Yoksa elektriğiniz kesilecek. Kombi bozulmuş. Tamirci perşembe günü gelecek. O gün evde olacak mısınız? Kirayı her ayın beşinde ödemeniz lazım. Geç kalırsanız lütfen önceden haber verin. Tamam, anladım. Akşam saat 19.00'de sizi tekrar ararım.",
+      "words": [
+        {
+          "text": "Merhaba,",
+          "start": 0.32,
+          "end": 0.72,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.72,
+          "end": 0.92,
+          "type": "spacing"
+        },
+        {
+          "text": "ben",
+          "start": 0.92,
+          "end": 1.1,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.1,
+          "end": 1.16,
+          "type": "spacing"
+        },
+        {
+          "text": "ev",
+          "start": 1.16,
+          "end": 1.28,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.28,
+          "end": 1.36,
+          "type": "spacing"
+        },
+        {
+          "text": "sahibiyim.",
+          "start": 1.36,
+          "end": 1.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.92,
+          "end": 2.14,
+          "type": "spacing"
+        },
+        {
+          "text": "Yarın",
+          "start": 2.14,
+          "end": 2.32,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.32,
+          "end": 2.38,
+          "type": "spacing"
+        },
+        {
+          "text": "sabah",
+          "start": 2.38,
+          "end": 2.62,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.62,
+          "end": 2.68,
+          "type": "spacing"
+        },
+        {
+          "text": "daireye",
+          "start": 2.7,
+          "end": 3.04,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.04,
+          "end": 3.1,
+          "type": "spacing"
+        },
+        {
+          "text": "bakmaya",
+          "start": 3.1,
+          "end": 3.42,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.42,
+          "end": 3.46,
+          "type": "spacing"
+        },
+        {
+          "text": "gelebilir",
+          "start": 3.46,
+          "end": 3.84,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.84,
+          "end": 3.9,
+          "type": "spacing"
+        },
+        {
+          "text": "miyim?",
+          "start": 3.9,
+          "end": 4.1,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.1,
+          "end": 4.4,
+          "type": "spacing"
+        },
+        {
+          "text": "Faturayı",
+          "start": 4.4,
+          "end": 4.78,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.78,
+          "end": 4.82,
+          "type": "spacing"
+        },
+        {
+          "text": "bu",
+          "start": 4.82,
+          "end": 4.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.88,
+          "end": 4.92,
+          "type": "spacing"
+        },
+        {
+          "text": "hafta",
+          "start": 4.92,
+          "end": 5.14,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.14,
+          "end": 5.2,
+          "type": "spacing"
+        },
+        {
+          "text": "ödemeniz",
+          "start": 5.2,
+          "end": 5.64,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.64,
+          "end": 5.7,
+          "type": "spacing"
+        },
+        {
+          "text": "gerekiyor.",
+          "start": 5.7,
+          "end": 6.12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.12,
+          "end": 6.26,
+          "type": "spacing"
+        },
+        {
+          "text": "Yoksa",
+          "start": 6.26,
+          "end": 6.5,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.5,
+          "end": 6.54,
+          "type": "spacing"
+        },
+        {
+          "text": "elektriğiniz",
+          "start": 6.54,
+          "end": 7.1,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.1,
+          "end": 7.16,
+          "type": "spacing"
+        },
+        {
+          "text": "kesilecek.",
+          "start": 7.16,
+          "end": 7.74,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.74,
+          "end": 8.26,
+          "type": "spacing"
+        },
+        {
+          "text": "Kombi",
+          "start": 8.26,
+          "end": 8.52,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.52,
+          "end": 8.6,
+          "type": "spacing"
+        },
+        {
+          "text": "bozulmuş.",
+          "start": 8.6,
+          "end": 9.1,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.1,
+          "end": 9.18,
+          "type": "spacing"
+        },
+        {
+          "text": "Tamirci",
+          "start": 9.18,
+          "end": 9.64,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.64,
+          "end": 9.68,
+          "type": "spacing"
+        },
+        {
+          "text": "perşembe",
+          "start": 9.68,
+          "end": 10.12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.12,
+          "end": 10.16,
+          "type": "spacing"
+        },
+        {
+          "text": "günü",
+          "start": 10.18,
+          "end": 10.32,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.32,
+          "end": 10.36,
+          "type": "spacing"
+        },
+        {
+          "text": "gelecek.",
+          "start": 10.36,
+          "end": 10.74,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.74,
+          "end": 10.82,
+          "type": "spacing"
+        },
+        {
+          "text": "O",
+          "start": 10.82,
+          "end": 10.84,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.84,
+          "end": 10.9,
+          "type": "spacing"
+        },
+        {
+          "text": "gün",
+          "start": 10.9,
+          "end": 11,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11,
+          "end": 11.06,
+          "type": "spacing"
+        },
+        {
+          "text": "evde",
+          "start": 11.06,
+          "end": 11.24,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.24,
+          "end": 11.28,
+          "type": "spacing"
+        },
+        {
+          "text": "olacak",
+          "start": 11.28,
+          "end": 11.6,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.6,
+          "end": 11.64,
+          "type": "spacing"
+        },
+        {
+          "text": "mısınız?",
+          "start": 11.64,
+          "end": 12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 12,
+          "end": 12.36,
+          "type": "spacing"
+        },
+        {
+          "text": "Kirayı",
+          "start": 12.36,
+          "end": 12.74,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 12.74,
+          "end": 12.78,
+          "type": "spacing"
+        },
+        {
+          "text": "her",
+          "start": 12.78,
+          "end": 12.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 12.92,
+          "end": 12.96,
+          "type": "spacing"
+        },
+        {
+          "text": "ayın",
+          "start": 12.96,
+          "end": 13.12,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 13.12,
+          "end": 13.16,
+          "type": "spacing"
+        },
+        {
+          "text": "beşinde",
+          "start": 13.16,
+          "end": 13.5,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 13.5,
+          "end": 13.56,
+          "type": "spacing"
+        },
+        {
+          "text": "ödemeniz",
+          "start": 13.56,
+          "end": 13.96,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 13.96,
+          "end": 14,
+          "type": "spacing"
+        },
+        {
+          "text": "lazım.",
+          "start": 14.02,
+          "end": 14.38,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 14.38,
+          "end": 14.48,
+          "type": "spacing"
+        },
+        {
+          "text": "Geç",
+          "start": 14.48,
+          "end": 14.62,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 14.62,
+          "end": 14.68,
+          "type": "spacing"
+        },
+        {
+          "text": "kalırsanız",
+          "start": 14.68,
+          "end": 15.18,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 15.18,
+          "end": 15.22,
+          "type": "spacing"
+        },
+        {
+          "text": "lütfen",
+          "start": 15.22,
+          "end": 15.52,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 15.52,
+          "end": 15.58,
+          "type": "spacing"
+        },
+        {
+          "text": "önceden",
+          "start": 15.58,
+          "end": 15.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 15.92,
+          "end": 15.96,
+          "type": "spacing"
+        },
+        {
+          "text": "haber",
+          "start": 15.96,
+          "end": 16.239,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 16.239,
+          "end": 16.3,
+          "type": "spacing"
+        },
+        {
+          "text": "verin.",
+          "start": 16.3,
+          "end": 16.52,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 16.52,
+          "end": 16.8,
+          "type": "spacing"
+        },
+        {
+          "text": "Tamam,",
+          "start": 16.8,
+          "end": 17.04,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 17.04,
+          "end": 17.14,
+          "type": "spacing"
+        },
+        {
+          "text": "anladım.",
+          "start": 17.14,
+          "end": 17.46,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 17.46,
+          "end": 17.56,
+          "type": "spacing"
+        },
+        {
+          "text": "Akşam",
+          "start": 17.56,
+          "end": 17.82,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 17.82,
+          "end": 17.88,
+          "type": "spacing"
+        },
+        {
+          "text": "saat",
+          "start": 17.88,
+          "end": 18.08,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 18.08,
+          "end": 18.14,
+          "type": "spacing"
+        },
+        {
+          "text": "19.00'de",
+          "start": 18.14,
+          "end": 18.38,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 18.38,
+          "end": 18.44,
+          "type": "spacing"
+        },
+        {
+          "text": "sizi",
+          "start": 18.44,
+          "end": 18.64,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 18.64,
+          "end": 18.68,
+          "type": "spacing"
+        },
+        {
+          "text": "tekrar",
+          "start": 18.68,
+          "end": 19,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 19,
+          "end": 19.04,
+          "type": "spacing"
+        },
+        {
+          "text": "ararım.",
+          "start": 19.04,
+          "end": 19.4,
+          "type": "word"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1106 @@
+{
+  "name": "p4-phone-p2-ar-M-r1",
+  "group": "P4",
+  "rep": 1,
+  "channel": "phone",
+  "gapMs": "300-500",
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 25760,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "AM1",
+      "lang": "ar",
+      "voice": "M",
+      "text": "مرحبا، أنا جاي بخصوص الشقة اللي بالإعلان، لسا متاحة؟",
+      "startMs": 290,
+      "endMs": 5430
+    },
+    {
+      "sid": "AM2",
+      "lang": "ar",
+      "voice": "M",
+      "text": "ما فهمت عليك منيح، فيك تحكي شوي أبطأ لو سمحت؟",
+      "startMs": 5730,
+      "endMs": 9590
+    },
+    {
+      "sid": "AM4",
+      "lang": "ar",
+      "voice": "M",
+      "text": "الحمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا.",
+      "startMs": 10090,
+      "endMs": 15010
+    },
+    {
+      "sid": "AM5",
+      "lang": "ar",
+      "voice": "M",
+      "text": "أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي.",
+      "startMs": 15410,
+      "endMs": 20850
+    },
+    {
+      "sid": "AM3",
+      "lang": "ar",
+      "voice": "M",
+      "text": "تمام، بكرا الساعة عشرة بكون عندك إن شاء الله.",
+      "startMs": 21150,
+      "endMs": 25610
+    }
+  ],
+  "messages": [
+    {
+      "t": 748,
+      "type": "partial_transcript",
+      "text": "مع السلامة."
+    },
+    {
+      "t": 1156,
+      "type": "partial_transcript",
+      "text": "مرحبا."
+    },
+    {
+      "t": 1554,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 1757,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 2146,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا"
+    },
+    {
+      "t": 2348,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي ب"
+    },
+    {
+      "t": 2770,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي بخصوص..."
+    },
+    {
+      "t": 3165,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي بخصوص الشـ..."
+    },
+    {
+      "t": 3357,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي بخصوص الشقة"
+    },
+    {
+      "t": 3763,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي بخصوص الشقة اللي"
+    },
+    {
+      "t": 3966,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 4356,
+      "type": "partial_transcript",
+      "text": "مرحبًا، أنا جاي بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 4763,
+      "type": "partial_transcript",
+      "text": "مرحبا، أنا جاي بخصوص"
+    },
+    {
+      "t": 4980,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 4994,
+      "type": "committed_transcript_with_timestamps",
+      "text": "مرحبا، أنا جاي بخصوص الشقة اللي بالإعلان.",
+      "words": [
+        {
+          "text": "مرحبا،",
+          "start": 0.32,
+          "end": 0.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.7,
+          "end": 0.701,
+          "type": "spacing"
+        },
+        {
+          "text": "أنا",
+          "start": 1.56,
+          "end": 1.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.7,
+          "end": 1.74,
+          "type": "spacing"
+        },
+        {
+          "text": "جاي",
+          "start": 1.74,
+          "end": 1.9,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 1.9,
+          "end": 1.94,
+          "type": "spacing"
+        },
+        {
+          "text": "بخصوص",
+          "start": 1.94,
+          "end": 2.5,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.5,
+          "end": 2.56,
+          "type": "spacing"
+        },
+        {
+          "text": "الشقة",
+          "start": 2.56,
+          "end": 3.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.06,
+          "end": 3.12,
+          "type": "spacing"
+        },
+        {
+          "text": "اللي",
+          "start": 3.12,
+          "end": 3.26,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.26,
+          "end": 3.3,
+          "type": "spacing"
+        },
+        {
+          "text": "بالإعلان.",
+          "start": 3.3,
+          "end": 3.9,
+          "type": "word"
+        }
+      ]
+    },
+    {
+      "t": 5371,
+      "type": "partial_transcript",
+      "text": "بسم"
+    },
+    {
+      "t": 5572,
+      "type": "partial_transcript",
+      "text": "لسه مت"
+    },
+    {
+      "t": 5973,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟"
+    },
+    {
+      "t": 6365,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما"
+    },
+    {
+      "t": 6570,
+      "type": "partial_transcript",
+      "text": "لسه متاحة؟ ما فهم"
+    },
+    {
+      "t": 6983,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهم"
+    },
+    {
+      "t": 7182,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليكي منيح."
+    },
+    {
+      "t": 7574,
+      "type": "partial_transcript",
+      "text": "لسه متاحة؟ ما فهم"
+    },
+    {
+      "t": 7989,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهم"
+    },
+    {
+      "t": 8184,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح، فيك-"
+    },
+    {
+      "t": 8579,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح، فيك تحكي-"
+    },
+    {
+      "t": 8782,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح، فيك تحكي شوي..."
+    },
+    {
+      "t": 9184,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح، فيك تحكي شوي أبسط؟"
+    },
+    {
+      "t": 9580,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أ"
+    },
+    {
+      "t": 9778,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو سمحت."
+    },
+    {
+      "t": 10168,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو سمحت."
+    },
+    {
+      "t": 10382,
+      "type": "partial_transcript",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو سمحت؟"
+    },
+    {
+      "t": 10591,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 10610,
+      "type": "committed_transcript_with_timestamps",
+      "text": "لسا متاحة؟ ما فهمت عليك منيح. فيك تحكي شوي أبطأ لو سمحت؟ الحـ...",
+      "words": [
+        {
+          "text": "لسا",
+          "start": 4.68,
+          "end": 4.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.92,
+          "end": 4.96,
+          "type": "spacing"
+        },
+        {
+          "text": "متاحة؟",
+          "start": 4.96,
+          "end": 5.4,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.4,
+          "end": 5.78,
+          "type": "spacing"
+        },
+        {
+          "text": "ما",
+          "start": 5.78,
+          "end": 5.86,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.86,
+          "end": 5.9,
+          "type": "spacing"
+        },
+        {
+          "text": "فهمت",
+          "start": 5.9,
+          "end": 6.24,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.24,
+          "end": 6.28,
+          "type": "spacing"
+        },
+        {
+          "text": "عليك",
+          "start": 6.28,
+          "end": 6.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.56,
+          "end": 6.68,
+          "type": "spacing"
+        },
+        {
+          "text": "منيح.",
+          "start": 6.68,
+          "end": 7.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.06,
+          "end": 7.62,
+          "type": "spacing"
+        },
+        {
+          "text": "فيك",
+          "start": 7.62,
+          "end": 7.8,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.8,
+          "end": 7.84,
+          "type": "spacing"
+        },
+        {
+          "text": "تحكي",
+          "start": 7.84,
+          "end": 8.2,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.2,
+          "end": 8.28,
+          "type": "spacing"
+        },
+        {
+          "text": "شوي",
+          "start": 8.28,
+          "end": 8.539,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.539,
+          "end": 8.56,
+          "type": "spacing"
+        },
+        {
+          "text": "أبطأ",
+          "start": 8.6,
+          "end": 8.94,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.94,
+          "end": 9.02,
+          "type": "spacing"
+        },
+        {
+          "text": "لو",
+          "start": 9.02,
+          "end": 9.16,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.16,
+          "end": 9.22,
+          "type": "spacing"
+        },
+        {
+          "text": "سمحت؟",
+          "start": 9.22,
+          "end": 9.64,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.64,
+          "end": 10.1,
+          "type": "spacing"
+        },
+        {
+          "text": "الحـ...",
+          "start": 10.1,
+          "end": 10.22,
+          "type": "word"
+        }
+      ]
+    },
+    {
+      "t": 10792,
+      "type": "partial_transcript",
+      "text": "نعم."
+    },
+    {
+      "t": 11187,
+      "type": "partial_transcript",
+      "text": "حمام"
+    },
+    {
+      "t": 11391,
+      "type": "partial_transcript",
+      "text": "حمام فيه ."
+    },
+    {
+      "t": 11786,
+      "type": "partial_transcript",
+      "text": "الحمام فيه تسريب."
+    },
+    {
+      "t": 11999,
+      "type": "partial_transcript",
+      "text": "في تسريب مي."
+    },
+    {
+      "t": 12403,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من ."
+    },
+    {
+      "t": 12805,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف."
+    },
+    {
+      "t": 12982,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف."
+    },
+    {
+      "t": 13402,
+      "type": "partial_transcript",
+      "text": "فيه تسريب مي من الس"
+    },
+    {
+      "t": 13589,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من الس"
+    },
+    {
+      "t": 13999,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف والجيران"
+    },
+    {
+      "t": 14192,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف والجيران اللي"
+    },
+    {
+      "t": 14606,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق"
+    },
+    {
+      "t": 14992,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما"
+    },
+    {
+      "t": 15208,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردون."
+    },
+    {
+      "t": 15598,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا."
+    },
+    {
+      "t": 15796,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا."
+    },
+    {
+      "t": 16204,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوه. أنا بشتغل"
+    },
+    {
+      "t": 16605,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من"
+    },
+    {
+      "t": 16855,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت."
+    },
+    {
+      "t": 17217,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت."
+    },
+    {
+      "t": 17437,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردو. أنا بشتغل من"
+    },
+    {
+      "t": 17826,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من"
+    },
+    {
+      "t": 18271,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الـ ."
+    },
+    {
+      "t": 18447,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت"
+    },
+    {
+      "t": 18860,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الـ internet يكون."
+    },
+    {
+      "t": 19062,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من"
+    },
+    {
+      "t": 19454,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من"
+    },
+    {
+      "t": 19666,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الـ internet يكون"
+    },
+    {
+      "t": 20068,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الـ internet يكون منيح وما"
+    },
+    {
+      "t": 20465,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما ي"
+    },
+    {
+      "t": 20660,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الـ internet يكون منيح وما ي"
+    },
+    {
+      "t": 21061,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل"
+    },
+    {
+      "t": 21260,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي."
+    },
+    {
+      "t": 21667,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الـ internet يكون منيح وما ي"
+    },
+    {
+      "t": 22063,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل"
+    },
+    {
+      "t": 22267,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام."
+    },
+    {
+      "t": 22686,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام، بكرا."
+    },
+    {
+      "t": 22882,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرة الـ 6."
+    },
+    {
+      "t": 23262,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرة الساعة"
+    },
+    {
+      "t": 23670,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرة الساعة 10."
+    },
+    {
+      "t": 23860,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرة الساعة 10."
+    },
+    {
+      "t": 24278,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة عشرة."
+    },
+    {
+      "t": 24492,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام، بكرا الساعة 10:"
+    },
+    {
+      "t": 24884,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة 10 بي"
+    },
+    {
+      "t": 25076,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة 10 بيكون عندك"
+    },
+    {
+      "t": 25473,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة عشرة بيكون عندك إن ش"
+    },
+    {
+      "t": 25877,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة عشرة بيكون عندك إن شاء الله."
+    },
+    {
+      "t": 26074,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة عشرة بيكون عندك إن شاء الله."
+    },
+    {
+      "t": 26486,
+      "type": "partial_transcript",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة 10 بيكون عندك إن"
+    },
+    {
+      "t": 26687,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 26713,
+      "type": "committed_transcript_with_timestamps",
+      "text": "حمام فيه تسريب مي من السقف، والجيران اللي فوق ما عم يردوا. أنا بشتغل من البيت، فلازم الإنترنت يكون منيح وما يقطع كل شوي. تمام؟ بكرا الساعة عشرة بيكون عندك إن شاء الله.",
+      "words": [
+        {
+          "text": "حمام",
+          "start": 10.26,
+          "end": 10.64,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.64,
+          "end": 10.68,
+          "type": "spacing"
+        },
+        {
+          "text": "فيه",
+          "start": 10.68,
+          "end": 10.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.88,
+          "end": 10.92,
+          "type": "spacing"
+        },
+        {
+          "text": "تسريب",
+          "start": 10.92,
+          "end": 11.42,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.42,
+          "end": 11.48,
+          "type": "spacing"
+        },
+        {
+          "text": "مي",
+          "start": 11.48,
+          "end": 11.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.7,
+          "end": 11.76,
+          "type": "spacing"
+        },
+        {
+          "text": "من",
+          "start": 11.76,
+          "end": 11.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.88,
+          "end": 11.92,
+          "type": "spacing"
+        },
+        {
+          "text": "السقف،",
+          "start": 11.94,
+          "end": 12.42,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 12.42,
+          "end": 12.421,
+          "type": "spacing"
+        },
+        {
+          "text": "والجيران",
+          "start": 13.1,
+          "end": 13.68,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 13.68,
+          "end": 13.72,
+          "type": "spacing"
+        },
+        {
+          "text": "اللي",
+          "start": 13.72,
+          "end": 13.94,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 13.94,
+          "end": 14,
+          "type": "spacing"
+        },
+        {
+          "text": "فوق",
+          "start": 14,
+          "end": 14.28,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 14.28,
+          "end": 14.32,
+          "type": "spacing"
+        },
+        {
+          "text": "ما",
+          "start": 14.32,
+          "end": 14.42,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 14.42,
+          "end": 14.48,
+          "type": "spacing"
+        },
+        {
+          "text": "عم",
+          "start": 14.48,
+          "end": 14.6,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 14.6,
+          "end": 14.66,
+          "type": "spacing"
+        },
+        {
+          "text": "يردوا.",
+          "start": 14.66,
+          "end": 15.02,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 15.02,
+          "end": 15.42,
+          "type": "spacing"
+        },
+        {
+          "text": "أنا",
+          "start": 15.42,
+          "end": 15.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 15.56,
+          "end": 15.6,
+          "type": "spacing"
+        },
+        {
+          "text": "بشتغل",
+          "start": 15.6,
+          "end": 15.98,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 15.98,
+          "end": 16.04,
+          "type": "spacing"
+        },
+        {
+          "text": "من",
+          "start": 16.04,
+          "end": 16.14,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 16.14,
+          "end": 16.16,
+          "type": "spacing"
+        },
+        {
+          "text": "البيت،",
+          "start": 16.16,
+          "end": 16.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 16.56,
+          "end": 17.14,
+          "type": "spacing"
+        },
+        {
+          "text": "فلازم",
+          "start": 17.14,
+          "end": 17.52,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 17.52,
+          "end": 17.58,
+          "type": "spacing"
+        },
+        {
+          "text": "الإنترنت",
+          "start": 17.58,
+          "end": 18.2,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 18.2,
+          "end": 18.26,
+          "type": "spacing"
+        },
+        {
+          "text": "يكون",
+          "start": 18.26,
+          "end": 18.66,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 18.66,
+          "end": 18.7,
+          "type": "spacing"
+        },
+        {
+          "text": "منيح",
+          "start": 18.7,
+          "end": 19.08,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 19.08,
+          "end": 19.5,
+          "type": "spacing"
+        },
+        {
+          "text": "وما",
+          "start": 19.5,
+          "end": 19.72,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 19.72,
+          "end": 19.78,
+          "type": "spacing"
+        },
+        {
+          "text": "يقطع",
+          "start": 19.78,
+          "end": 20.18,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 20.18,
+          "end": 20.24,
+          "type": "spacing"
+        },
+        {
+          "text": "كل",
+          "start": 20.24,
+          "end": 20.46,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 20.46,
+          "end": 20.52,
+          "type": "spacing"
+        },
+        {
+          "text": "شوي.",
+          "start": 20.52,
+          "end": 20.84,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 20.84,
+          "end": 21.16,
+          "type": "spacing"
+        },
+        {
+          "text": "تمام؟",
+          "start": 21.16,
+          "end": 21.46,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 21.46,
+          "end": 22.1,
+          "type": "spacing"
+        },
+        {
+          "text": "بكرا",
+          "start": 22.1,
+          "end": 22.34,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 22.34,
+          "end": 22.341,
+          "type": "spacing"
+        },
+        {
+          "text": "الساعة",
+          "start": 22.341,
+          "end": 22.94,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 22.94,
+          "end": 23,
+          "type": "spacing"
+        },
+        {
+          "text": "عشرة",
+          "start": 23,
+          "end": 23.44,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 23.44,
+          "end": 24.02,
+          "type": "spacing"
+        },
+        {
+          "text": "بيكون",
+          "start": 24.02,
+          "end": 24.34,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 24.34,
+          "end": 24.38,
+          "type": "spacing"
+        },
+        {
+          "text": "عندك",
+          "start": 24.38,
+          "end": 24.74,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 24.74,
+          "end": 24.8,
+          "type": "spacing"
+        },
+        {
+          "text": "إن",
+          "start": 24.8,
+          "end": 24.9,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 24.9,
+          "end": 24.98,
+          "type": "spacing"
+        },
+        {
+          "text": "شاء",
+          "start": 24.98,
+          "end": 25.2,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 25.2,
+          "end": 25.26,
+          "type": "spacing"
+        },
+        {
+          "text": "الله.",
+          "start": 25.26,
+          "end": 25.52,
+          "type": "word"
+        }
+      ]
+    }
+  ]
+}

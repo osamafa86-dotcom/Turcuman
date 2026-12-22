@@ -1,0 +1,632 @@
+{
+  "name": "p1-S2a-300ms-r2",
+  "group": "P1",
+  "rep": 2,
+  "channel": "clean",
+  "gapMs": 300,
+  "query": "?model_id=scribe_v3_live&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.8&include_timestamps=true&language_code=ar&secondary_languages=tr&multilang_mode=true",
+  "audioMs": 13520,
+  "tailMs": 2500,
+  "error": null,
+  "plan": [
+    {
+      "sid": "AS2",
+      "lang": "ar",
+      "voice": "W",
+      "text": "مرحبا.",
+      "startMs": 310,
+      "endMs": 890
+    },
+    {
+      "sid": "TS3",
+      "lang": "tr",
+      "voice": "M",
+      "text": "Merhaba.",
+      "startMs": 1190,
+      "endMs": 1570
+    },
+    {
+      "sid": "AM1",
+      "lang": "ar",
+      "voice": "W",
+      "text": "مرحبا، أنا جاي بخصوص الشقة اللي بالإعلان، لسا متاحة؟",
+      "startMs": 1870,
+      "endMs": 5730
+    },
+    {
+      "sid": "TM1",
+      "lang": "tr",
+      "voice": "M",
+      "text": "Merhaba, ben ev sahibiyim, yarın sabah daireye bakmaya gelebilir miyim?",
+      "startMs": 6030,
+      "endMs": 9250
+    },
+    {
+      "sid": "AS3",
+      "lang": "ar",
+      "voice": "W",
+      "text": "تمام.",
+      "startMs": 9550,
+      "endMs": 10010
+    },
+    {
+      "sid": "TS4",
+      "lang": "tr",
+      "voice": "M",
+      "text": "Tamam.",
+      "startMs": 10310,
+      "endMs": 10590
+    },
+    {
+      "sid": "AS6",
+      "lang": "ar",
+      "voice": "W",
+      "text": "شكراً.",
+      "startMs": 10890,
+      "endMs": 11350
+    },
+    {
+      "sid": "TS7",
+      "lang": "tr",
+      "voice": "M",
+      "text": "Teşekkürler.",
+      "startMs": 11650,
+      "endMs": 12190
+    },
+    {
+      "sid": "AS4",
+      "lang": "ar",
+      "voice": "W",
+      "text": "نعم.",
+      "startMs": 12490,
+      "endMs": 12810
+    },
+    {
+      "sid": "TS5",
+      "lang": "tr",
+      "voice": "M",
+      "text": "Evet.",
+      "startMs": 13110,
+      "endMs": 13370
+    }
+  ],
+  "messages": [
+    {
+      "t": 764,
+      "type": "partial_transcript",
+      "text": "مرحبا."
+    },
+    {
+      "t": 1167,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 1559,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 1755,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 2169,
+      "type": "partial_transcript",
+      "text": "مرحبًا."
+    },
+    {
+      "t": 2387,
+      "type": "partial_transcript",
+      "text": "مرحبا. Merhaba. م"
+    },
+    {
+      "t": 2778,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا."
+    },
+    {
+      "t": 3190,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا-"
+    },
+    {
+      "t": 3379,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جايب"
+    },
+    {
+      "t": 3789,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة."
+    },
+    {
+      "t": 3977,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة."
+    },
+    {
+      "t": 4386,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي"
+    },
+    {
+      "t": 4780,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 4983,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان."
+    },
+    {
+      "t": 5374,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان"
+    },
+    {
+      "t": 5600,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان لسه..."
+    },
+    {
+      "t": 5983,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟"
+    },
+    {
+      "t": 6384,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟"
+    },
+    {
+      "t": 6580,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟"
+    },
+    {
+      "t": 6980,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟"
+    },
+    {
+      "t": 7199,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev"
+    },
+    {
+      "t": 7599,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim."
+    },
+    {
+      "t": 8005,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın görüşelim."
+    },
+    {
+      "t": 8197,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sab"
+    },
+    {
+      "t": 8621,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah dairelerinizle ilg"
+    },
+    {
+      "t": 8813,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmak isterim."
+    },
+    {
+      "t": 9192,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya"
+    },
+    {
+      "t": 9602,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir misiniz?"
+    },
+    {
+      "t": 9796,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"
+    },
+    {
+      "t": 10197,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim?"
+    },
+    {
+      "t": 10391,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام."
+    },
+    {
+      "t": 10800,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام."
+    },
+    {
+      "t": 11207,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam."
+    },
+    {
+      "t": 11399,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam."
+    },
+    {
+      "t": 11799,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا."
+    },
+    {
+      "t": 11997,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا."
+    },
+    {
+      "t": 12408,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler."
+    },
+    {
+      "t": 12617,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. Teşekkürler."
+    },
+    {
+      "t": 13017,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler"
+    },
+    {
+      "t": 13422,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. Teşekkürler. نعم."
+    },
+    {
+      "t": 13617,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler"
+    },
+    {
+      "t": 14014,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler. نعم. Evet."
+    },
+    {
+      "t": 14203,
+      "type": "partial_transcript",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler. نعم. Evet."
+    },
+    {
+      "t": 14422,
+      "type": "committed_transcript"
+    },
+    {
+      "t": 14448,
+      "type": "committed_transcript_with_timestamps",
+      "text": "مرحبًا. مرحبًا. أنا جاية بخصوص الشقة اللي بالإعلان، لسه متاحة؟ Merhaba, ben ev sahibiyim. Yarın sabah daireye bakmaya gelebilir miyim? تمام. Tamam. شكرًا. Teşekkürler. نعم. Evet.",
+      "words": [
+        {
+          "text": "مرحبًا.",
+          "start": 0.36,
+          "end": 0.86,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 0.86,
+          "end": 1.22,
+          "type": "spacing"
+        },
+        {
+          "text": "مرحبًا.",
+          "start": 1.9,
+          "end": 2.36,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.36,
+          "end": 2.54,
+          "type": "spacing"
+        },
+        {
+          "text": "أنا",
+          "start": 2.54,
+          "end": 2.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.7,
+          "end": 2.76,
+          "type": "spacing"
+        },
+        {
+          "text": "جاية",
+          "start": 2.76,
+          "end": 2.9,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 2.9,
+          "end": 2.94,
+          "type": "spacing"
+        },
+        {
+          "text": "بخصوص",
+          "start": 2.94,
+          "end": 3.3,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.3,
+          "end": 3.34,
+          "type": "spacing"
+        },
+        {
+          "text": "الشقة",
+          "start": 3.34,
+          "end": 3.72,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.72,
+          "end": 3.721,
+          "type": "spacing"
+        },
+        {
+          "text": "اللي",
+          "start": 3.721,
+          "end": 3.88,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 3.88,
+          "end": 3.92,
+          "type": "spacing"
+        },
+        {
+          "text": "بالإعلان،",
+          "start": 3.92,
+          "end": 4.56,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 4.56,
+          "end": 4.92,
+          "type": "spacing"
+        },
+        {
+          "text": "لسه",
+          "start": 4.92,
+          "end": 5.18,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.18,
+          "end": 5.24,
+          "type": "spacing"
+        },
+        {
+          "text": "متاحة؟",
+          "start": 5.24,
+          "end": 5.7,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 5.7,
+          "end": 5.701,
+          "type": "spacing"
+        },
+        {
+          "text": "Merhaba,",
+          "start": 6.06,
+          "end": 6.36,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.36,
+          "end": 6.56,
+          "type": "spacing"
+        },
+        {
+          "text": "ben",
+          "start": 6.56,
+          "end": 6.68,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.68,
+          "end": 6.72,
+          "type": "spacing"
+        },
+        {
+          "text": "ev",
+          "start": 6.72,
+          "end": 6.8,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 6.8,
+          "end": 6.86,
+          "type": "spacing"
+        },
+        {
+          "text": "sahibiyim.",
+          "start": 6.86,
+          "end": 7.26,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.26,
+          "end": 7.48,
+          "type": "spacing"
+        },
+        {
+          "text": "Yarın",
+          "start": 7.48,
+          "end": 7.66,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.66,
+          "end": 7.7,
+          "type": "spacing"
+        },
+        {
+          "text": "sabah",
+          "start": 7.7,
+          "end": 7.92,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 7.92,
+          "end": 7.98,
+          "type": "spacing"
+        },
+        {
+          "text": "daireye",
+          "start": 7.98,
+          "end": 8.32,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.32,
+          "end": 8.36,
+          "type": "spacing"
+        },
+        {
+          "text": "bakmaya",
+          "start": 8.36,
+          "end": 8.66,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 8.66,
+          "end": 8.7,
+          "type": "spacing"
+        },
+        {
+          "text": "gelebilir",
+          "start": 8.7,
+          "end": 9.06,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.06,
+          "end": 9.1,
+          "type": "spacing"
+        },
+        {
+          "text": "miyim?",
+          "start": 9.1,
+          "end": 9.26,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.26,
+          "end": 9.58,
+          "type": "spacing"
+        },
+        {
+          "text": "تمام.",
+          "start": 9.58,
+          "end": 9.96,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 9.96,
+          "end": 10.32,
+          "type": "spacing"
+        },
+        {
+          "text": "Tamam.",
+          "start": 10.32,
+          "end": 10.58,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 10.58,
+          "end": 10.96,
+          "type": "spacing"
+        },
+        {
+          "text": "شكرًا.",
+          "start": 10.98,
+          "end": 11.36,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 11.36,
+          "end": 11.66,
+          "type": "spacing"
+        },
+        {
+          "text": "Teşekkürler.",
+          "start": 11.66,
+          "end": 12.22,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 12.22,
+          "end": 12.56,
+          "type": "spacing"
+        },
+        {
+          "text": "نعم.",
+          "start": 12.56,
+          "end": 12.8,
+          "type": "word"
+        },
+        {
+          "text": " ",
+          "start": 12.8,
+          "end": 13.14,
+          "type": "spacing"
+        },
+        {
+          "text": "Evet.",
+          "start": 13.14,
+          "end": 13.38,
+          "type": "word"
+        }
+      ]
+    },
+    {
+      "t": 14624,
+      "type": "partial_transcript",
+      "text": "نعم."
+    }
+  ]
+}
