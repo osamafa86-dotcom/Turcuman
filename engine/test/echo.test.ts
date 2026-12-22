@@ -521,6 +521,43 @@ describe("fragments of a spoken text", () => {
     expect(heard.slice(r.start, r.end)).toBe("Tamam, geliyorum.");
   });
 
+  const LONG = "Tamam, yarın saat onda geliyorum.";
+
+  test("a turn that began before the app spoke keeps a first word said at its end, and so does a piece of it", () => {
+    const g = played(LONG, 9000);
+    at(30_000);
+    const turn = "Kapıyı açık bırakır mısın? Tamam.";
+    expect(g.trim("tr", turn, T0 + 500)).toEqual({ start: 0, end: turn.length });
+    expect(g.trim("tr", "Tamam.", T0 + 500, { piece: true })).toEqual({ start: 0, end: "Tamam.".length });
+  });
+
+  test("a turn that opened inside the window is still judged by the first word", () => {
+    expect(echo(played(LONG, 9000), "Tamam.", 1200, 30_000)).toBe(true);
+  });
+
+  test("a skipped word is not a fragment", () => {
+    expect(echo(played(SPOKEN), "Yarın saat.", 1600)).toBe(false);
+  });
+
+  test("a spoken text shorter than the heard run is left to the whole-text rule", () => {
+    const off = new EchoGuard({ threshold: 0.72, tailMs: 600, now: () => clock.t, fragments: false });
+    const without = echo(played("Tamam.", 4000, off), "Tamam tamam.", 1600);
+    expect(echo(played("Tamam."), "Tamam tamam.", 1600)).toBe(without);
+  });
+
+  test("the last word counts from exactly 2.5 s before the end", () => {
+    expect(echo(played(SPOKEN), "Bekliyorum.", 1500)).toBe(true);
+    expect(echo(played(SPOKEN), "Bekliyorum.", 1499)).toBe(false);
+  });
+
+  test("a first word in a sentence of its own is cut off the start of a longer text", () => {
+    const g = played(SPOKEN);
+    at(4800);
+    const heard = "Yarın. Tamam, geliyorum.";
+    const r = g.trim("tr", heard, T0 + 1600);
+    expect(heard.slice(r.start, r.end)).toBe("Tamam, geliyorum.");
+  });
+
   test("with fragments off a tail word is kept", () => {
     const g = new EchoGuard({ threshold: 0.72, tailMs: 600, now: () => clock.t, fragments: false });
     expect(echo(played(SPOKEN, 4000, g), "Bekliyorum.", 3900)).toBe(false);

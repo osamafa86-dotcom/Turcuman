@@ -250,21 +250,21 @@ final comes later, so a window is remembered for 45 s after it closes. Three hea
 of X's translation; one or two heard words must match the whole translation of X or its last sentence, or be its last
 one or two words, when the utterance began no earlier than 2.5 s before the app finished speaking X; or be its first one
 or two words, when the utterance began before the app finished speaking X and less than 2.5 s after X's window opened
-(`ECHO_FRAGMENTS=off` removes these two). Digits are compared loosely: a heard run of words made only of digits counts
-as one word that matches any one word of X's translation (a time spoken «onda» comes back written «10.00'da»), but
-digits in X's translation match only digits heard. A heard text made only of digits is echo, in the window of any
-language, only when it is any one number of X's translation or of the utterance that X translates (a number is a run of
-digits, with a point or a comma between two digits inside it), or all the digits of either joined. A heard text that is
-not echo as a whole, but began in X's window and has more than one sentence, loses the longest run of sentences at its
-start that is echo by the same rules, then the longest such run at its end; what is left is the utterance, and an
-utterance with nothing left is `dropped{echo}`. An utterance cut off another one (a language switch, or a group of
-sentences) is tested by the time the first one began. The text after a sentence that went out before the endpoint is not
-cut off in this sense: it is an utterance that begins when that sentence goes out. A sentence of digits at the edge of a
-longer text is never cut. A run of sentences counts as echo only when its first and its last sentence each match X's
-translation on their own, so a short real sentence beside an echo run stays. The run at the end of a text, and an
-utterance cut off another one, are tested against the windows that overlap the time from the utterance's beginning to
-its final, since a turn can begin before the app speaks. A kept text with no letter and no digit is `dropped{echo}`.
-`ECHO_TRIM=off` turns the cutting of sentences off.
+(both apply only to an utterance that began inside X's window; `ECHO_FRAGMENTS=off` removes these two). Digits are
+compared loosely: a heard run of words made only of digits counts as one word that matches any one word of X's
+translation (a time spoken «onda» comes back written «10.00'da»), but digits in X's translation match only digits heard.
+A heard text made only of digits is echo, in the window of any language, only when it is any one number of X's
+translation or of the utterance that X translates (a number is a run of digits, with a point or a comma between two
+digits inside it), or all the digits of either joined. A heard text that is not echo as a whole, but began in X's window
+and has more than one sentence, loses the longest run of sentences at its start that is echo by the same rules, then the
+longest such run at its end; what is left is the utterance, and an utterance with nothing left is `dropped{echo}`. An
+utterance cut off another one (a language switch, or a group of sentences) is tested by the time the first one began.
+The text after a sentence that went out before the endpoint is not cut off in this sense: it is an utterance that begins
+when that sentence goes out. A sentence of digits at the edge of a longer text is never cut. A run of sentences counts
+as echo only when its first and its last sentence each match X's translation on their own, so a short real sentence
+beside an echo run stays. The run at the end of a text, and an utterance cut off another one, are tested against the
+windows that overlap the time from the utterance's beginning to its final, since a turn can begin before the app speaks.
+A kept text with no letter and no digit is `dropped{echo}`. `ECHO_TRIM=off` turns the cutting of sentences off.
 The apps additionally use the platform echo canceller.
 
 **Pause.** Aborts work in progress, sends `audio.end` if audio was open, drops any partial as `noise`, closes the

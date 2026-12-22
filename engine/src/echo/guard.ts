@@ -225,10 +225,11 @@ function words(text: string, lang: Lang): string[] {
 /**
  * True when `heard` is the last words of `spoken`, opened no earlier than EDGE_MS before the app finished saying it, or
  * its first words, opened before the app finished and less than EDGE_MS after it began. `finishedAt` is Infinity while
- * the end is unknown: the head can match then, the tail cannot.
+ * the end is unknown: the head can match then, the tail cannot. An utterance that opened before `startedAt` is neither:
+ * its `openedAt` (a turn's, or a piece's parent's) does not say when these words were heard.
  */
 function isHeadOrTail(heard: string[], spoken: string[], openedAt: number, startedAt: number, finishedAt: number): boolean {
-  if (spoken.length < heard.length) return false;
+  if (openedAt < startedAt || spoken.length < heard.length) return false;
   const eq = equalities(heard, spoken);
   const matchesAt = (off: number): boolean => eq.every((row, i) => row[off + i] === true);
   const tail = Number.isFinite(finishedAt) && openedAt >= finishedAt - EDGE_MS && matchesAt(spoken.length - heard.length);
