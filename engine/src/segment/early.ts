@@ -32,20 +32,29 @@ function substitute(a: string, b: string): number {
   return a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3) ? 0.5 : 1;
 }
 
+/** A message next to the words that went out early. */
+export interface Compared {
+  /** How many tokens the prefix of its words closest to all of them has. */
+  head: number;
+  /** How far that prefix is from all of them. */
+  distance: number;
+  /** It holds none but them: it has no more words, and all of it is nearer to a beginning of them than that prefix is to all of them. */
+  inside: boolean;
+  /** At most a quarter of the words compared differ: of that beginning when it is inside, of all of them when it is not. */
+  agrees: boolean;
+  /** It begins with the first of them, as it was or revised. */
+  anchored: boolean;
+}
+
 /**
- * How many tokens at the head of `toks` are the words `sent`: the prefix of words with the smallest
- * edit distance to them. Among equals, one that ends in the last word sent; else one that ends a
- * sentence, for whole sentences went out; else the shortest.
- *
- * In doubt none, for a repeated word is better than lost speech. A partial that does not begin with the
- * first word sent (as it was or revised) is new or rewritten text. A commit has to be less than half of
- * the words sent, or less than one word, away.
+ * Compares the words of `toks` with the words `sent`, by edit distance. The prefix closest to all of
+ * `sent` is, among equals, one that ends in the last word sent; else one that ends a sentence, for
+ * whole sentences went out; else the shortest. The beginning of `sent` closest to all of the message
+ * is the shortest among equals.
  */
-export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, of: "partial" | "commit"): number {
+export function compare(toks: readonly { text: string }[], sent: readonly string[], lang: Lang): Compared {
   const words = wordsOf(toks, lang);
   const [first, firstSent, lastSent] = [words[0], sent[0], sent[sent.length - 1]];
-  if (first === undefined || firstSent === undefined) return 0;
-  if (of === "partial" && substitute(first.key, firstSent) === 1) return 0;
   // cost[j]: distance between the words so far and the first j of `sent`
   let cost = Array.from({ length: sent.length + 1 }, (_, j) => j);
   let best = { distance: cost[sent.length]!, rank: 0, end: 0 };
@@ -57,5 +66,29 @@ export function sentHead(toks: readonly { text: string }[], sent: readonly strin
     const rank = word.key === lastSent ? 2 : word.endsSentence ? 1 : 0;
     if (distance < best.distance || (distance === best.distance && rank > best.rank)) best = { distance, rank, end: word.end };
   });
-  return of === "commit" && best.distance >= Math.max(1, sent.length / 2) ? 0 : best.end;
+  const nearest = Math.min(...cost);
+  const begun = cost.indexOf(nearest);
+  const inside = words.length <= sent.length && nearest < best.distance;
+  return {
+    head: best.end, distance: best.distance, inside,
+    agrees: inside ? nearest * 4 <= begun : best.distance * 4 <= sent.length,
+    anchored: first !== undefined && firstSent !== undefined && substitute(first.key, firstSent) < 1,
+  };
+}
+
+/**
+ * How many tokens leave the head of a message because their words went out early, and whether the
+ * message agrees with what went out.
+ *
+ * A partial that agrees loses the prefix closest to what went out, or all of itself when it is inside.
+ * One that does not agree loses that prefix when it is anchored and nothing when it is not, for then
+ * it is new or rewritten text. A commit loses the prefix when it is less than half of the words sent,
+ * or less than one word, away: in doubt nothing, for a repeated word is better than lost speech.
+ */
+export function sentHead(toks: readonly { text: string }[], sent: readonly string[], lang: Lang, of: "partial" | "commit"): { head: number; agrees: boolean } {
+  const is = compare(toks, sent, lang);
+  const { agrees } = is;
+  if (of === "commit") return { head: is.distance < Math.max(1, sent.length / 2) ? is.head : 0, agrees };
+  if (agrees && is.inside) return { head: toks.length, agrees };
+  return { head: agrees || is.anchored ? is.head : 0, agrees };
 }

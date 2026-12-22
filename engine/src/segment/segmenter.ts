@@ -24,6 +24,8 @@ export class Segmenter {
   private prevWho: Who | null = null;
   /** Keys of the words that went out early since the last endpoint. */
   private sent: string[] = [];
+  /** A partial stopped agreeing with what went out: nothing more goes out early before the endpoint. */
+  private frozen = false;
   /** For each sentence end of the last tail: the keys of all words up to it (`sent` included), and since when they are the same. */
   private since = new Map<string, number>();
 
@@ -100,16 +102,22 @@ export class Segmenter {
 
   private forgetSent(): void {
     this.sent = [];
+    this.frozen = false;
     this.since.clear();
   }
 
-  /** The message without the words at its head that went out early; one that carries the endpoint is a commit. */
+  /**
+   * The message without the words at its head that went out early; one that carries the endpoint is a commit.
+   * A partial that no longer agrees with them ends early sending until the endpoint.
+   */
   private withoutSent(tokens: SttToken[]): SttToken[] {
     if (this.sent.length === 0) return tokens;
     const endpoint = tokens.findIndex(t => t.endpoint);
-    return tokens.slice(endpoint < 0
-      ? sentHead(tokens, this.sent, this.o.guest, "partial")
-      : sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, "commit"));
+    if (endpoint >= 0) return tokens.slice(sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, "commit").head);
+    const { head, agrees } = sentHead(tokens, this.sent, this.o.guest, "partial");
+    // which of its words went out is a guess from here on, so `sent` stays as it is and the commit decides
+    if (!agrees) this.frozen = true;
+    return tokens.slice(head);
   }
 
   /**
@@ -122,7 +130,7 @@ export class Segmenter {
     const open = this.open;
     const before = this.since;
     this.since = new Map();
-    if (!open || open.forced || this.forced || open.finals.length > 0) return [];
+    if (!open || open.forced || this.forced || this.frozen || open.finals.length > 0) return [];
 
     const total = wordsOf(this.tail, this.o.guest).length;
     let ready: { end: number; keys: string[] } | null = null;

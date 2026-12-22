@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { sentHead, wordsOf } from "../src/segment/early.js";
+import { compare, sentHead, wordsOf } from "../src/segment/early.js";
 import { Segmenter, type SegEvent } from "../src/segment/segmenter.js";
 import type { SttToken } from "../src/stt/types.js";
 
@@ -425,27 +425,96 @@ describe("Segmenter", () => {
       expect(out).toEqual([]);
     });
 
-    test("a partial that lost its head keeps its new sentences", () => {
+    /** After «Merhaba, ben ev sahibiyim.» went out, a partial without it stays as long as it likes; then the commit holds both. */
+    const lostHead = (rest: string): SegEvent[] => {
       const s = sentOne();
-      const rest = "Daire çok güzel. Kira ne kadar? Tamam peki";
       const out = at(s, 1400, rest);
-      expect(out).toEqual([{ kind: "partial", id: "u2", who: "guest", lang: "tr", text: rest }]);
-      out.push(...at(s, 1800, rest), ...at(s, 2400, rest));
-      expect(out.slice(1)).toMatchObject([
-        { kind: "final", id: "u2", text: "Daire çok güzel. Kira ne kadar?", early: true }, { kind: "partial", id: "u3", text: "Tamam peki" }]);
-      const last = commit(s, 3000, `${FIRST} ${rest}.`);
-      expect(last).toMatchObject([{ kind: "final", id: "u3", text: "Tamam peki." }]);
-      expect([...out, ...last].filter(e => e.kind === "final" && e.text.includes("Daire çok güzel."))).toHaveLength(1);
+      for (let t = 1800; t <= 5000; t += 400) out.push(...at(s, t, rest));
+      return [...out, ...commit(s, 5400, `${FIRST} ${rest}.`)];
+    };
+
+    test("a partial that lost its head keeps its new sentences", () => {
+      const rest = "Daire çok güzel. Kira ne kadar? Tamam peki";
+      // shown whole; nothing goes out early however long it stays; the commit gives the three sentences in one final
+      expect(lostHead(rest)).toEqual([
+        { kind: "partial", id: "u2", who: "guest", lang: "tr", text: rest },
+        { kind: "final", id: "u2", who: "guest", lang: "tr", text: `${rest}.`, flags: [] }]);
     });
 
     test("a partial that lost its head and shares a word with what went out keeps its sentences", () => {
-      const s = sentOne();
       const rest = "Daire ben güzel. Kira ne kadar? Tamam peki";
-      const out = [...at(s, 1400, rest), ...at(s, 1800, rest), ...at(s, 2400, rest)];
-      expect(out).toMatchObject([
-        { kind: "partial", id: "u2", text: rest },
-        { kind: "final", id: "u2", text: "Daire ben güzel. Kira ne kadar?", early: true }, { kind: "partial", id: "u3", text: "Tamam peki" }]);
-      expect(commit(s, 3000, `${FIRST} ${rest}.`)).toMatchObject([{ kind: "final", id: "u3", text: "Tamam peki." }]);
+      expect(lostHead(rest)).toEqual([
+        { kind: "partial", id: "u2", who: "guest", lang: "tr", text: rest },
+        { kind: "final", id: "u2", who: "guest", lang: "tr", text: `${rest}.`, flags: [] }]);
+    });
+
+    describe("a sentence that did not go out early is in exactly one final", () => {
+      const sentencesOf = (text: string): string[] => (text.match(/[^.?!؟…]+[.?!؟…]/gu) ?? []).map(x => x.trim());
+      /** Every sentence of the commit, but for those that went out early, is in exactly one of the finals. */
+      const expectEachOnce = (events: SegEvent[], committed: string, wentOut: string): void => {
+        const finals = events.filter(e => e.kind === "final").map(e => sentencesOf(e.text));
+        const rest = sentencesOf(committed).filter(x => x !== wentOut);
+        expect(rest.length).toBeGreaterThan(0);
+        for (const sentence of rest) expect(finals.filter(f => f.includes(sentence)), sentence).toHaveLength(1);
+      };
+      /** `first` goes out early as u1, with `next` after it; then the partial `running` stays for 1 s; then the commit. All events after u1. */
+      const run = (first: string, next: string, running: string, committed: string): SegEvent[] => {
+        const s = early();
+        at(s, 0, `${first} ${next}`);
+        expect(at(s, 900, `${first} ${next}`)).toMatchObject([{ kind: "final", id: "u1", text: first, early: true }, { kind: "partial", id: "u2", text: next }]);
+        const out = [...at(s, 1300, running), ...at(s, 1800, running), ...at(s, 2300, running)];
+        expect(out.filter(e => e.kind !== "partial")).toEqual([]);
+        out.push(...commit(s, 3000, committed));
+        expectEachOnce(out, committed, first);
+        return out;
+      };
+
+      test("a partial that lost the first word and misheard the next sentence as the one that went out", () => {
+        const committed = `${FIRST} Ben ev satmıyorum. Yarın sabah gelin.`;
+        expect(run(FIRST, "Ben ev", "Ben ev sahibiyim. Yarın sabah", committed)).toEqual([
+          { kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah" },
+          { kind: "final", id: "u2", who: "guest", lang: "tr", text: "Ben ev satmıyorum. Yarın sabah gelin.", flags: [] }]);
+      });
+
+      test("a new sentence that begins with the first word that went out", () => {
+        const rest = "Ben de geldim. Kira ne kadar acaba? Tamam peki";
+        // it begins alike, so its first sentence is not shown before the commit; nothing of it is sent before the commit
+        expect(run("Ben ev sahibiyim.", "Ben de", rest, `Ben ev sahibiyim. ${rest}.`)).toEqual([
+          { kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Kira ne kadar acaba? Tamam peki" },
+          { kind: "final", id: "u2", who: "guest", lang: "tr", text: `${rest}.`, flags: [] }]);
+      });
+
+      test("a new sentence whose first word begins like the first word that went out", () => {
+        const rest = "المطبخ صغير. الحمام قديم جدا. تمام يعني";
+        expect(run("المبلغ كبير.", "المطبخ صغير", rest, `المبلغ كبير. ${rest}.`)).toEqual([
+          { kind: "partial", id: "u2", who: "me", lang: "ar", text: "الحمام قديم جدا. تمام يعني" },
+          { kind: "final", id: "u2", who: "me", lang: "ar", text: `${rest}.`, flags: [] }]);
+      });
+    });
+
+    test("after the running text stops agreeing, nothing more goes out before the endpoint, and the next utterance sends early again", () => {
+      const s = sentOne();
+      const out = at(s, 1400, "Daire çok güzel. Kira ne");
+      // it agrees again, and two finished sentences follow what went out for 2 s
+      const again = `${FIRST} Yarın sabah gelirim. Saat onda olur. Tamam peki`;
+      for (let t = 1800; t <= 3800; t += 400) out.push(...at(s, t, again));
+      expect(out).toEqual([
+        { kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Daire çok güzel. Kira ne" },
+        { kind: "partial", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah gelirim. Saat onda olur. Tamam peki" }]);
+      expect(commit(s, 4000, `${again}.`)).toEqual([
+        { kind: "final", id: "u2", who: "guest", lang: "tr", text: "Yarın sabah gelirim. Saat onda olur. Tamam peki.", flags: [] }]);
+      at(s, 5000, `${FIRST} Yarın sabah`);
+      expect(at(s, 5900, `${FIRST} Yarın sabah`)).toMatchObject([
+        { kind: "final", id: "u3", text: FIRST, early: true }, { kind: "partial", id: "u4", text: "Yarın sabah" }]);
+    });
+
+    test("a flush ends it too: the next utterance sends early again", () => {
+      const s = sentOne();
+      at(s, 1400, "Daire çok güzel. Kira ne");
+      expect(s.flush()).toMatchObject([{ kind: "final", id: "u2", text: "Daire çok güzel. Kira ne" }]);
+      at(s, 2000, `${FIRST} Yarın sabah`);
+      expect(at(s, 2900, `${FIRST} Yarın sabah`)).toMatchObject([
+        { kind: "final", id: "u3", text: FIRST, early: true }, { kind: "partial", id: "u4", text: "Yarın sabah" }]);
     });
 
     test("a commit that keeps only half of what went out is kept whole", () => {
@@ -502,7 +571,7 @@ describe("Segmenter", () => {
   describe("sentHead: how much of a message has gone out already", () => {
     const head = (text: string, sent: string[], of: "partial" | "commit" = "partial") => {
       const toks = text.split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}` }));
-      return toks.slice(0, sentHead(toks, sent, "tr", of)).map(t => t.text).join("");
+      return toks.slice(0, sentHead(toks, sent, "tr", of).head).map(t => t.text).join("");
     };
     test("a word's key joins its pieces; punctuation standing alone belongs to the word before it", () => {
       expect(wordsOf([{ text: "Ev" }, { text: "'DE," }, { text: " …" }, { text: " شكرًا." }], "tr").map(w => [w.key, w.end])).toEqual([["evde", 3], ["شكرا", 4]]);
@@ -531,9 +600,9 @@ describe("Segmenter", () => {
       expect(head("Sahibi. Yarın", ["sahibiyim"], "commit")).toBe("Sahibi.");
       expect(head("Merhaba, ben ev", sent, "commit")).toBe("Merhaba, ben ev");
       expect(head("Merhaba, ben", sent, "commit")).toBe(""); // exactly half
-      expect(head("Merhaba, ben", sent)).toBe("Merhaba, ben"); // a partial that begins alike loses it at any distance
+      expect(head("Merhaba, ben", sent)).toBe("Merhaba, ben"); // a partial that is the beginning of what went out loses all of itself
     });
-    test("a partial that begins with another word is left whole, whatever it has in common", () => {
+    test("a partial that does not agree and begins with another word is left whole, whatever it has in common", () => {
       expect(head("Daire ben güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("");
       expect(head("Yarın tamam mı", ["tamam"])).toBe("");
     });
@@ -546,9 +615,61 @@ describe("Segmenter", () => {
     test("a partial that begins with the first word sent, revised, still begins alike", () => {
       expect(head("Sahibi benim. Yarın", ["sahibiyim", "ben"])).toBe("Sahibi benim.");
     });
-    test("the same headless text is left whole as a partial and judged by its distance as a commit", () => {
-      expect(head("Ben ev sahibiyim. Yarın", ["merhaba", "ben", "ev", "sahibiyim"], "partial")).toBe("");
+    test("a text without the first of four words sent agrees still: partial and commit lose the other three", () => {
+      expect(head("Ben ev sahibiyim. Yarın", ["merhaba", "ben", "ev", "sahibiyim"], "partial")).toBe("Ben ev sahibiyim.");
       expect(head("Ben ev sahibiyim. Yarın", ["merhaba", "ben", "ev", "sahibiyim"], "commit")).toBe("Ben ev sahibiyim.");
+    });
+    test("a partial says whether it agrees with what went out, whatever leaves it", () => {
+      const agrees = (text: string, sent: string[]) => sentHead(text.split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}` })), sent, "tr", "partial").agrees;
+      expect(agrees("Merhaba, ben ev sahibiyim. Yarın", ["merhaba", "ben", "ev", "sahibiyim"])).toBe(true);
+      expect(agrees("Merhaba, ben", ["merhaba", "ben", "ev", "sahibiyim"])).toBe(true);
+      expect(agrees("Sahibi. Yarın", ["sahibiyim"])).toBe(false); // begins alike: «Sahibi.» leaves it
+      expect(agrees("Daire ben güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe(false); // nothing leaves it
+    });
+  });
+
+  describe("compare: a message next to what went out", () => {
+    const SENT = ["merhaba", "ben", "ev", "sahibiyim"];
+    const against = (text: string, sent: string[] = SENT) => {
+      const toks = text.split(" ").filter(w => w !== "").map((w, i) => ({ text: i === 0 ? w : ` ${w}` }));
+      const is = compare(toks, sent, "tr");
+      return { ...is, head: toks.slice(0, is.head).map(t => t.text).join("") };
+    };
+    test("a message that holds all that went out agrees; its head is what went out", () => {
+      expect(against("Merhaba, ben ev sahibiyim. Yarın sabah")).toEqual({ head: "Merhaba, ben ev sahibiyim.", distance: 0, inside: false, agrees: true, anchored: true });
+      // as many words as went out and none of them missing: it holds all, it is not inside
+      expect(against("Merhaba, ben ev sahibiyim.")).toEqual({ head: "Merhaba, ben ev sahibiyim.", distance: 0, inside: false, agrees: true, anchored: true });
+    });
+    test("a message that is a beginning of what went out is inside it, and agrees", () => {
+      // «Merhaba, ben» is 2 away from all four words, and nothing away from the first two
+      expect(against("Merhaba, ben")).toEqual({ head: "Merhaba, ben", distance: 2, inside: true, agrees: true, anchored: true });
+      expect(against("Merhaba.")).toMatchObject({ distance: 3, inside: true, agrees: true });
+      expect(against("")).toMatchObject({ head: "", distance: 4, inside: true, agrees: true, anchored: false });
+      expect(against("…")).toMatchObject({ inside: true, agrees: true });
+    });
+    test("a message with more words than went out is never inside", () => {
+      expect(against("Merhaba. Daire güzel.", ["merhaba", "ben"])).toMatchObject({ head: "Merhaba.", distance: 1, inside: false, agrees: false });
+      // with no more words it can be, when a beginning of what went out is nearer than all of it
+      expect(against("Merhaba. Daire", ["merhaba", "ben", "ev"])).toMatchObject({ head: "Merhaba.", distance: 2, inside: true, agrees: false });
+    });
+    test("a quarter of the words away agrees; just over a quarter does not", () => {
+      // holds all: 1 of 4 words, then 1.5 of 4
+      expect(against("Merhaba, ben ev bakıcısıyım. Yarın")).toMatchObject({ head: "Merhaba, ben ev bakıcısıyım.", distance: 1, inside: false, agrees: true });
+      expect(against("Merhaba, bence ev bakıcısıyım. Yarın")).toMatchObject({ head: "Merhaba, bence ev bakıcısıyım.", distance: 1.5, inside: false, agrees: false });
+      // is inside: half a word of the first 2, then half a word of the first 1
+      expect(against("Merhaba, bence")).toMatchObject({ inside: true, agrees: true });
+      expect(against("Merhabalar")).toMatchObject({ inside: true, agrees: false });
+      // one revised word of 2 agrees; the only word, revised, does not
+      expect(against("انا جاية بكرا", ["انا", "جاي"])).toMatchObject({ distance: 0.5, agrees: true });
+      expect(against("Sahibi. Yarın", ["sahibiyim"])).toMatchObject({ distance: 0.5, agrees: false });
+    });
+    test("anchored: its first word is the first word that went out, as it was or revised", () => {
+      expect(against("Merhaba. Daire çok güzel. Kira")).toMatchObject({ agrees: false, anchored: true });
+      expect(against("Merhabalar. Daire çok güzel. Kira")).toMatchObject({ agrees: false, anchored: true });
+      expect(against("Daire ben güzel. Kira ne")).toMatchObject({ agrees: false, anchored: false });
+      expect(against("Ben ev sahibiyim. Yarın")).toMatchObject({ agrees: true, anchored: false });
+      // two letters are not a beginning alike
+      expect(against("Evet. Yarın", ["ev", "sahibiyim"])).toMatchObject({ anchored: false });
     });
   });
 });
