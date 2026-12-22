@@ -1,7 +1,7 @@
 import type { Flag, Lang, Who } from "../protocol.js";
 import type { SttToken } from "../stt/types.js";
 import { hasLetters, hasSpeech, normalizeForCompare } from "../text/normalize.js";
-import { sentHead, wordsOf } from "./early.js";
+import { SENTENCE_END, sentHead, wordsOf } from "./early.js";
 
 export type SegEvent =
   | { kind: "partial"; id: string; who: Who; lang: Lang; text: string; splitFrom?: string }
@@ -13,7 +13,6 @@ export type SegEvent =
 interface Tok { text: string; language?: string; confidence?: number; arrival: number }
 interface Open { id: string; finals: Tok[]; forced: Who | null; lastKey: string | null; from: string | null }
 
-const SENTENCE_END = /[.?!؟…]$/u;
 const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
 const textOf = (toks: Tok[]): string => toks.map(t => t.text).join("").trim();
 

@@ -364,6 +364,17 @@ describe("Segmenter", () => {
       expect(commit(sentOne(), 2000, `${head} Yarın gelirim.`)).toMatchObject([{ kind: "final", id: "u2", text: "Yarın gelirim." }]);
     });
 
+    test("a commit that replaced the last word that went out still loses the whole sentence", () => {
+      expect(commit(sentOne(), 2000, "Merhaba, ben ev bakıcısıyım. Yarın sabah gelirim.")).toMatchObject([{ kind: "final", id: "u2", text: "Yarın sabah gelirim." }]);
+    });
+
+    test("a commit that no longer holds what went out is kept whole", () => {
+      const s = early();
+      at(s, 0, "Tamam. Yarın sabah");
+      expect(at(s, 900, "Tamam. Yarın sabah")).toMatchObject([{ kind: "final", id: "u1", text: "Tamam.", early: true }, { kind: "partial", id: "u2" }]);
+      expect(commit(s, 2000, "Yarın tamam mı gelirim?")).toMatchObject([{ kind: "final", id: "u2", text: "Yarın tamam mı gelirim?" }]);
+    });
+
     test("punctuation standing alone leaves the commit with the word before it", () => {
       expect(commit(sentOne(), 2000, "Merhaba, ben ev sahibiyim . Yarın gelirim.")).toMatchObject([{ kind: "final", id: "u2", text: "Yarın gelirim." }]);
     });
@@ -442,12 +453,22 @@ describe("Segmenter", () => {
     test("a revised word counts half, so it is taken rather than left", () => {
       expect(head("انا جاية بكرا", ["انا", "جاي"])).toBe("انا جاية");
     });
-    test("among equal distances the prefix that ends in the last word sent wins", () => {
-      // «Tamam» alone and «Tamam evet» both cost 1
-      expect(head("Tamam evet geldim", ["evet"])).toBe("Tamam evet");
+    test("a tie goes first to the prefix that ends in the last word sent", () => {
+      // «Ben geldim.», «Ben geldim. Hayır» and «Ben geldim. Hayır evet» all cost 1
+      expect(head("Ben geldim. Hayır evet dedim", ["ben", "geldim", "evet"])).toBe("Ben geldim. Hayır evet");
     });
-    test("among equal distances with no such prefix the shortest wins", () => {
-      expect(head("Yarın gelirim", ["evet"])).toBe("");
+    test("a tie goes next to the prefix that ends a sentence", () => {
+      // «Merhaba, ben ev» and «Merhaba, ben ev bakıcısıyım.» both cost 1
+      expect(head("Merhaba, ben ev bakıcısıyım. Yarın", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba, ben ev bakıcısıyım.");
+      expect(head("Merhaba, ben ev bakıcısıyım . Yarın", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba, ben ev bakıcısıyım .");
+    });
+    test("a tie goes last to the shortest prefix", () => {
+      expect(head("Merhaba, ben geliyorum yarın", ["merhaba", "ben", "ev"])).toBe("Merhaba, ben");
+    });
+    test("nothing is taken when more than half of the words sent are not there", () => {
+      expect(head("Yarın tamam mı", ["tamam"])).toBe("");
+      expect(head("Merhaba, evet geldim", ["merhaba", "ben", "ev"])).toBe("");
+      expect(head("Merhaba, ben", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba, ben"); // exactly half
     });
   });
 });
