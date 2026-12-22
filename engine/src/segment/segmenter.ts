@@ -103,17 +103,13 @@ export class Segmenter {
     this.since.clear();
   }
 
-  /**
-   * The message without the words at its head that went out early. In doubt a repeated word is better than
-   * lost speech: a commit loses them only when it is less than half of them (or less than one word) away.
-   * A partial is a passing hypothesis: one word in common is enough.
-   */
+  /** The message without the words at its head that went out early; one that carries the endpoint is a commit. */
   private withoutSent(tokens: SttToken[]): SttToken[] {
     if (this.sent.length === 0) return tokens;
     const endpoint = tokens.findIndex(t => t.endpoint);
-    if (endpoint < 0) return tokens.slice(sentHead(tokens, this.sent, this.o.guest));
-    const limit = Math.max(1, this.sent.length / 2) - 0.5; // distances go in halves: this is "less than", not "at most"
-    return tokens.slice(sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, limit));
+    return tokens.slice(endpoint < 0
+      ? sentHead(tokens, this.sent, this.o.guest, "partial")
+      : sentHead(tokens.slice(0, endpoint), this.sent, this.o.guest, "commit"));
   }
 
   /**

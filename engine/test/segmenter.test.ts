@@ -438,6 +438,16 @@ describe("Segmenter", () => {
       expect([...out, ...last].filter(e => e.kind === "final" && e.text.includes("Daire çok güzel."))).toHaveLength(1);
     });
 
+    test("a partial that lost its head and shares a word with what went out keeps its sentences", () => {
+      const s = sentOne();
+      const rest = "Daire ben güzel. Kira ne kadar? Tamam peki";
+      const out = [...at(s, 1400, rest), ...at(s, 1800, rest), ...at(s, 2400, rest)];
+      expect(out).toMatchObject([
+        { kind: "partial", id: "u2", text: rest },
+        { kind: "final", id: "u2", text: "Daire ben güzel. Kira ne kadar?", early: true }, { kind: "partial", id: "u3", text: "Tamam peki" }]);
+      expect(commit(s, 3000, `${FIRST} ${rest}.`)).toMatchObject([{ kind: "final", id: "u3", text: "Tamam peki." }]);
+    });
+
     test("a commit that keeps only half of what went out is kept whole", () => {
       expect(commit(sentOne(), 2000, "Merhaba, ben yarın gelirim.")).toMatchObject([{ kind: "final", id: "u2", text: "Merhaba, ben yarın gelirim." }]);
     });
@@ -490,9 +500,9 @@ describe("Segmenter", () => {
   });
 
   describe("sentHead: how much of a message has gone out already", () => {
-    const head = (text: string, sent: string[], maxDistance?: number) => {
+    const head = (text: string, sent: string[], of: "partial" | "commit" = "partial") => {
       const toks = text.split(" ").map((w, i) => ({ text: i === 0 ? w : ` ${w}` }));
-      return toks.slice(0, sentHead(toks, sent, "tr", maxDistance)).map(t => t.text).join("");
+      return toks.slice(0, sentHead(toks, sent, "tr", of)).map(t => t.text).join("");
     };
     test("a word's key joins its pieces; punctuation standing alone belongs to the word before it", () => {
       expect(wordsOf([{ text: "Ev" }, { text: "'DE," }, { text: " …" }, { text: " شكرًا." }], "tr").map(w => [w.key, w.end])).toEqual([["evde", 3], ["شكرا", 4]]);
@@ -515,15 +525,17 @@ describe("Segmenter", () => {
     test("a tie goes last to the shortest prefix", () => {
       expect(head("Merhaba, ben geliyorum yarın", ["merhaba", "ben", "ev"])).toBe("Merhaba, ben");
     });
-    test("nothing is taken beyond the largest distance allowed; without one the best prefix always is", () => {
-      expect(head("Yarın tamam mı", ["tamam"], 0.5)).toBe("");
-      expect(head("Yarın tamam mı", ["tamam"])).toBe("Yarın tamam");
-      expect(head("Merhaba, ben", ["merhaba", "ben", "ev", "sahibiyim"], 2)).toBe("Merhaba, ben"); // exactly as far as allowed
-      expect(head("Merhaba", ["merhaba", "ben", "ev", "sahibiyim"], 2)).toBe("");
-      expect(head("Merhaba", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Merhaba");
+    test("a commit loses the best prefix only when it is less than half of the words sent, or less than one word, away", () => {
+      const sent = ["merhaba", "ben", "ev", "sahibiyim"];
+      expect(head("Yarın tamam mı", ["tamam"], "commit")).toBe("");
+      expect(head("Sahibi. Yarın", ["sahibiyim"], "commit")).toBe("Sahibi.");
+      expect(head("Merhaba, ben ev", sent, "commit")).toBe("Merhaba, ben ev");
+      expect(head("Merhaba, ben", sent, "commit")).toBe(""); // exactly half
+      expect(head("Merhaba, ben", sent)).toBe("Merhaba, ben"); // a partial that begins alike loses it at any distance
     });
-    test("one word in common among others is enough to cut at the best prefix", () => {
-      expect(head("Daire ben güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("Daire ben güzel.");
+    test("a partial that begins with another word is left whole, whatever it has in common", () => {
+      expect(head("Daire ben güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("");
+      expect(head("Yarın tamam mı", ["tamam"])).toBe("");
     });
     test("no word in common: nothing is taken, though a sentence end is as near as nothing at all", () => {
       expect(head("Daire çok güzel. Kira ne", ["merhaba", "ben", "ev", "sahibiyim"])).toBe("");
@@ -531,9 +543,12 @@ describe("Segmenter", () => {
     test("a revised word is a word in common", () => {
       expect(head("Sahibi. Yarın", ["sahibiyim"])).toBe("Sahibi.");
     });
-    test("among equally cheap alignments the one with more words in common counts", () => {
-      // two substitutes, or an insert and a delete around «ev»: both cost 2
-      expect(head("Ben ev.", ["ev", "yarın"])).toBe("Ben ev.");
+    test("a partial that begins with the first word sent, revised, still begins alike", () => {
+      expect(head("Sahibi benim. Yarın", ["sahibiyim", "ben"])).toBe("Sahibi benim.");
+    });
+    test("the same headless text is left whole as a partial and judged by its distance as a commit", () => {
+      expect(head("Ben ev sahibiyim. Yarın", ["merhaba", "ben", "ev", "sahibiyim"], "partial")).toBe("");
+      expect(head("Ben ev sahibiyim. Yarın", ["merhaba", "ben", "ev", "sahibiyim"], "commit")).toBe("Ben ev sahibiyim.");
     });
   });
 });
