@@ -240,12 +240,12 @@ stays on screen with its source text. On Gemini a second, fast model (`TRANSLATI
 12 characters join the next piece; pieces are synthesised in order. Audio of utterance N never interleaves with N+1.
 The audio of a translation does not start while someone is talking: when an utterance is open and its text changed
 less than 1.5 s ago, or earlier audio is still waiting, the audio waits; it becomes due, in order, when no utterance
-is open, or the open one has not changed for 1.5 s, or it has waited 6 s (`SPEAK_HOLD_MAX_MS`). Audio that is due
-waits for at most one sentence that is still to be translated, and a sentence that is still to be translated waits for
-at most one audio. That is so when an utterance is dropped, the open one stops changing or the 6 s are over; each time
-an utterance becomes final, audio that is waiting and has not waited 6 s is put after the next sentence still to be
-translated (that utterance's own, when nothing else is waiting). Before the 6 s are over, waiting audio is spoken at
-its turn only if no one is talking by then. The text of a translation whose audio waits is sent without waiting, and
+is open, or the open one has not changed for 1.5 s, or it has waited 6 s (`SPEAK_HOLD_MAX_MS`). Audio that becomes
+due waits for at most one sentence that is still to be translated, and a sentence that is still to be translated waits
+for at most one audio. Each time an utterance becomes final, audio that is waiting and has not waited 6 s is put after
+the next sentence still to be translated (that utterance's own, when nothing else is waiting). Audio whose 6 s end
+while it is already in the queue stays where it is: behind the translation that is running and at most the next
+sentence. Before the 6 s are over, waiting audio is spoken at its turn only if no one is talking by then. The text of a translation whose audio waits is sent without waiting, and
 the text of the ones after it waits for neither the floor nor the audio that is waiting, only, as always, for audio
 that is being sent. A replay asked for with `speak` does not wait. `SPEAK_IN_GAPS=off` turns the wait off. The
 speaker's own words are never voiced. A speech failure → `tts_failed`; the text stays.
